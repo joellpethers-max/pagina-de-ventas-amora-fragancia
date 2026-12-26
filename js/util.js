@@ -7,6 +7,8 @@ export const NIVELES = [
   { id: 'bronce', nombre: 'Bronce' }, { id: 'plata', nombre: 'Plata' }, { id: 'oro', nombre: 'Oro' },
 ];
 export const GENEROS = ['Mujer', 'Hombre', 'Unisex'];
+export const ANIMOS = ['Fresco', 'Dulce', 'Elegante', 'Seductor'];
+export const MOMENTOS = ['De día', 'De noche', 'Día y noche'];
 export const PASOS = ['nuevo', 'pagado', 'preparando', 'enviado', 'entregado'];
 export const ESTADOS = [...PASOS, 'cancelado'];
 export const ESTADO_CLIENTE = { // lo que lee el cliente en el seguimiento

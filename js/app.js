@@ -3,7 +3,8 @@ import { estante, sinFoto, semilla, TONOS } from './dibujos.js';
 import { abrirPago } from './pago.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
-import { $, $$, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
+import { estrellas, crearHistoria, vPedido, vPreguntas, vArmado, animarResto } from './portada.js';
+import { $, $$, ANIMOS, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
 
 export const E = { t: null, motor: null, admin: false, carrito: [] };
 const vista = Object.fromEntries(SECCIONES.map(s => [s.id, { genero: '', orden: '', todo: false, q: '', fav: false }]));
@@ -23,7 +24,7 @@ const mirar = new IntersectionObserver(es => es.forEach(async e => {
   const el = e.target, id = el.dataset.foto;
   if (!listas.has(id)) listas.set(id, E.motor.foto(id).catch(() => { listas.delete(id); return null; }));
   const src = await listas.get(id);
-  if (src?.startsWith('data:image/')) { const i = new Image(); i.alt = el.dataset.alt; i.src = src; el.replaceChildren(i); }
+  if (src?.startsWith('data:image/') && !$('.viva-f', el)) { const i = new Image(); i.alt = el.dataset.alt; i.src = src; el.replaceChildren(i); }
 }), { rootMargin: '300px' });
 export const cajaFoto = (p, tag = 'button', extra = '') => `<${tag} class="foto" ${tag === 'button' ? `type="button" aria-label="Ver ${esc(p.nombre)}"` : ''} ${extra} ${p.foto ? `data-foto="${esc(p.foto)}" data-alt="${esc(p.nombre)}"` : ''}>${sinFoto(p)}</${tag}>`;
 export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => mirar.observe(e));
@@ -64,6 +65,7 @@ function grilla(s) {
 }
 function pintarVitrina() {
   if (!E.t) return;
+  altoCab();
   const a = E.t.ajustes;
   $('#logo').textContent = $('#pie-nombre').textContent = document.title = a.nombre;
   $('#pie-links').innerHTML = (telefono(a.whatsapp) ? `<a href="${esc(enlaceWa(a.whatsapp, 'Hola, tengo una consulta.'))}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>` : '')
@@ -78,14 +80,26 @@ function pintarVitrina() {
   $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === (sec?.id || (/^#seguimiento/.test(location.hash) ? 'seguimiento' : ''))));
   $('#inicio').style.background = sec ? FONDOS[SECCIONES.indexOf(sec) + 1] : '';
   $('#wa').hidden = !telefono(a.whatsapp); $('#wa').href = enlaceWa(a.whatsapp, 'Hola, tengo una consulta.');
-  $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio(); pintarMas();
+  pintarHistoria(sec); $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio(); pintarMas();
   activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido();
 }
+const altoCab = () => document.documentElement.style.setProperty('--cab', $('header').offsetHeight + 'px'); addEventListener('resize', altoCab);
+// ---------- historia: los perfumes estrella se presentan al bajar ----------
+let historia = null, firma = '';
+function pintarHistoria(sec) {
+  const ps = sec || sin3d0 ? [] : estrellas(E.t), f = ps.length > 1 ? JSON.stringify(ps) : '', caja = $('#historia'), dicho = $('.dicho');
+  if (f !== firma) {
+    if (historia) { $('#inicio').prepend(dicho); historia.destruir(); historia = null; } firma = f; caja.hidden = !f;
+    if (f) import('./viva.js').then(V => { if (firma !== f) return; historia = crearHistoria(caja, ps, { caras, montar: V.montar, alAgregar: (p, d) => agregar({ tipo: 'producto', id: p.id }, d), alVer: p => verProducto(p.id) }); historia.intro.append(dicho); });
+  }
+  $('#inicio').hidden = !!f; $('#vitrina').classList.toggle('con-historia', !!f); buscando(); if (!f) pedir3d();
+}
+const buscando = () => $('#historia').classList.toggle('buscando', !!$('#buscar').value.trim());
 // ---------- recorrido: al bajar por la portada, la cámara viaja de un frasco al otro ----------
-let sin3d = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sin3d0 = matchMedia('(prefers-reduced-motion: reduce)').matches; let sin3d = sin3d0;
 const FONDOS = ['#f6c3d2', '#f6c3d2', '#e7cde8', '#fad2b8'];
 function recorrido() {
-  const V = $('#vitrina'), on = !sin3d && !actual() && !!$('.puerta'); V.classList.toggle('viaje', on);
+  const V = $('#vitrina'), on = !sin3d && !firma && !actual() && !!$('.puerta'); V.classList.toggle('viaje', on);
   if (!on) { V.style.removeProperty('--fondo'); return escena?.recorrer(null); }
   if (V.hidden) return;
   const cab = $('header').offsetHeight, e = $('#escena'), arriba = getComputedStyle(V).gridTemplateColumns.split(' ').length < 2 ? e.offsetHeight : 0; document.documentElement.style.setProperty('--cab', cab + 'px');
@@ -98,6 +112,11 @@ function recorrido() {
 let pedido = 0; const alBajar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; recorrido(); }); };
 addEventListener('scroll', alBajar, { passive: true }); addEventListener('resize', alBajar);
 // ---------- debajo del recorrido: ayuda para elegir y últimos perfumes ----------
+let animo = '';
+function vAnimo() {
+  const ps = E.t.productos.filter(p => visible(p) && p.siente), hay = ANIMOS.filter(a => ps.some(p => p.siente === a)); if (!hay.includes(animo)) animo = hay[0];
+  return `<div class="guia-p"><h2>¿Cómo te querés sentir?</h2><div class="guia-o">${hay.map(a => `<button type="button" data-animo="${a}" aria-pressed="${a === animo}">${a}</button>`).join('')}</div><div class="guia-r abanico">${ps.filter(p => p.siente === animo).slice(0, 3).map(tarjeta).join('')}</div></div>`;
+}
 let guia = { quien: '', tipo: '', monto: '' };
 function vGuia() {
   const ps = E.t.productos.filter(visible), pasa = p => (!guia.quien || p.genero === guia.quien || p.genero === 'Unisex') && (!guia.tipo || p.seccion === guia.tipo);
@@ -110,8 +129,9 @@ function vGuia() {
 }
 function pintarMas() {
   const c = $('#mas'), ps = E.t.productos.filter(visible); c.hidden = !!actual() || !ps.length || !!$('#buscar').value.trim(); if (c.hidden) { c.innerHTML = ''; return; }
-  c.innerHTML = `<section class="guia" id="guia" aria-live="polite">${vGuia()}</section><section class="nuevos"><h2>Recién llegados</h2><div class="tira" tabindex="0" role="region" aria-label="Recién llegados">${ps.slice(0, 10).map(tarjeta).join('')}</div></section>`;
-  activarFotos(c); animarTarjetas(c);
+  const pk = NIVELES.toReversed().flatMap(n => E.t.packs.filter(p => p.nivel === n.id && packListo(E.t, p) && p.productos.length > 1 && p.productos.every(i => buscar(E.t, i).foto)))[0], enPack = pk ? pk.productos.slice(0, 5).map(i => buscar(E.t, i)) : [], conAnimo = ps.filter(p => p.siente).length > 2;
+  c.innerHTML = `<section class="guia" id="guia" aria-live="polite">${conAnimo ? vAnimo() : vGuia()}</section><section class="nuevos"><h2>Recién llegados</h2><div class="tira" tabindex="0" role="region" aria-label="Recién llegados">${ps.slice(0, 10).map(tarjeta).join('')}</div></section>${pk ? vArmado(pk, enPack, suma(enPack)) : ''}${vPedido()}${vPreguntas()}`;
+  activarFotos(c); animarTarjetas(c); animarResto(c, enPack, caras);
 }
 const igValido = u => /^[\w.]+$/.test(u);
 // Cada sección es un panel propio, elegido por la dirección (#originales, #replicas, #only-you).
@@ -216,13 +236,14 @@ const alTocar = e => {
   else if (d.todo) { vista[d.todo].todo = true; repintar(d.todo); }
   else if (d.fav) { const si = !fav.has(d.fav); si ? fav.add(d.fav) : fav.delete(d.fav); try { localStorage.setItem('amora.fav', JSON.stringify([...fav])); } catch {} $$('[data-fav]').forEach(x => { if (x.dataset.fav === d.fav) x.setAttribute('aria-pressed', si); }); if (si) { b.classList.remove('late'); void b.offsetWidth; b.classList.add('late'); } }
   else if (d.favs) { vista[d.favs].fav = !vista[d.favs].fav; b.setAttribute('aria-pressed', vista[d.favs].fav); repintar(d.favs); }
+  else if (d.animo) { animo = d.animo; const g = $('#guia'); g.innerHTML = vAnimo(); activarFotos(g); animarTarjetas(g); $(`[data-animo="${animo}"]`, g).focus({ preventScroll: true }); }
   else if (d.guia) { if (d.guia === 'otra') guia = { quien: '', tipo: '', monto: '' }; else guia[d.guia] = d.v; const g = $('#guia'); g.innerHTML = vGuia(); activarFotos(g); animarTarjetas(g); $('button', g)?.focus({ preventScroll: true }); }
   else if ('genero' in d) { vista[d.sec].genero = d.genero; $$(`[data-sec="${d.sec}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); repintar(d.sec); }
 };
 $('#secciones').addEventListener('click', alTocar); $('#mas').addEventListener('click', alTocar);
 $('#secciones').addEventListener('change', e => { const s = e.target.dataset.orden; if (s) { vista[s].orden = e.target.value; repintar(s); } });
 $('#secciones').addEventListener('input', e => { const q = e.target.dataset.q; if (q) { vista[q].q = e.target.value; repintar(q); } });
-$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); pintarMas(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido(); } });
+$('#buscar').addEventListener('input', () => { if (E.t) { buscando(); $('#secciones').innerHTML = vInicio(); pintarMas(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido(); } });
 $('#buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $('#secciones').scrollIntoView(); });
 // Enlace que llega en el mensaje de WhatsApp: abre ese pedido, solo para el administrador.
 function abrirEnlace() {
@@ -237,6 +258,7 @@ addEventListener('hashchange', () => { if (/^#pedido-/.test(location.hash)) retu
 addEventListener('storage', e => { if (e.key === 'amora.carrito') { E.carrito = leerCarrito(); guardarCarrito(); } });
 
 $('#estante').innerHTML = estante();
+let pedido3d = false, listo3d = false; const pedir3d = () => { if (pedido3d || !listo3d || $('#inicio').hidden) return; pedido3d = true; iniciar3d(); }; // el 3D dibujado se carga solo donde se usa
 async function iniciar3d() {
   try {
     const { crear } = await import('./escena.js'); await document.fonts?.load('600 40px "Bodoni Moda"').catch(() => {});
@@ -270,4 +292,4 @@ try {
     a => { E.admin = a; if (!a && !$('#panel').hidden) mostrarPanel(false); if (!a) $('#btn-admin').textContent = 'Administrador'; else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }
-iniciar3d(); // al final: la tienda ya se puede usar mientras carga el 3D
+listo3d = true; pedir3d(); // al final: la tienda ya se puede usar mientras carga el 3D

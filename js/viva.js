@@ -38,7 +38,7 @@ document.addEventListener('visibilitychange', pedir);
 const ver = new IntersectionObserver(es => es.forEach(e => { const v = [...vivas].find(q => q.caja === e.target); if (v) { v.seVe = e.isIntersecting; if (v.seVe && !v.entro) v.entrar(); pedir(); } }), { rootMargin: '-6% 0px' });
 
 // caras: { frente, atras } hechas con recorte(). grande: detalle, con acercar y rociar.
-export function montar(caja, { frente, atras, nombre = '', grande = false }) {
+export function montar(caja, { frente, atras, nombre = '', grande = false, fijo = false }) {
   const claro = q => frente.tono.map(c => Math.round(255 - (255 - c) * q)).join(), el = document.createElement('div');
   el.className = 'viva-f' + (frente.corte ? '' : ' entera') + (grande ? ' grande' : ''); el.style.setProperty('--a', `rgb(${claro(.1)})`); el.style.setProperty('--b', `rgb(${claro(.3)})`); el.style.setProperty('--c', `rgb(${claro(.46)})`); el.style.setProperty('--s', `rgb(${frente.tono.map(c => Math.round(c * .4)).join()})`);
   const cara = (f, k) => `<div class="cara ${k}" style="--m:url('${f.url}')"><img src="${f.url}" draggable="false"><i></i>${f.corte ? `<img class="reflejo" src="${f.url}" alt="" draggable="false">` : ''}</div>`;
@@ -80,12 +80,12 @@ export function montar(caja, { frente, atras, nombre = '', grande = false }) {
   el.addEventListener('pointermove', e => {
     const a = dedos.get(e.pointerId); if (!a) { if (e.pointerType === 'mouse' && meta.z <= 1.02) { sobre = true; inclina(e); } return; }
     const dx = e.clientX - a.clientX, dy = e.clientY - a.clientY; movio += Math.abs(dx) + Math.abs(dy); dedos.set(e.pointerId, e); if (movio > 8 && !el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
-    if (grande && dedos.size === 2) { const [p, q] = [...dedos.values()], n = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (dist) v.acercar(n / dist); dist = n; movio = 99; }
+    if (grande && !fijo && dedos.size === 2) { const [p, q] = [...dedos.values()], n = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (dist) v.acercar(n / dist); dist = n; movio = 99; }
     else if (meta.z > 1.02) { meta.px += dx; meta.py += dy; tope(); pedir(); } else inclina(e);
   });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, e => { if (n === 'pointerleave' && dedos.has(e.pointerId)) return; soltar(e); });
   el.addEventListener('click', e => { if (movio > 8) { e.stopPropagation(); e.preventDefault(); } else if (grande) v.rociar(); }, true); // mover no abre el detalle
-  if (grande) { el.addEventListener('wheel', e => { e.preventDefault(); v.acercar(Math.exp(-e.deltaY * .0018)); }, { passive: false }); el.addEventListener('dblclick', () => v.acercar(meta.z > 1.02 ? .01 : 2.2)); }
+  if (grande && !fijo) { el.addEventListener('wheel', e => { e.preventDefault(); v.acercar(Math.exp(-e.deltaY * .0018)); }, { passive: false }); el.addEventListener('dblclick', () => v.acercar(meta.z > 1.02 ? .01 : 2.2)); }
   vivas.add(v); ver.observe(caja); return v;
 }
 

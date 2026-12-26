@@ -1,5 +1,5 @@
 import { E, cajaFoto, activarFotos, girar } from './app.js';
-import { $, $$, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
+import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
 let segListo = false; const intentados = new Set();
 // Los pedidos que entraron sin seguimiento (antes de publicar las reglas) lo reciben al abrir el panel.
@@ -94,6 +94,10 @@ function fProducto(id) {
   <label for="e-sec"><span>Sección</span><select id="e-sec">${opciones(secs, p.seccion)}</select></label><label for="e-pre"><span>Precio en guaraníes</span><input id="e-pre" inputmode="numeric" required value="${p.precio || ''}"></label>
   <label for="e-gen"><span>Para</span><select id="e-gen">${opciones(GENEROS, p.genero)}</select></label><label for="e-ml"><span>Mililitros <small>(opcional)</small></span><input id="e-ml" inputmode="numeric" value="${p.ml || ''}"></label>
   <label class="todo" for="e-des"><span>Descripción <small>(opcional)</small></span><textarea id="e-des" maxlength="600">${esc(p.descripcion)}</textarea></label>
+  <label class="todo" for="e-est2"><input type="checkbox" id="e-est2" ${p.estrella ? 'checked' : ''}>Mostrar en la portada <small>(hasta 4 perfumes, con foto recortada)</small></label>
+  <label for="e-sal"><span>Notas de salida <small>(separadas por comas)</small></span><input id="e-sal" maxlength="120" placeholder="Bergamota, limón" value="${esc(p.salida)}"></label><label for="e-cor"><span>Notas de corazón</span><input id="e-cor" maxlength="120" placeholder="Rosa, jazmín" value="${esc(p.corazon)}"></label>
+  <label for="e-fon"><span>Notas de fondo</span><input id="e-fon" maxlength="120" placeholder="Vainilla, almizcle" value="${esc(p.fondo)}"></label><label for="e-dur"><span>Cuánto dura <small>(opcional)</small></span><input id="e-dur" maxlength="40" placeholder="Unas 6 horas" value="${esc(p.dura)}"></label>
+  <label for="e-sie"><span>Para sentirse</span><select id="e-sie">${opciones([['', 'Sin elegir'], ...ANIMOS], p.siente || '')}</select></label><label for="e-mom"><span>Mejor momento</span><select id="e-mom">${opciones([['', 'Sin elegir'], ...MOMENTOS], p.momento || '')}</select></label>
   <p class="error todo" role="alert"></p><div class="fila todo"><button class="btn" type="submit">Guardar</button>${id ? '<button class="enlace" type="button" data-borrar>Eliminar perfume</button>' : ''}</div></form>`, 'ancha');
   activarFotos(d);
   const est = t => { $('#e-est', d).textContent = t; }, vol = $('#e-vol', d), error = t => { $('.error', d).textContent = t; };
@@ -115,7 +119,7 @@ function fProducto(id) {
   if (p.foto) armar();
   vol.onchange = armar;
   const elegir = (c, el) => async e => { const f = e.target.files[0]; if (!f) return; try {
-    ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. Tarda unos segundos…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
+    ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. La primera vez puede tardar un minuto…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
     try { r = await import('./estudio.js').then(m => m.estudio(f)).catch(async x => { console.error(x); return { src: await achicar(f, 1600, 800000, .93), sil: null }; }); } finally { bt.disabled = false; }
     Object.assign(c, { src: r.src, sil: r.sil, nueva: true, archivo: f }); vol.checked = true;
     if (r.sil) est(r.chica ? 'Listo, pero el perfume sale chico en esta foto y puede verse borroso. Sacala más de cerca o subí la original de la cámara.' : 'Listo. Movelo con el dedo y tocalo para rociar. Si el recorte no quedó bien, tocá Recortar con pincel.'); if (el) { const i = new Image(); i.src = c.src; i.alt = ''; $('#e-prev .foto', d).replaceChildren(i); }
@@ -128,7 +132,7 @@ function fProducto(id) {
     if (!v('e-nom')) return; if (!entero(v('e-pre'))) return error('Escribí el precio.');
     bt.disabled = true; bt.textContent = 'Guardando…'; await listo;
     try {
-      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false };
+      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false, estrella: $('#e-est2', d).checked, salida: v('e-sal'), corazon: v('e-cor'), fondo: v('e-fon'), dura: v('e-dur'), siente: v('e-sie'), momento: v('e-mom') };
       IDS.forEach(k => { nuevo[k] = p[k] || ''; }); if (sacarDet) nuevo.atras = nuevo.atrasHd = '';
       if (del.nueva && del.src) [nuevo.foto, nuevo.hd] = await subirCara(del.src, del.sil);
       if (det.nueva && det.src) [nuevo.atras, nuevo.atrasHd] = await subirCara(det.src, det.sil);
