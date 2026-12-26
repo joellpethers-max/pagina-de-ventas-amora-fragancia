@@ -23,6 +23,12 @@ Sin el paso 4 la página queda en modo demostración: productos inventados y pan
 - **Foto viva:** cada perfume se muestra con su foto real recortada, sin reconstruirla (`js/viva.js`): se inclina con el dedo, tiene sombra, reflejo y brillo, se acerca, rocía y se da vuelta si hay foto de atrás. Un perfume sin foto usa un frasco dibujado.
 - **Recorte automático:** al subir una foto, `js/estudio.js` busca el perfume en la foto original, recorta alrededor para no perder definición y corrige la luz si el fondo es blanco; `js/recorte.js` separa el fondo en el navegador del administrador (modelo U²-Netp, Apache 2.0, en `lib/ia/`). Todo es gratis y local. `js/retoque.js` es el pincel para corregir. Cada cara se guarda en dos tamaños: liviana para la vitrina y HD (1600 px) para el detalle.
 
+## Poner en línea
+En https://shell.cloud.google.com, con la cuenta dueña del proyecto de Firebase:
+`rm -rf ~/amora && git clone --depth 1 https://github.com/joellpethers-max/pagina-de-ventas-amora-fragancia ~/amora && cd ~/amora && firebase deploy --only hosting --project amora-fragancia`
+
+Queda en https://amora-fragancia.web.app. Hay que repetirlo después de cada cambio del código; los perfumes, precios y pedidos se actualizan solos.
+
 ## Pruebas (solo para desarrollo)
 En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas:
 - `python3 -m http.server 8123`
