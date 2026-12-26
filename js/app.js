@@ -110,13 +110,10 @@ function verProducto(id) {
 export async function girar(d, caja, p, hecho) {
   try {
     const [{ crear }, g] = await Promise.all([import('./escena.js'), hecho || objeto3d(p)]); if (!d.open) return null;
-    const v = crear(caja, { base: false, frascos: [{ id: 'uno', modelo: g }], piezas: true, alPieza: (n, fuera) => { cartel.textContent = fuera ? n : ''; ver(); } }); v.enfocar('uno'); caja.classList.add('lista3d');
-    const cartel = document.createElement('p'), barra = document.createElement('div'); cartel.className = 'cartel'; cartel.setAttribute('role', 'status'); barra.className = 'mandos';
-    const partes = g.userData.partes || [], hayTapa = partes.some(p => p.nombre === 'Tapa'); if (partes.length) cartel.textContent = 'Tocá una pieza para separarla';
-    const mandos = { desarmar: partes.length && [() => v.desarmar(!v.suelta()), () => v.suelta() ? 'Armar' : 'Desarmar'], tapa: hayTapa && [() => v.desarmar(!v.suelta('Tapa'), 'Tapa'), () => v.suelta('Tapa') ? 'Tapar' : 'Destapar'], rociar: partes.length && [() => v.rociar(), () => 'Rociar'], mas: [() => v.acercar(1.3), () => '+', 'Acercar'], menos: [() => v.acercar(1 / 1.3), () => '−', 'Alejar'] };
-    barra.innerHTML = Object.entries(mandos).filter(([, m]) => m).map(([k, m]) => `<button type="button" data-m3="${k}" ${m[2] ? `aria-label="${m[2]}"` : ''}></button>`).join(''); const ver = () => $$('button', barra).forEach(b => { b.textContent = mandos[b.dataset.m3][1](); }); ver(); caja.append(cartel, barra);
-    barra.onclick = e => { const k = e.target.dataset.m3; if (!k) return; mandos[k][0](); if (k !== 'mas' && k !== 'menos') cartel.textContent = ''; ver(); };
-    const fin = () => { v.destruir(); cartel.remove(); barra.remove(); caja.classList.remove('lista3d'); d.removeEventListener('close', fin); }; d.addEventListener('close', fin); return fin;
+    const v = crear(caja, { base: false, frascos: [{ id: 'uno', modelo: g }], zoomable: true }); v.enfocar('uno'); caja.classList.add('lista3d');
+    const barra = document.createElement('div'); barra.className = 'mandos'; barra.innerHTML = '<button type="button" aria-label="Acercar" data-z="1.3">+</button><button type="button" aria-label="Alejar" data-z=".77">−</button>'; caja.append(barra);
+    barra.onclick = e => { const z = +e.target.dataset.z; if (z) v.acercar(z); };
+    const fin = () => { v.destruir(); barra.remove(); caja.classList.remove('lista3d'); d.removeEventListener('close', fin); }; d.addEventListener('close', fin); return fin;
   } catch (e) { console.warn('Sin 3D:', e.message); return null; }
 }
 function armarPack(sec) {
