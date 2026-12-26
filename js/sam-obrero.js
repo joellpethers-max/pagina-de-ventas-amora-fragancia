@@ -7,7 +7,7 @@ async function bajar(nombre) {
 const abrir = () => abierto ||= (async () => {
   const ort = await import('../lib/ia/ort.wasm.min.mjs'); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = base.href;
   const uno = async (...n) => ort.InferenceSession.create(await new Blob(await Promise.all(n.map(bajar))).arrayBuffer(), { executionProviders: ['wasm'], enableCpuMemArena: false, enableMemPattern: false });
-  return { ort, mano: await uno('sam2-mano.onnx'), ojo: await uno('sam2-ojo.onnx.0', 'sam2-ojo.onnx.1') };
+  return { ort, mano: await uno('sam2-mano.onnx'), ojo: await uno('sam2-ojo-0.onnx', 'sam2-ojo-1.onnx') };
 })().catch(e => { abierto = null; throw e; });
 const T = {
   abrir: async () => { await abrir(); },
