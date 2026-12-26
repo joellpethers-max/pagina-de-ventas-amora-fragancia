@@ -1,6 +1,6 @@
 // Frascos dibujados: portada y reemplazo cuando un producto todavía no tiene foto.
 import { esc } from './util.js';
-const TONOS = [['#e98aa8', '#a8295c'], ['#9b5c8f', '#43102f'], ['#f0b27a', '#b4573a'], ['#8fb3c9', '#2f5878'], ['#c9b06a', '#7d5a1c'], ['#d9879a', '#7c1f3d']];
+export const TONOS = [['#e98aa8', '#a8295c'], ['#9b5c8f', '#43102f'], ['#f0b27a', '#b4573a'], ['#8fb3c9', '#2f5878'], ['#c9b06a', '#7d5a1c'], ['#d9879a', '#7c1f3d']];
 let n = 0;
 export function frasco(x, y, w, h, tono, tapa) {
   const id = 'g' + (n++), [a, b] = TONOS[tono % TONOS.length], r = w * .13, c = w * .42;
@@ -19,8 +19,9 @@ export const estante = () => `<svg viewBox="0 0 640 440" role="img" aria-label="
 <a href="#replicas"><g class="fr">${frasco(292, 178, 128, 174, 1, '#d3135e')}${etiqueta(318, 248, 76, 58)}</g><text x="356" y="408" text-anchor="middle">Réplicas</text></a>
 <a href="#only-you"><g class="fr">${frasco(474, 262, 66, 90, 2, '#43102f')}${etiqueta(486, 298, 42, 32)}</g><text x="507" y="408" text-anchor="middle">Only You</text></a>
 ${mora(268, 330, 20)}${mora(442, 334, 16)}${mora(580, 330, 20)}</svg>`;
+export const semilla = t => { let s = 0; for (const c of t) s = (s * 31 + c.charCodeAt(0)) >>> 0; return s; };
 export function sinFoto(p) {
-  let s = 0; for (const c of p.nombre) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+  const s = semilla(p.nombre);
   const m = p.seccion === 'only-you', w = m ? 74 : 104, h = m ? 98 : 134;
   return `<svg viewBox="0 0 240 300" role="img" aria-label="Dibujo de un frasco: ${esc(p.nombre)}"><path d="M0 236h240v64H0z" fill="#f6c3d2"/>${frasco(120 - w / 2, 244 - h, w, h, s, s % 2 ? '#43102f' : '#d3135e')}${etiqueta(120 - w * .3, 244 - h * .55, w * .6, h * .32)}</svg>`;
 }

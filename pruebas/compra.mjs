@@ -1,7 +1,7 @@
 import {createRequire} from 'module';const {chromium}=createRequire(import.meta.url)('playwright');
 import fs from 'fs';fs.mkdirSync('shots',{recursive:true});
 const fb=process.argv[2]==='fb';const b=await chromium.launch();
-const o={geolocation:{latitude:-25.2867,longitude:-57.647},permissions:['geolocation','clipboard-write']};
+const o={reducedMotion:'reduce',geolocation:{latitude:-25.2867,longitude:-57.647},permissions:['geolocation','clipboard-write']};
 const errs=[],mk=async(v,m)=>{const c=await b.newContext({...o,viewport:v,isMobile:!!m,hasTouch:!!m});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/ERR_|Failed to load/.test(m.text())&&errs.push(m.text()));
  await p.route(/openstreetmap|fonts\./,r=>r.abort());
  if(fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:{apiKey:'x',projectId:'demo-amora',appId:'a',authDomain:'x'},emulador:true,admin:'joellpethers@gmail.com'}"}));
@@ -13,7 +13,7 @@ const p=await mk({width:1280,height:850});
 if(fb){await p.waitForSelector('.puerta');
  await p.evaluate(()=>{window.correoPrueba='otro@gmail.com'});await p.click('#btn-admin');await p.waitForFunction(()=>/no tiene acceso/.test(document.querySelector('#aviso').textContent));ck('otra cuenta rechazada',await p.isHidden('#panel'));
  await p.evaluate(()=>{window.correoPrueba=''});}
-else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await p.click('nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('.sec h1')==='Réplicas'&&await p.isHidden('#inicio'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
+else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await p.click('nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('#titulo')==='Réplicas'&&await p.isHidden('#buscar'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
 await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');
 await p.click('[data-tab=productos]');
 for(let i=1;i<=(fb?4:1);i++){await p.click('[data-nuevo]');await p.fill('#e-nom','<b>Prueba</b> '+i);await p.fill('#e-pre',String(i*100)+'.000');await p.setInputFiles('#e-foto',{name:'a.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#e-prev img');await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});}

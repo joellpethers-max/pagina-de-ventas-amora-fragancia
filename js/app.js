@@ -1,5 +1,5 @@
 import { crearMotor } from './datos.js';
-import { estante, sinFoto } from './dibujos.js';
+import { estante, sinFoto, semilla, TONOS } from './dibujos.js';
 import { abrirPago } from './pago.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { $, $$, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
@@ -14,6 +14,7 @@ export function guardarCarrito() {
 }
 
 // ---------- fotos: se bajan recién cuando están por verse ----------
+let escena = null;
 const listas = new Map();
 const mirar = new IntersectionObserver(es => es.forEach(async e => {
   if (!e.isIntersecting) return;
@@ -51,7 +52,10 @@ function pintarVitrina() {
   $('#ig-portada').hidden = !igValido(a.instagram);
   $('#ig-portada').href = 'https://www.instagram.com/' + a.instagram; $('#ig-portada').textContent = 'Seguinos en Instagram @' + a.instagram;
   const sec = actual();
-  $('#inicio').hidden = !!sec;
+  $('#inicio').classList.toggle('mini', !!sec);
+  $('#titulo').textContent = sec ? sec.nombre : 'Tu perfume, a cualquier punto del Paraguay';
+  $('#bajada').textContent = sec ? sec.texto : 'Elegí uno, llevá un pack o armá el tuyo. Pagás por transferencia y recibís en tu casa o por transportadora.';
+  escena?.enfocar(sec?.id ?? null);
   $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === sec?.id));
   $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio();
   activarFotos($('#secciones'));
@@ -69,8 +73,7 @@ function vInicio() {
 function vSeccion(s) {
   const v = vista[s.id], c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && visible(p)).length;
   const packs = NIVELES.flatMap(n => E.t.packs.filter(p => p.seccion === s.id && p.nivel === n.id && packListo(E.t, p)));
-  return `<section class="sec"><div class="cab"><h1>${s.nombre}</h1><p>${s.texto}</p></div>
-    <div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
+  return `<section class="sec"><div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
     <div class="filtros"><input type="search" id="q-${s.id}" data-q="${s.id}" placeholder="Buscar en ${s.nombre}" aria-label="Buscar en ${s.nombre}" value="${esc(v.q)}">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}
     <select data-orden="${s.id}" id="orden-${s.id}" aria-label="Ordenar ${s.nombre}">${opciones([['', 'Orden de la tienda'], ['menor', 'Menor precio'], ['mayor', 'Mayor precio']], v.orden)}</select></div>
     <div data-grilla="${s.id}">${grilla(s)}</div></section>`;
@@ -82,11 +85,21 @@ function agregar(l) {
   const y = E.carrito.find(x => k(x) === k(l));
   if (y) y.cant = Math.min(99, y.cant + 1); else if (E.carrito.length >= 60) return aviso('El carrito está lleno.'); else E.carrito.push({ ...l, cant: 1 });
   guardarCarrito(); aviso('Agregado al carrito');
+  const b = $('#btn-carrito'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
 }
 function verProducto(id) {
   const p = buscar(E.t, id); if (!p) return;
-  const d = ventana(`<div class="ficha">${cajaFoto(p, 'div')}<div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
-  activarFotos(d); $('.btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
+  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
+  activarFotos(d); if (!p.foto) girar(d, p); $('.btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
+}
+// Sin foto, el detalle muestra el frasco en 3D con el nombre del perfume.
+async function girar(d, p) {
+  try {
+    const { crear } = await import('./escena.js'); if (!d.open) return;
+    const caja = $('.giro', d), n = semilla(p.nombre), forma = { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion];
+    const v = crear(caja, { base: false, frascos: [{ id: p.id, forma, color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }] });
+    v.enfocar(p.id); caja.classList.add('lista3d'); d.addEventListener('close', () => v.destruir());
+  } catch (e) { console.warn('Sin 3D:', e.message); }
 }
 function armarPack(sec) {
   const c = E.t.perso[sec], ps = E.t.productos.filter(p => p.seccion === sec && visible(p));
@@ -163,6 +176,29 @@ addEventListener('hashchange', () => { if (/^#pedido-/.test(location.hash)) retu
 addEventListener('storage', e => { if (e.key === 'amora.carrito') { E.carrito = leerCarrito(); guardarCarrito(); } });
 
 $('#estante').innerHTML = estante();
+async function iniciar3d() {
+  try {
+    const { crear } = await import('./escena.js'); await document.fonts?.load('600 40px "Bodoni Moda"').catch(() => {});
+    const links = $$('#rotulos a');
+    escena = crear($('#escena'), {
+      frascos: [{ id: 'originales', forma: 'ancho', color: 0xb02560, tapa: 0x43102f, arriba: 'Amora', abajo: 'Originales', x: -1.65, pedestal: .3 }, { id: 'replicas', forma: 'redondo', color: 0x6b1d6a, tapa: 0xd3135e, arriba: 'Amora', abajo: 'Réplicas', x: .3, pedestal: .5 }, { id: 'only-you', forma: 'mini', color: 0xc9642f, tapa: 0x43102f, arriba: 'Only You', abajo: 'Mini', x: 1.75, pedestal: .8 }],
+      alTocar: id => { if (!actual()) setTimeout(() => { if (!actual()) location.hash = id; }, 550); },
+      alMover: ps => ps.forEach((p, i) => { links[i].style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,0)`; }),
+    });
+    escena.enfocar(actual()?.id ?? null);
+    $('#estante').hidden = true; $('#rotulos').hidden = $('#pista').hidden = false; $('#inicio').classList.add('con3d');
+  } catch (e) { console.warn('Sin 3D:', e.message); }
+}
+// Las tarjetas se inclinan siguiendo el mouse.
+if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+  let ult = null; const soltar = () => { ult?.style.removeProperty('--rx'); ult?.style.removeProperty('--ry'); ult = null; };
+  document.addEventListener('pointermove', e => {
+    const c = e.target.closest?.('.prod .foto, .pack, .puerta'); if (c !== ult) soltar(); if (!c) return; ult = c;
+    const b = c.getBoundingClientRect(), f = c.classList.contains('foto') ? 16 : 8;
+    c.style.setProperty('--ry', ((e.clientX - b.left) / b.width - .5) * f + 'deg'); c.style.setProperty('--rx', (.5 - (e.clientY - b.top) / b.height) * f + 'deg');
+  });
+  document.addEventListener('pointerleave', soltar);
+}
 guardarCarrito();
 const falla = () => { if (!E.t) $('#secciones').innerHTML = '<p class="cargando">No pudimos cargar los perfumes. Revisá tu conexión y volvé a abrir la página.</p>'; };
 try {
@@ -173,3 +209,4 @@ try {
     a => { E.admin = a; if (!a) mostrarPanel(false); else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }
+iniciar3d(); // al final: la tienda ya se puede usar mientras carga el 3D

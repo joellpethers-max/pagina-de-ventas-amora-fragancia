@@ -19,6 +19,7 @@ Sin el paso 4 la página queda en modo demostración: productos inventados y pan
 - El pedido se guarda y se abre WhatsApp con todos los datos escritos hacia el número de la tienda; el cliente tiene que tocar enviar. El mensaje trae un enlace que abre el comprobante solo para el administrador.
 - El comprobante es obligatorio: también lo exigen las reglas de Firestore.
 - El pago es por transferencia con comprobante. La página no verifica que el dinero haya llegado: hay que mirarlo en el banco.
+- La portada y el detalle de los perfumes sin foto son 3D (`js/escena.js`, con Three.js en `lib/three.js`). Si el equipo no tiene WebGL se ven los dibujos; si pide menos movimiento, el 3D queda quieto.
 
 ## Pruebas (solo para desarrollo)
 En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas:
@@ -26,4 +27,4 @@ En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas
 - `pruebas/node_modules/.bin/firebase emulators:start --project demo-amora --only auth,firestore` (necesita Java)
 - `node pruebas/reglas.mjs` prueba las reglas; `node pruebas/compra.mjs demo` y `node pruebas/compra.mjs fb` hacen una compra completa.
 
-`npm run firebase` vuelve a generar `lib/firebase.js`.
+`npm run firebase` y `npm run three` vuelven a generar las librerías de `lib/`.
