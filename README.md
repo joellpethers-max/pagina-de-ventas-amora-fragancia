@@ -16,6 +16,8 @@ Sin el paso 4 la página queda en modo demostración: productos inventados y pan
 - El correo del administrador está en `js/config.js` y en `firestore.rules`. El que protege de verdad es el de las reglas.
 - Las fotos se achican y se guardan en Firestore, sin usar Storage.
 - El cliente calcula el total en su navegador; el panel lo recalcula y avisa si no coincide.
+- El pedido se guarda y se abre WhatsApp con todos los datos escritos hacia el número de la tienda; el cliente tiene que tocar enviar. El mensaje trae un enlace que abre el comprobante solo para el administrador.
+- El comprobante es obligatorio: también lo exigen las reglas de Firestore.
 - El pago es por transferencia con comprobante. La página no verifica que el dinero haya llegado: hay que mirarlo en el banco.
 
 ## Pruebas (solo para desarrollo)

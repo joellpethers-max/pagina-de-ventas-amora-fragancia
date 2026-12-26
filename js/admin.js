@@ -35,6 +35,13 @@ function vPedidos() {
     <p class="fila" style="margin-top:10px"><a class="btn chico" href="${esc(enlaceWa(p.telefono, `Hola ${p.nombre}, te escribo por tu pedido ${p.codigo}.`))}" target="_blank" rel="noopener">WhatsApp</a>${p.conComprobante ? `<button class="btn chico claro" type="button" data-comp="${esc(p.id)}">Ver comprobante</button>` : 'Sin comprobante'}</p></div></article>`;
   }).join('');
 }
+export async function verPedido(id) {
+  tab = 'pedidos'; pintarPanel();
+  for (let i = 0; i < 40 && !pedidos; i++) await new Promise(r => setTimeout(r, 250));
+  const el = $$('[data-estado]', panel).find(x => x.dataset.estado === id)?.closest('.ped');
+  if (!el) return aviso('No encontré ese pedido.');
+  el.scrollIntoView({ block: 'center' }); verComprobante(id);
+}
 async function verComprobante(id) {
   try {
     const c = await E.motor.comprobante(id);

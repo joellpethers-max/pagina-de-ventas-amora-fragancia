@@ -32,9 +32,9 @@ service cloud.firestore {
         && p.total is int && p.total > 0
         && (p.envio == null || p.envio is int)
         && p.estado == 'nuevo' && p.fecha == request.time
-        && p.conComprobante is bool
-        && p.conComprobante == existsAfter(/databases/$(db)/documents/comprobantes/$(id))
-        && ((p.entrega == 'ubicacion' && p.conComprobante
+        && p.conComprobante == true // sin comprobante no hay pedido
+        && existsAfter(/databases/$(db)/documents/comprobantes/$(id))
+        && ((p.entrega == 'ubicacion'
               && p.ubicacion.keys().hasOnly(['lat','lng'])
               && p.ubicacion.lat is number && p.ubicacion.lat > -27.7 && p.ubicacion.lat < -19.2
               && p.ubicacion.lng is number && p.ubicacion.lng > -62.7 && p.ubicacion.lng < -54.2)

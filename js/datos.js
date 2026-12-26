@@ -5,7 +5,9 @@ import { EJEMPLO } from './ejemplo.js';
 
 const completar = t => {
   const v = TIENDA_VACIA();
-  return { ...v, ...t, perso: { ...v.perso, ...t?.perso }, ajustes: { ...v.ajustes, ...t?.ajustes } };
+  const ajustes = { ...v.ajustes, ...t?.ajustes };
+  ajustes.whatsapp ||= v.ajustes.whatsapp; // sin número no llegarían los pedidos
+  return { ...v, ...t, perso: { ...v.perso, ...t?.perso }, ajustes };
 };
 
 function motorDemo() {
@@ -23,8 +25,9 @@ function motorDemo() {
     async borrarFoto(id) { try { localStorage.removeItem('amora.foto.' + id); } catch {} },
     async crearPedido(p, comp) {
       const id = nuevoId(20), ps = leer('pedidos', []);
-      if (comp) poner('comp.' + id, comp);
+      poner('comp.' + id, comp);
       ps.unshift({ ...p, id, estado: 'nuevo', fecha: Date.now() }); poner('pedidos', ps); alPedidos?.(ps);
+      return id;
     },
     verPedidos(f) { alPedidos = f; f(leer('pedidos', [])); return () => { alPedidos = null; }; },
     async estadoPedido(id, estado) { const ps = leer('pedidos', []); ps.find(p => p.id === id).estado = estado; poner('pedidos', ps); alPedidos?.(ps); },
@@ -67,7 +70,8 @@ async function motorFirebase() {
       const id = nuevoId(20);
       return F.runTransaction(db, async tx => {
         tx.set(F.doc(db, 'pedidos', id), { ...p, estado: 'nuevo', fecha: F.serverTimestamp() });
-        if (comp) tx.set(F.doc(db, 'comprobantes', id), { data: comp });
+        tx.set(F.doc(db, 'comprobantes', id), { data: comp });
+        return id;
       });
     },
     verPedidos: (f, fE) => F.onSnapshot(F.query(F.collection(db, 'pedidos'), F.orderBy('fecha', 'desc'), F.limit(200)),

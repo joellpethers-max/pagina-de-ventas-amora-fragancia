@@ -1,9 +1,12 @@
 import { E, lineas, guardarCarrito } from './app.js';
+import { CONTORNO, CIUDADES } from './paraguay.js';
 import { $, $$, DEPARTAMENTOS, esc, gs, opciones, ventana, aviso, copiar, achicar, nuevoId, telefono, telefonoValido, enlaceWa, enlaceMapa } from './util.js';
 
 // Rectángulo que contiene al Paraguay (incluye algo de los países vecinos; el departamento lo elige el cliente).
 const enParaguay = u => u.lat > -27.7 && u.lat < -19.2 && u.lng > -62.7 && u.lng < -54.2;
 const borrador = () => { try { return JSON.parse(localStorage.getItem('amora.cliente')) || {}; } catch { return {}; } };
+
+const enMarco = window.top !== window; // vista previa: el navegador no comparte la ubicación
 
 export function abrirPago() {
   const a = E.t.ajustes, b = borrador();
@@ -31,7 +34,7 @@ export function abrirPago() {
   <p class="total"><span>Perfumes</span><span>${gs(total)}</span></p><p class="total"><span>Envío</span><span id="p-envio"></span></p><p class="total fin"><span>Total a transferir</span><span id="p-total"></span></p>
   ${a.cuentas.length ? a.cuentas.map(cuenta).join('') : '<p class="nota">La tienda todavía no cargó su cuenta. Consultá por WhatsApp antes de transferir.</p>'}
   <p class="nota" id="nota-pago"></p>
-  <div class="campos"><label for="p-comp"><span>Foto o PDF del comprobante <small id="comp-op"></small></span><input id="p-comp" type="file" accept="image/*,application/pdf"></label>
+  <div class="campos"><label for="p-comp"><span>Foto o PDF del comprobante</span><input id="p-comp" type="file" required accept="image/*,application/pdf"></label>
     <label for="p-op"><span>Número de operación <small>(opcional)</small></span><input id="p-op" name="operacion" maxlength="60"></label></div>
   <img class="prev" id="p-prev" alt="Comprobante elegido" hidden>
   <p class="error" role="alert"></p><button class="btn ancho" type="submit">Enviar pedido</button>
@@ -49,10 +52,15 @@ export function abrirPago() {
     marca.setLatLng(ubi); if (acerca) mapa.setView(ubi, 17);
   }
   if (window.L) {
-    mapa = L.map($('#mapa', d)).setView([-25.3, -57.4], 9);
+    mapa = L.map($('#mapa', d)).setView([-25.3, -57], 7);
     let fallo = false;
+    // Base propia: se ve siempre. Las calles se dibujan encima cuando cargan.
+    mapa.createPane('base').style.zIndex = 100;
+    L.polygon(CONTORNO, { pane: 'base', color: '#6b1d4b', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(mapa);
+    const nombres = L.layerGroup(CIUDADES.map(([n, a, b]) => L.circleMarker([a, b], { pane: 'base', radius: 4, color: '#6b1d4b', fillOpacity: 1, interactive: false }).bindTooltip(n, { permanent: true, direction: 'right', className: 'ciudad' }))).addTo(mapa);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' })
-      .on('tileerror', () => { if (fallo) return; fallo = true; if (!ubi) $('#ubi-txt', d).textContent = 'El dibujo del mapa no cargó. Podés usar “Usar mi ubicación” y escribir la dirección abajo.'; }).addTo(mapa);
+      .on('tileerror', () => { if (fallo) return; fallo = true; if (!ubi) $('#ubi-txt', d).textContent = 'No cargaron las calles. Acercá el mapa, marcá tu zona y escribí la dirección abajo.'; })
+      .on('tileload', () => nombres.remove()).addTo(mapa);
     mapa.on('click', e => marcar(e.latlng));
     setTimeout(() => mapa.invalidateSize(), 60);
     d.addEventListener('close', () => mapa.remove());
@@ -62,9 +70,10 @@ export function abrirPago() {
     if (!navigator.geolocation) return error('Este navegador no comparte la ubicación. Marcá el lugar en el mapa.');
     bt.disabled = true; bt.textContent = 'Buscando tu ubicación…';
     const fin = () => { bt.disabled = false; bt.textContent = 'Usar mi ubicación'; };
-    navigator.geolocation.getCurrentPosition(p => { fin(); marcar({ lat: p.coords.latitude, lng: p.coords.longitude }, true); if (p.coords.accuracy > 200) aviso('La señal es aproximada. Corregí el punto en el mapa.'); },
-      x => { fin(); error(x.code === 1 ? 'No diste permiso para ver tu ubicación. Activala en el navegador o marcá el lugar en el mapa.' : 'No pudimos encontrar tu ubicación. Marcá el lugar en el mapa.'); },
-      { enableHighAccuracy: true, timeout: 15000 });
+    const pedir = fino => navigator.geolocation.getCurrentPosition(p => { fin(); marcar({ lat: p.coords.latitude, lng: p.coords.longitude }, true); if (p.coords.accuracy > 200) aviso('La señal es aproximada. Corregí el punto en el mapa.'); },
+      x => { if (fino && x.code !== 1) return pedir(false); fin(); error(enMarco ? 'La vista previa no permite leer tu ubicación; en la página publicada sí. Por ahora marcá el lugar en el mapa.' : x.code === 1 ? 'No diste permiso para ver tu ubicación. Activala en el navegador o marcá el lugar en el mapa.' : 'No pudimos encontrar tu ubicación. Marcá el lugar en el mapa.'); },
+      { enableHighAccuracy: fino, timeout: 12000, maximumAge: 60000 });
+    pedir(true);
   };
   function modo() {
     const m = porMapa(), e = envio();
@@ -72,8 +81,7 @@ export function abrirPago() {
     if (m) mapa?.invalidateSize();
     $('#p-envio', d).textContent = !m ? 'A coordinar por WhatsApp' : e == null ? 'A coordinar' : e ? gs(e) : 'Gratis';
     $('#p-total', d).textContent = gs(total + (e || 0));
-    $('#comp-op', d).textContent = m ? '' : '(opcional)';
-    $('#nota-pago', d).textContent = m ? 'Transferí el total a esta cuenta y subí el comprobante.' : 'Podés transferir ahora o después de coordinar el envío. Al enviar el pedido vas a pasar a WhatsApp.';
+    $('#nota-pago', d).textContent = 'Transferí el total a esta cuenta y subí el comprobante. Sin comprobante no se puede enviar el pedido.' + (m ? '' : ' El costo del envío lo coordinás después por WhatsApp.');
   }
   f.addEventListener('change', async e => {
     if (e.target.name === 'entrega') modo();
@@ -100,24 +108,29 @@ export function abrirPago() {
     if (!m && !campo('transportadora')) return mal('transportadora', 'Elegí la transportadora.');
     if (!campo('departamento')) return mal('departamento', 'Elegí tu departamento.');
     if (!campo('ciudad')) return mal('ciudad', 'Escribí tu ciudad.');
-    if (m && !comp) { $('#p-comp', d).focus(); return error('Subí la foto o el PDF del comprobante de la transferencia.'); }
+    if (!comp) { $('#p-comp', d).focus(); return error('Subí la foto o el PDF del comprobante de la transferencia.'); }
     const p = {
       codigo: nuevoId(6), nombre: campo('nombre'), apellido: campo('apellido'), documento: campo('documento'), telefono: telefono(campo('telefono')),
       departamento: campo('departamento'), ciudad: campo('ciudad'), referencia: campo('referencia'), entrega: m ? 'ubicacion' : 'transportadora',
-      transportadora: m ? '' : campo('transportadora'), ubicacion: m ? ubi : null, items, envio: envio(), total: total + (envio() || 0), operacion: campo('operacion'), conComprobante: !!comp,
+      transportadora: m ? '' : campo('transportadora'), ubicacion: m ? ubi : null, items, envio: envio(), total: total + (envio() || 0), operacion: campo('operacion'), conComprobante: true,
     };
     const bt = $('[type=submit]', d); bt.disabled = true; bt.textContent = 'Enviando…'; error('');
-    try { await E.motor.crearPedido(p, comp); } catch (x) { console.error(x); bt.disabled = false; bt.textContent = 'Enviar pedido'; return error('No se pudo enviar el pedido. Revisá tu conexión y probá de nuevo; no hace falta que transfieras otra vez.'); }
-    E.carrito = []; guardarCarrito(); d.close(); listo(p);
+    let id;
+    try { id = await E.motor.crearPedido(p, comp); } catch (x) { console.error(x); bt.disabled = false; bt.textContent = 'Enviar pedido'; return error('No se pudo enviar el pedido. Revisá tu conexión y probá de nuevo; no hace falta que transfieras otra vez.'); }
+    E.carrito = []; guardarCarrito(); d.close(); listo(p, id);
   };
   modo();
 }
 
-function listo(p) {
-  const wa = telefono(E.t.ajustes.whatsapp);
-  const txt = [`Hola, hice el pedido ${p.codigo}.`, ...p.items.map(i => `${i.cant} x ${i.nombre}: ${gs(i.precio * i.cant)}${i.tipo !== 'producto' ? ` (${i.detalle})` : ''}`), `Total: ${gs(p.total)}`, `Nombre: ${p.nombre} ${p.apellido}`,
-    p.ubicacion ? `Entrega: ${enlaceMapa(p.ubicacion)}` : `Transportadora: ${p.transportadora}, ${p.ciudad}, ${p.departamento}`, p.conComprobante ? 'Ya subí el comprobante en la página.' : 'Quiero coordinar el envío y el pago.'].join('\n');
-  ventana(`<h2>Recibimos tu pedido</h2><p>Tu código es <b class="precio">${p.codigo}</b>. Guardalo para cualquier consulta.</p>
-  <p style="margin:12px 0">${p.entrega === 'transportadora' ? `Falta un paso: escribinos por WhatsApp para coordinar el envío con ${esc(p.transportadora)}.` : 'Vamos a revisar tu transferencia y te escribimos para la entrega.'}</p>
-  ${wa ? `<a class="btn ancho" href="${esc(enlaceWa(wa, txt))}" target="_blank" rel="noopener">${p.entrega === 'transportadora' ? 'Coordinar por WhatsApp' : 'Avisar por WhatsApp'}</a>` : '<p class="nota">La tienda todavía no cargó su número de WhatsApp.</p>'}`);
+function listo(p, id) {
+  const m = p.entrega === 'ubicacion';
+  const txt = [`*Pedido ${p.codigo}*`, ...p.items.map(i => `${i.cant} x ${i.nombre}: ${gs(i.precio * i.cant)}${i.tipo !== 'producto' ? ` (${i.detalle})` : ''}`),
+    `Envío: ${p.envio == null ? 'a coordinar' : p.envio ? gs(p.envio) : 'gratis'}`, `*Total transferido: ${gs(p.total)}*`, '',
+    `Nombre: ${p.nombre} ${p.apellido}`, `WhatsApp: +${p.telefono}`, p.documento && `CI o RUC: ${p.documento}`, '',
+    m ? 'Entrega: en mi ubicación' : `Entrega: por transportadora ${p.transportadora}`, `${p.ciudad}, ${p.departamento}`, p.referencia && `Referencia: ${p.referencia}`, m && `Mapa: ${enlaceMapa(p.ubicacion)}`, '',
+    p.operacion && `Operación: ${p.operacion}`, E.motor.demo ? 'Comprobante: cargado en la página' : `Comprobante (para la tienda): ${location.origin}${location.pathname}#pedido-${id}`].filter(x => x || x === '').join('\n').replace(/\n{3,}/g, '\n\n');
+  const url = enlaceWa(E.t.ajustes.whatsapp, txt);
+  ventana(`<h2>Falta un paso: enviá el mensaje</h2><p>Guardamos tu pedido <b class="precio">${p.codigo}</b> con el comprobante. Se abre WhatsApp con todos los datos escritos; tocá enviar para avisarle a la tienda.</p>
+  <p style="margin-top:16px"><a class="btn ancho" href="${esc(url)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></p>`);
+  if (!enMarco) location.href = url;
 }

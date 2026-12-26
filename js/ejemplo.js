@@ -13,6 +13,6 @@ export function EJEMPLO() {
     const ps = sugerirPack(t, s.id, n.id, 3);
     t.packs.push({ id: s.id + n.id, seccion: s.id, nivel: n.id, nombre: `Pack ${n.nombre} ${s.nombre}`, productos: ps.map(p => p.id), precio: conDescuento(suma(ps), 10), activo: true });
   }
-  Object.assign(t.ajustes, { whatsapp: '', cuentas: [{ banco: 'Banco de ejemplo', titular: 'Titular de ejemplo', numero: '000-000000-0', documento: '0.000.000', alias: '' }], transportadoras: ['Transportadora de ejemplo'] });
+  Object.assign(t.ajustes, { cuentas: [{ banco: 'Banco de ejemplo', titular: 'Titular de ejemplo', numero: '000-000000-0', documento: '0.000.000', alias: '' }], transportadoras: ['Transportadora de ejemplo'] });
   return t;
 }

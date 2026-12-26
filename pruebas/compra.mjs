@@ -5,15 +5,15 @@ const o={geolocation:{latitude:-25.2867,longitude:-57.647},permissions:['geoloca
 const errs=[],mk=async(v,m)=>{const c=await b.newContext({...o,viewport:v,isMobile:!!m,hasTouch:!!m});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/ERR_|Failed to load/.test(m.text())&&errs.push(m.text()));
  await p.route(/openstreetmap|fonts\./,r=>r.abort());
  if(fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:{apiKey:'x',projectId:'demo-amora',appId:'a',authDomain:'x'},emulador:true,admin:'joellpethers@gmail.com'}"}));
- await p.goto('http://localhost:8123/');return p};
+ await p.route('https://wa.me/**',r=>r.fulfill({status:204}));await p.goto('http://localhost:8123/');return p};
 const ck=(n,c)=>{console.log(c?'ok   ':'FALLA',n);if(!c)process.exitCode=1};
 const S=n=>`shots/${fb?'fb-':''}${n}.png`;
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
 const p=await mk({width:1280,height:850});
-if(fb){await p.waitForSelector('.sec');
+if(fb){await p.waitForSelector('.puerta');
  await p.evaluate(()=>{window.correoPrueba='otro@gmail.com'});await p.click('#btn-admin');await p.waitForFunction(()=>/no tiene acceso/.test(document.querySelector('#aviso').textContent));ck('otra cuenta rechazada',await p.isHidden('#panel'));
  await p.evaluate(()=>{window.correoPrueba=''});}
-else{await p.waitForSelector('.prod');await p.screenshot({path:S('inicio')});}
+else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await p.click('nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('.sec h1')==='Réplicas'&&await p.isHidden('#inicio'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
 await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');
 await p.click('[data-tab=productos]');
 for(let i=1;i<=(fb?4:1);i++){await p.click('[data-nuevo]');await p.fill('#e-nom','<b>Prueba</b> '+i);await p.fill('#e-pre',String(i*100)+'.000');await p.setInputFiles('#e-foto',{name:'a.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#e-prev img');await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});}
@@ -24,11 +24,11 @@ await p.screenshot({path:S('panel')});
 await p.click('[data-tab=packs]');await p.click('[data-npack=originales]');await p.fill('#k-n','2');await p.click('#k-auto');await p.screenshot({path:S('pack')});
 const bar=await p.$$eval('.lista input:checked',x=>x.length),pr=await p.inputValue('#k-pre');ck('pack auto 2 baratos, precio '+pr,bar===2&&(!fb||pr==='270000'));
 await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});
-await p.click('[data-tab=ajustes]');await p.fill('[data-c=banco]','Banco X');await p.fill('[data-c=numero]','12345');await p.fill('#a-wa','0981 555 000');await p.fill('#a-tra','Trans Uno\nTrans Dos');await p.fill('#a-env','25000');await p.click('#f-aj [type=submit]');
+await p.click('[data-tab=ajustes]');await p.fill('[data-c=banco]','Banco X');await p.fill('[data-c=numero]','12345');ck('whatsapp cargado',await p.inputValue('#a-wa')==='595976461032');await p.fill('#a-tra','Trans Uno\nTrans Dos');await p.fill('#a-env','25000');await p.click('#f-aj [type=submit]');
 await p.waitForFunction(()=>document.querySelector('#aviso').textContent==='Guardado');await p.screenshot({path:S('ajustes')});
 await p.click('#btn-admin');
 // cliente: en demo es el mismo navegador; en fb es otro sin sesion
-const c=fb?await mk({width:390,height:800},true):p;await c.waitForSelector('.prod');
+const c=fb?await mk({width:390,height:800},true):p;await c.click('nav a[href="#originales"]');await c.waitForSelector('.prod');
 if(!fb)await c.setViewportSize({width:390,height:800});
 await c.screenshot({path:S('movil')});
 ck('sin desborde',await c.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -45,15 +45,16 @@ await c.click('#f-pago [type=submit]');ck('exige comprobante',/comprobante/.test
 await c.setInputFiles('#p-comp',{name:'c.png',mimeType:'image/png',buffer:png});await c.waitForSelector('#p-prev:not([hidden])');
 await c.locator('#mapa').scrollIntoViewIfNeeded();await c.screenshot({path:S('pago')});
 ck('sin desborde pago',await c.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollWidth<=d.clientWidth}));
-await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Recibimos/.test(document.querySelector('dialog h2')?.textContent));
-const h=decodeURIComponent(await c.getAttribute('dialog a.btn','href'));ck('whatsapp',h.startsWith('https://wa.me/595981555000')&&/maps\?q=-25.2867/.test(h));console.log(h);
+await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog h2')?.textContent));
+const h=decodeURIComponent(await c.getAttribute('dialog a.btn','href'));ck('whatsapp',h.startsWith('https://wa.me/595976461032')&&/Nombre: Ana Prueba/.test(h)&&/Luque, Central/.test(h)&&/maps\?q=-25.2867/.test(h));console.log(h);
 await c.click('.cerrar');ck('carrito vacio',await c.textContent('#cuenta')==='0');
 // transportadora
-await c.locator('[data-prod]').first().click();await c.click('#btn-carrito');await c.click('#ir-pago');await c.check('[value=transportadora]');await c.selectOption('#p-trans','Trans Dos');await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Recibimos/.test(document.querySelector('dialog h2')?.textContent));
+await c.locator('[data-prod]').first().click();await c.click('#btn-carrito');await c.click('#ir-pago');await c.check('[value=transportadora]');await c.selectOption('#p-trans','Trans Dos');await c.click('#f-pago [type=submit]');ck('transportadora exige comprobante',/comprobante/.test(await c.textContent('#f-pago .error')));await c.setInputFiles('#p-comp',{name:'c.png',mimeType:'image/png',buffer:png});await c.waitForSelector('#p-prev:not([hidden])');await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog h2')?.textContent));
 ck('transportadora wa',/Trans Dos/.test(decodeURIComponent(await c.getAttribute('dialog a.btn','href'))));await c.click('.cerrar');
 if(!fb)await p.setViewportSize({width:1280,height:850});
 await p.click('#btn-admin');await p.click('[data-tab=pedidos]');await p.waitForFunction(()=>document.querySelectorAll('.ped').length>=2);
 ck('sin alertas falsas de precio',await p.locator('.alerta').count()===0);await p.screenshot({path:S('pedidos')});
 await p.locator('[data-comp]').first().click();await p.waitForSelector('dialog img');await p.click('.cerrar');
 await p.locator('[data-estado]').first().selectOption('pagado');await p.waitForFunction(()=>/\(1 nuevo\)/.test(document.querySelector('.tabs').textContent));ck('estado',true);
+if(fb){const id=h.match(/#pedido-(\w+)/)[1];await p.goto('about:blank');await p.goto('http://localhost:8123/#pedido-'+id);await p.waitForSelector('dialog img');ck('enlace del mensaje abre el comprobante',true);const a=await mk({width:800,height:700});await a.goto('about:blank');await a.goto('http://localhost:8123/#pedido-'+id);await a.waitForTimeout(1500);ck('enlace no muestra nada a otros',await a.isHidden('#panel')&&await a.locator('dialog').count()===0);}
 ck('sin errores js '+errs.join('|'),!errs.length);await b.close();process.exit();

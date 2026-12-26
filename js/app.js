@@ -1,11 +1,11 @@
 import { crearMotor } from './datos.js';
 import { estante, sinFoto } from './dibujos.js';
 import { abrirPago } from './pago.js';
-import { pintarPanel, alVerTienda } from './admin.js';
+import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { $, $$, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
 
 export const E = { t: null, motor: null, admin: false, carrito: [] };
-const vista = Object.fromEntries(SECCIONES.map(s => [s.id, { genero: '', orden: '', todo: false }]));
+const vista = Object.fromEntries(SECCIONES.map(s => [s.id, { genero: '', orden: '', todo: false, q: '' }]));
 const leerCarrito = () => { try { return JSON.parse(localStorage.getItem('amora.carrito')) || []; } catch { return []; } };
 E.carrito = leerCarrito();
 export function guardarCarrito() {
@@ -30,11 +30,11 @@ export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => 
 const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function tarjetaPack(pk) {
   const ps = pk.productos.map(i => buscar(E.t, i)), total = suma(ps);
-  return `<article class="pack ${pk.nivel}"><h3>${esc(pk.nombre)}</h3><ul>${ps.map(p => `<li>${esc(p.nombre)}</li>`).join('')}</ul>
-  <p class="precio">${total > pk.precio ? `<s>Por separado ${gs(total)}</s>` : ''}${gs(pk.precio)}</p><button class="btn" type="button" data-pack="${esc(pk.id)}">Agregar pack</button></article>`;
+  return `<article class="pack ${pk.nivel}"><h3>${esc(pk.nombre)}</h3><p>${ps.map(p => esc(p.nombre)).join(', ')}</p>
+  <span class="precio">${gs(pk.precio)}${total > pk.precio ? ` <s>${gs(total)}</s>` : ''}</span><button class="btn chico" type="button" data-pack="${esc(pk.id)}" aria-label="Agregar ${esc(pk.nombre)}">Agregar</button></article>`;
 }
 function grilla(s) {
-  const v = vista[s.id], q = plano($('#buscar').value.trim());
+  const v = vista[s.id], q = plano((actual() ? v.q : $('#buscar').value).trim());
   let ps = E.t.productos.filter(p => p.seccion === s.id && visible(p) && (!v.genero || p.genero === v.genero) && (!q || plano(p.nombre + ' ' + (p.descripcion || '')).includes(q)));
   if (v.orden) ps.sort((a, b) => v.orden === 'menor' ? a.precio - b.precio : b.precio - a.precio);
   const n = v.todo || q ? ps.length : 12;
@@ -47,17 +47,33 @@ function pintarVitrina() {
   const a = E.t.ajustes;
   $('#logo').textContent = $('#pie-nombre').textContent = document.title = a.nombre;
   $('#pie-links').innerHTML = (telefono(a.whatsapp) ? `<a href="${esc(enlaceWa(a.whatsapp, 'Hola, tengo una consulta.'))}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>` : '')
-    + (/^[\w.]+$/.test(a.instagram) ? `<a href="https://www.instagram.com/${esc(a.instagram)}" target="_blank" rel="noopener">Instagram @${esc(a.instagram)}</a>` : '');
-  $('#secciones').innerHTML = SECCIONES.map(s => {
-    const v = vista[s.id], c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && visible(p)).length;
-    const packs = NIVELES.flatMap(n => E.t.packs.filter(p => p.seccion === s.id && p.nivel === n.id && packListo(E.t, p)));
-    return `<section class="sec" id="${s.id}"><div class="cab"><h2>${s.nombre}</h2><p>${s.texto}</p></div>
-    <div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>Elegí ${c.min === c.max ? c.min : `de ${c.min} a ${c.max}`} perfumes de esta sección${c.descuento ? ` y llevalos con ${c.descuento}% de descuento` : ''}.</p><button class="btn" type="button" data-perso="${s.id}">Elegir perfumes</button></article>` : ''}</div>
-    <div class="filtros">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}
+    + (igValido(a.instagram) ? `<a href="https://www.instagram.com/${esc(a.instagram)}" target="_blank" rel="noopener">Instagram @${esc(a.instagram)}</a>` : '');
+  $('#ig-portada').hidden = !igValido(a.instagram);
+  $('#ig-portada').href = 'https://www.instagram.com/' + a.instagram; $('#ig-portada').textContent = 'Seguinos en Instagram @' + a.instagram;
+  const sec = actual();
+  $('#inicio').hidden = !!sec;
+  $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === sec?.id));
+  $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio();
+  activarFotos($('#secciones'));
+}
+const igValido = u => /^[\w.]+$/.test(u);
+// Cada sección es un panel propio, elegido por la dirección (#originales, #replicas, #only-you).
+const actual = () => SECCIONES.find(s => '#' + s.id === location.hash);
+function vInicio() {
+  if ($('#buscar').value.trim()) return SECCIONES.map(s => `<section class="sec"><h2>${s.nombre}</h2><div data-grilla="${s.id}" style="margin-top:18px">${grilla(s)}</div></section>`).join('');
+  return `<div class="puertas">${SECCIONES.map(s => {
+    const ps = E.t.productos.filter(p => p.seccion === s.id && visible(p));
+    return `<a class="puerta" href="#${s.id}"><h2>${s.nombre}</h2><p>${s.texto}</p><b>${ps.length ? `Desde ${gs(Math.min(...ps.map(p => p.precio)))}` : 'Muy pronto'}</b><span class="btn">Ver ${s.nombre}</span></a>`;
+  }).join('')}</div>`;
+}
+function vSeccion(s) {
+  const v = vista[s.id], c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && visible(p)).length;
+  const packs = NIVELES.flatMap(n => E.t.packs.filter(p => p.seccion === s.id && p.nivel === n.id && packListo(E.t, p)));
+  return `<section class="sec"><div class="cab"><h1>${s.nombre}</h1><p>${s.texto}</p></div>
+    <div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
+    <div class="filtros"><input type="search" id="q-${s.id}" data-q="${s.id}" placeholder="Buscar en ${s.nombre}" aria-label="Buscar en ${s.nombre}" value="${esc(v.q)}">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}
     <select data-orden="${s.id}" id="orden-${s.id}" aria-label="Ordenar ${s.nombre}">${opciones([['', 'Orden de la tienda'], ['menor', 'Menor precio'], ['mayor', 'Mayor precio']], v.orden)}</select></div>
     <div data-grilla="${s.id}">${grilla(s)}</div></section>`;
-  }).join('');
-  activarFotos($('#secciones'));
 }
 function repintar(id) { const c = $(`[data-grilla="${id}"]`); if (c) { c.innerHTML = grilla(SECCIONES.find(s => s.id === id)); activarFotos(c); } }
 
@@ -118,7 +134,7 @@ export function mostrarPanel(si) {
 $('#btn-admin').onclick = async () => {
   if (!$('#panel').hidden) return mostrarPanel(false);
   if (!E.motor || !E.t) return;
-  try { if (!E.admin) await E.motor.entrar(); E.admin = true; mostrarPanel(true); }
+  try { if (!E.admin) await E.motor.entrar(); E.admin = true; mostrarPanel(true); abrirEnlace(); }
   catch (e) { if (!/popup-closed|cancelled-popup/.test(e.code || '')) aviso(e.code ? 'No se pudo ingresar. Revisá la conexión y que el navegador permita ventanas emergentes.' : e.message); }
 };
 $('#btn-carrito').onclick = verCarrito;
@@ -133,8 +149,17 @@ $('#secciones').addEventListener('click', e => {
   else if ('genero' in d) { vista[d.sec].genero = d.genero; $$(`[data-sec="${d.sec}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); repintar(d.sec); }
 });
 $('#secciones').addEventListener('change', e => { const s = e.target.dataset.orden; if (s) { vista[s].orden = e.target.value; repintar(s); } });
-$('#buscar').addEventListener('input', () => E.t && SECCIONES.forEach(s => repintar(s.id)));
-$('#buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $$('.sec').find(s => $('.prod', s))?.querySelector('.filtros').scrollIntoView(); });
+$('#secciones').addEventListener('input', e => { const q = e.target.dataset.q; if (q) { vista[q].q = e.target.value; repintar(q); } });
+$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); activarFotos($('#secciones')); } });
+$('#buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $('#secciones').scrollIntoView(); });
+// Enlace que llega en el mensaje de WhatsApp: abre ese pedido, solo para el administrador.
+function abrirEnlace() {
+  const id = location.hash.match(/^#pedido-(\w+)$/)?.[1];
+  if (!id) return;
+  if (E.admin && E.t) { history.replaceState(null, '', location.pathname); mostrarPanel(true); verPedido(id); }
+  else aviso('Tocá “Administrador” e ingresá para ver el pedido.');
+}
+addEventListener('hashchange', () => { if (/^#pedido-/.test(location.hash)) return abrirEnlace(); mostrarPanel(false); pintarVitrina(); scrollTo({ top: 0, behavior: 'instant' }); });
 addEventListener('storage', e => { if (e.key === 'amora.carrito') { E.carrito = leerCarrito(); guardarCarrito(); } });
 
 $('#estante').innerHTML = estante();
@@ -144,7 +169,7 @@ try {
   E.motor = await crearMotor();
   $('#demo').hidden = !E.motor.demo;
   await E.motor.iniciar(
-    t => { E.t = t; pintarVitrina(); alVerTienda(); },
-    a => { E.admin = a; if (!a) mostrarPanel(false); else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; },
+    t => { const primera = !E.t; E.t = t; pintarVitrina(); alVerTienda(); if (primera && E.admin) abrirEnlace(); },
+    a => { E.admin = a; if (!a) mostrarPanel(false); else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }
