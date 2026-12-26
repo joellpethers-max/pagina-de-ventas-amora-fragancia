@@ -4,6 +4,7 @@ const fb=process.argv[2]==='fb';const b=await chromium.launch();
 const o={reducedMotion:'reduce',geolocation:{latitude:-25.2867,longitude:-57.647},permissions:['geolocation','clipboard-write']};
 const errs=[],mk=async(v,m)=>{const c=await b.newContext({...o,viewport:v,isMobile:!!m,hasTouch:!!m});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/ERR_|Failed to load/.test(m.text())&&errs.push(m.text()));
  await p.route(/openstreetmap|fonts\./,r=>r.abort());
+ if(!fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:null,admin:'joellpethers@gmail.com'}"}));
  if(fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:{apiKey:'x',projectId:'demo-amora',appId:'a',authDomain:'x'},emulador:true,admin:'joellpethers@gmail.com'}"}));
  await p.route('https://wa.me/**',r=>r.fulfill({status:204}));await p.goto('http://localhost:8123/');return p};
 const ck=(n,c)=>{console.log(c?'ok   ':'FALLA',n);if(!c)process.exitCode=1};
