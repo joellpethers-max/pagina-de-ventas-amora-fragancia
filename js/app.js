@@ -72,7 +72,7 @@ function pintarVitrina() {
   if (!E.t) return;
   altoCab();
   const a = E.t.ajustes;
-  $('#logo').textContent = $('#pie-nombre').textContent = document.title = a.nombre; pintarMenu(a);
+  $('#logo').textContent = $('#pie-nombre').textContent = a.nombre; document.title = a.nombre + ' | ' + (actual()?.nombre || 'Perfumes en Paraguay'); pintarMenu(a);
   $('#pie-links').innerHTML = (telefono(a.whatsapp) ? `<a href="${esc(enlaceWa(a.whatsapp, 'Hola, tengo una consulta.'))}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>` : '')
     + (igValido(a.instagram) ? `<a href="https://www.instagram.com/${esc(a.instagram)}" target="_blank" rel="noopener">Instagram @${esc(a.instagram)}</a>` : '');
   $('#ig-portada').hidden = !igValido(a.instagram);
