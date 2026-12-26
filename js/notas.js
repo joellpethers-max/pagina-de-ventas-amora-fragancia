@@ -37,14 +37,17 @@ const FOTOS = [
   [/maracuy|pasion/, 'maracuya'],
   [/pitah?aya|dragon/, 'pitahaya'],
   [/bergamota/, 'bergamota'],
-  [/\blima\b|verbena|yuzu/, 'lima'],
-  [/limon|cidra/, 'limon'],
-  [/pomelo|sanguina/, 'pomelo'],
+  [/\blima\b/, 'lima'],
+  [/limon|cidra|yuzu/, 'limon'],
+  [/pomelo|toronja/, 'pomelo'],
   [/mandarina|clementina/, 'mandarina'],
   [/azahar|neroli/, 'azahar'],
   [/naranja|citric/, 'naranja'],
   [/grosella/, 'grosella'],
-  [/frambuesa|mora\b|frutos rojos|baya/, 'mora'],
+  [/frambuesa/, 'frambuesa'],
+  [/\bcoco\b/, 'coco'],
+  [/ruibarbo/, 'ruibarbo'],
+  [/mora\b|frutos rojos|baya/, 'mora'],
   [/flor.*(vainilla)|orquidea/, 'orquidea'],
   [/peonia/, 'peonia'],
   [/cereza|guinda/, 'cereza'],
@@ -68,7 +71,7 @@ const FOTOS = [
   [/violeta/, 'violeta'],
   [/iris|orris/, 'iris'],
   [/lavanda/, 'lavanda'],
-  [/menta|hierbabuena|pachuli|patchuli|hoja|albahaca|geranio|\bte\b/, 'hoja'],
+  [/menta|hierbabuena|pachuli|patchuli|hoja|albahaca|geranio|verbena|\bte\b/, 'hoja'],
   [/salvia/, 'salvia'],
   [/romero/, 'romero'],
   [/tonka/, 'tonka'],
@@ -79,6 +82,7 @@ const FOTOS = [
   [/almendra/, 'almendra'],
   [/castana/, 'castana'],
   [/canela/, 'canela'],
+  [/pimienta ros/, 'pimientarosa'],
   [/pimienta/, 'pimienta'],
   [/cardamomo/, 'cardamomo'],
   [/jengibre/, 'jengibre'],
@@ -100,8 +104,8 @@ export const fotoNota = nota => { const k = FOTOS.find(([r]) => r.test(plano(not
 // Color del fondo de cada ingrediente (r,g,b): combina con la fruta y contrasta con las flores claras.
 const TONOS = Object.entries({
   '196,92,28': 'naranja mandarina durazno mango azafran', '176,138,24': 'limon bergamota nuezmoscada miel', '84,128,42': 'lima pera hoja romero salvia musgo cardamomo manzanaverde',
-  '176,44,52': 'cereza frutilla manzana granada pomelo grosella lichi', '184,58,112': 'peonia rosa frangipanirojo pitahaya magnolia', '104,72,168': 'lavanda violeta iris', '122,44,92': 'mora ciruela higo maracuya',
-  '52,104,96': 'jazmin gardenia nardo lirio azahar frangipani orquidea', '58,112,148': 'algodon sal caracol', '138,82,40': 'cacao cafe almendra canela pimienta jengibre anis praline ambar castana madera vainilla tonka resina',
+  '176,44,52': 'cereza frutilla manzana granada pomelo grosella lichi frambuesa ruibarbo pimientarosa', '184,58,112': 'peonia rosa frangipanirojo pitahaya magnolia', '104,72,168': 'lavanda violeta iris', '122,44,92': 'mora ciruela higo maracuya',
+  '52,104,96': 'jazmin gardenia nardo lirio azahar frangipani orquidea', '58,112,148': 'algodon sal caracol', '138,82,40': 'cacao cafe almendra canela pimienta jengibre anis praline ambar castana madera vainilla tonka resina coco',
 }).flatMap(([t, l]) => l.split(' ').map(k => [k, t]));
 const clave = nota => FOTOS.find(([r]) => r.test(plano(nota)))?.[1];
 export const tonoNota = nota => TONOS.find(([k]) => k === clave(nota))?.[1] || '150,104,58';
@@ -109,4 +113,4 @@ const LIVIANAS = new Set('jazmin gardenia nardo lirio azahar frangipani frangipa
 export const esLiviana = nota => LIVIANAS.has(clave(nota));
 
 // Para elegir ingredientes tocando la foto, en el panel.
-export const INGREDIENTES = 'Bergamota,Limón,Lima,Naranja,Mandarina,Pomelo,Manzana,Pera,Durazno,Ciruela,Cereza,Frutilla,Frambuesa,Grosella negra,Lichi,Mango,Maracuyá,Pitahaya,Higo,Granada,Rosa,Jazmín,Peonía,Gardenia,Nardo,Magnolia,Lirio,Azahar,Iris,Violeta,Orquídea,Lavanda,Frangipani,Frangipani rojo,Vainilla,Haba tonka,Almizcle,Ámbar,Pachulí,Sándalo,Incienso,Musgo,Caramelo,Miel,Cacao,Café,Almendra,Castaña,Canela,Pimienta rosa,Cardamomo,Jengibre,Nuez moscada,Anís,Azafrán,Salvia,Romero,Notas marinas,Sal'.split(',');
+export const INGREDIENTES = 'Bergamota,Limón,Lima,Naranja,Mandarina,Pomelo,Manzana,Pera,Durazno,Ciruela,Cereza,Frutilla,Frambuesa,Grosella negra,Lichi,Coco,Ruibarbo,Mango,Maracuyá,Pitahaya,Higo,Granada,Rosa,Jazmín,Peonía,Gardenia,Nardo,Magnolia,Lirio,Azahar,Iris,Violeta,Orquídea,Lavanda,Frangipani,Frangipani rojo,Vainilla,Haba tonka,Almizcle,Ámbar,Pachulí,Sándalo,Incienso,Musgo,Caramelo,Miel,Cacao,Café,Almendra,Castaña,Canela,Pimienta rosa,Pimienta negra,Cardamomo,Jengibre,Nuez moscada,Anís,Azafrán,Salvia,Romero,Notas marinas,Sal'.split(',');
