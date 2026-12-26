@@ -114,5 +114,26 @@ export async function buscarFrasco(img, sal, avisar = () => {}) {
     for (const d of [.03, .08, .15]) { const o = m.sobre(d); if (!(o[0] > 0 && o[0] < 1 && o[1] > 0 && o[1] < 1)) continue; for (const p of await pedir(v, [o, ...fuera])) { const c = { f: pieza(p.m), nota: p.nota }; let a = 0, b = 0; for (let i = 0; i < M * M; i++) { a += p.m[i] > 1; b += p.m[i] > -1; } c.firme = a / b; c.m = medidas(c.f, an, al); if (!c.m || c.m.t > m.t * .5 || c.m.t < m.t * .008 || c.m.borde || c.m.lisa < .68 || c.nota < .72 || c.firme < .66 || c.f.reduce((a, q, i) => a + (q ? sal[i] : 0), 0) < c.m.t * M * M * .3 || enCaja(c) || c.m.b.w > m.b.w * 1.05 || caja.some(k => parecido(k.f, c.f) > .3) || !pega(c, .12)) continue; c.v = c.nota + c.firme + Math.sqrt(c.m.t / m.t); if (!q || c.v > q.v) q = c; } }
     if (!q) break; sumar(q);
   }
+  // tapa inclinada: se tantea todo el contorno. Si aparece una pieza compacta y muy bien definida, se suma con el cuello que la une
+  if (!partes.length) {
+    const E = medidas(f, an, al), lado = Math.sqrt(E.t) * M, cxE = E.b.x + E.b.w / 2, cyE = E.b.y + E.b.h / 2; let q = null;
+    for (let k = 0; k < 16; k++) {
+      const u = [Math.cos(k * Math.PI / 8), Math.sin(k * Math.PI / 8)]; if (u[1] > .1) continue; let s = 0; for (let d = 0; d < M; d++) { const X = Math.round(cxE * M + u[0] * d), Y = Math.round(cyE * M + u[1] * d); if (X < 0 || Y < 0 || X >= M || Y >= M) break; if (f[Y * M + X]) s = d; }
+      for (const e of [.16, .34]) {
+        const X = cxE + u[0] * (s + lado * e) / M, Y = cyE + u[1] * (s + lado * e) / M; if (X <= 0 || Y <= 0 || X >= 1 || Y >= 1 || f[Math.floor(Y * M) * M + Math.floor(X * M)]) continue;
+        for (const p of await pedir(v, [[X, Y, 1]])) {
+          const g = pieza(p.m), m = medidas(g, an, al); if (!m) continue; let a = 0, b = 0, sa = 0, sobra = 0; for (let i = 0; i < M * M; i++) { a += p.m[i] > 1; b += p.m[i] > -1; if (g[i]) { sa += sal[i]; sobra += f[i]; } } const n = m.t * M * M, firme = a / b;
+          let dm = Infinity, par; const og = [], of = []; for (let i = 0; i < M * M; i += 1) { if (g[i] && !(g[i - 1] && g[i + 1] && g[i - M] && g[i + M])) og.push(i); if (f[i] && !(f[i - 1] && f[i + 1] && f[i - M] && f[i + M])) of.push(i); } for (let i = 0; i < og.length; i += 2) for (let j = 0; j < of.length; j += 2) { const d = (og[i] % M - of[j] % M) ** 2 + (((og[i] / M) | 0) - ((of[j] / M) | 0)) ** 2; if (d < dm) { dm = d; par = [og[i], of[j]]; } }
+          const c = { f: g, m, nota: p.nota, firme, par, hueco: Math.sqrt(dm) };
+          if (m.borde || m.t < E.t * .12 || m.t > E.t * .7 || p.nota < .94 || firme < .95 || m.lisa < .92 || m.asp > 2.6 || sa < n * .3 || sobra > n * .1 || c.hueco > lado * .16 || enCaja(c) || m.b.y + m.b.h / 2 > cyE) continue; c.v = p.nota + firme; if (!q || c.v > q.v) q = c;
+        }
+      }
+    }
+    if (q) {
+      sumar(q); const [i, j] = q.par, h = [((i % M) + (j % M) + 1) / 2 / M, (((i / M) | 0) + ((j / M) | 0) + 1) / 2 / M, 1]; let cu = null;
+      for (const p of await pedir(v, [h])) { const g = pieza(p.m), m = medidas(g, an, al); if (!m || m.t > q.m.t * .6 || p.nota < .6) continue; let a = 0, b = 0; for (let i = 0; i < M * M; i++) if (g[i]) { if (q.f[i - 3] || q.f[i + 3] || q.f[i - 3 * M] || q.f[i + 3 * M]) a++; if (el.f[i - 3] || el.f[i + 3] || el.f[i - 3 * M] || el.f[i + 3 * M]) b++; } if (a && b && (!cu || p.nota > cu.nota)) cu = { f: g, m, nota: p.nota }; }
+      if (cu) sumar(cu);
+    }
+  }
   return { f: el.f, partes };
 }

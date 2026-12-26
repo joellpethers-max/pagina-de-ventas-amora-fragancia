@@ -16,8 +16,12 @@ export async function recorte(src, sil, lado = 1600) { // sil: 'alfa' si la imag
     for (let i = 0; i < w * h; i++) { const v = a[i * 4 + 3]; p[i * 4 + 3] = v; if (v > 40) { const X = i % w, Y = (i / w) | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } }
     if (x1 - x0 < 8 || y1 - y0 < 8) return recorte(src, null, lado);
     // el borde toma el color de adentro del frasco: así no queda un hilo del fondo viejo
-    const R = Math.max(3, Math.round(Math.max(w, h) / 220));
-    for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) { const i = (Y * w + X) * 4, v = p[i + 3]; if (v < 3 || v > 240) continue; busca: for (let r = 1; r <= R; r++) for (const [u, t] of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const q = X + u, s = Y + t; if (q < 0 || s < 0 || q >= w || s >= h) continue; const j = (s * w + q) * 4; if (p[j + 3] > 240) { p[i] = p[j]; p[i + 1] = p[j + 1]; p[i + 2] = p[j + 2]; break busca; } } }
+    const R = Math.max(3, Math.round(Math.max(w, h) / 260)), O = p.slice(), N = 8, giro = Array.from({ length: N }, (_, k) => [Math.cos(k * 2 * Math.PI / N), Math.sin(k * 2 * Math.PI / N)]), al = (X, Y) => X < 0 || Y < 0 || X >= w || Y >= h ? 0 : O[(Y * w + X) * 4 + 3];
+    for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) {
+      const i = (Y * w + X) * 4, v = O[i + 3]; if (v < 3 || v > 250 && al(X - R, Y) > 250 && al(X + R, Y) > 250 && al(X, Y - R) > 250 && al(X, Y + R) > 250) continue;
+      let r = 0, g = 0, b = 0, n = 0; for (let d = R; d <= R * 2.5 && !n; d += R * .75) for (const [u, t] of giro) { const q = Math.round(X + u * d), s = Math.round(Y + t * d); if (al(q, s) < 250 || al(Math.round(X + u * (d + R)), Math.round(Y + t * (d + R))) < 250) continue; const j = (s * w + q) * 4; r += O[j]; g += O[j + 1]; b += O[j + 2]; n++; }
+      if (!n) continue; const k = v > 250 ? .45 : .85; p[i] += (r / n - p[i]) * k; p[i + 1] += (g / n - p[i + 1]) * k; p[i + 2] += (b / n - p[i + 2]) * k;
+    }
     x.putImageData(I, 0, 0);
   }
   // color del escenario: el más vivo del perfume

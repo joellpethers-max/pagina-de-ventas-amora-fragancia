@@ -99,11 +99,25 @@ function subir(a, r, W, H) {
   const c = pintor(N, N), im = c.createImageData(N, N); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = a[i] * 255; c.putImageData(im, 0, 0);
   const o = pintor(W, H); o.drawImage(c.canvas, r.x * W, r.y * H, r.w * W, r.h * H); const d = o.getImageData(0, 0, W, H).data, s = new Float32Array(W * H); for (let i = 0; i < s.length; i++) s[i] = d[i * 4 + 3] / 255; return s;
 }
+// Puntas finas al costado del cuerpo (un dedo que asoma, un reflejo): no son del frasco. Arriba y en la base no se toca nada.
+function sinPuntas(s, W, H) {
+  const m = marco(s, W, H), r = Math.max(3, Math.round(Math.min(m.w * W, m.h * H) * .055)), y0 = (m.y + m.h * .3) * H, y1 = (m.y + m.h * .9) * H, b = s.map(v => v > .5 ? 1 : 0);
+  const chica = caja(b, W, H, r).map(v => v > .999 ? 1 : 0), abierta = caja(chica, W, H, r).map(v => v > 1e-4 ? 1 : 0), g = new Uint8Array(W * H), total = b.reduce((a, v) => a + v, 0);
+  for (let i0 = 0; i0 < W * H; i0++) if (b[i0] && !abierta[i0] && !g[i0]) {
+    const l = [i0]; g[i0] = 1; let arr = H, aba = 0, izq = W, der = 0; for (let k = 0; k < l.length; k++) { const i = l[k], x = i % W, y = (i / W) | 0; arr = Math.min(arr, y); aba = Math.max(aba, y); izq = Math.min(izq, x); der = Math.max(der, x); for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && b[j] && !abierta[j] && !g[j]) { g[j] = 1; l.push(j); } }
+    // sobresale de costado, es más larga que gruesa y representa muy poco del total
+    if (arr > y0 && aba < y1 && l.length < total * .012 && der - izq > (aba - arr) * .8 && der - izq > r * .8) for (const i of l) s[i] = 0;
+  }
+  return s;
+}
 // Pega el contorno al borde real de la foto, lo alisa y lo entrega como PNG transparente. zona limita hasta dónde puede llegar.
-function terminar(s, img, W, H, zona, seguro) {
+function terminar(s, img, W, H, zona, seguro, solo) {
   const cerrar = () => { limpiar(s, W, H, seguro); if (!seguro) s = simetria(s, W, H); if (zona) s = s.map((v, i) => zona[i] > .5 ? v : 0); };
   cerrar(); s = ajustar(s, img, W, H); cerrar();
-  s = caja(caja(s.map(v => v > .5 ? 1 : 0), W, H, 2), W, H, 1); // contorno liso, sin escalones
+  if (solo) s = sinPuntas(s, W, H);
+  const liso = Math.max(2, Math.round(Math.max(W, H) / 300)); s = s.map(v => v > .5 ? 1 : 0);
+  if (seguro) { s = caja(caja(s, W, H, liso), W, H, liso).map(v => v > .5 ? 1 : 0); } // el vidrio y el metal tienen contorno parejo: se quitan las ondas
+  s = caja(caja(s, W, H, 2), W, H, 1); // y sin escalones
   const o = pintor(W, H), im = o.createImageData(W, H); for (let i = 0; i < s.length; i++) im.data[i * 4 + 3] = Math.max(0, Math.min(1, (s[i] - .5) * 1.8 + .5)) * 255;
   o.putImageData(im, 0, 0); return o.canvas.toDataURL('image/png');
 }
@@ -133,7 +147,7 @@ async function fino(img, pista, pintada, avisar, unaSola, partes) {
   if (pintada === true) { const lleno = rellenar(pista, 256), t = m => m.reduce((q, v) => q + v, 0); if (t(pista) < t(lleno) * .5) { const linea = caja(pista, 256, 256, 2); pista = lleno.map((v, i) => v && linea[i] < .01 ? 1 : 0); } } // lo rodeó: vale lo de adentro
   const q = await precisar(img, pista, pintada, avisar, unaSola, partes); if (!q) return null;
   const e = Math.min(1, HD / Math.max(img.width, img.height)), W = Math.round(img.width * e), H = Math.round(img.height * e); if (unaSola) { const o = pintor(W, H), s = subir(q.m, q.r, W, H), im = o.createImageData(W, H); s.forEach((v, i) => { im.data[i * 4 + 3] = v * 255; }); o.putImageData(im, 0, 0); return o.canvas.toDataURL('image/png'); }
-  return terminar(subir(q.m, q.r, W, H), img, W, H, null, true);
+  return terminar(subir(q.m, q.r, W, H), img, W, H, null, true, pintada === 'firme');
 }
 // Recorte guiado: marca es un lienzo donde lo pintado dice, más o menos, qué objeto se quiere.
 // Suma tres pistas: lo pintado, lo que la IA ve como objeto y los colores de adentro contra los de afuera.

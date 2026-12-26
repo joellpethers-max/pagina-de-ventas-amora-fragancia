@@ -57,7 +57,7 @@ const FOTOS = [
   [/lichi|litchi/, 'lichi'],
   [/higo/, 'higo'],
   [/granada/, 'granada'],
-  [/cedro|abedul|abeto|cachemira|maderas? de|papiro/, 'cedro'],
+  [/cedro|abedul|abeto|cachemira|maderas? de|papiro/, 'madera'],
   [/jazmin/, 'jazmin'],
   [/gardenia/, 'gardenia'],
   [/magnolia/, 'magnolia'],
@@ -71,6 +71,9 @@ const FOTOS = [
   [/menta|hierbabuena|pachuli|patchuli|hoja|albahaca|geranio|\bte\b/, 'hoja'],
   [/salvia/, 'salvia'],
   [/romero/, 'romero'],
+  [/tonka/, 'tonka'],
+  [/vainilla/, 'vainilla'],
+  [/incienso|mirra|benjui|ladano|olibano|resina/, 'resina'],
   [/cacao|chocolate/, 'cacao'],
   [/cafe\b/, 'cafe'],
   [/almendra/, 'almendra'],
@@ -93,3 +96,14 @@ const FOTOS = [
   [/almizcle|musk|algodon(?! de)/, 'algodon'],
 ];
 export const fotoNota = nota => { const k = FOTOS.find(([r]) => r.test(plano(nota)))?.[1]; return k ? new URL(`../img/notas/${k}.webp`, import.meta.url).href : null; };
+
+// Color del fondo de cada ingrediente (r,g,b): combina con la fruta y contrasta con las flores claras.
+const TONOS = Object.entries({
+  '196,92,28': 'naranja mandarina durazno mango azafran', '176,138,24': 'limon bergamota nuezmoscada miel', '84,128,42': 'lima pera hoja romero salvia musgo cardamomo manzanaverde',
+  '176,44,52': 'cereza frutilla manzana granada pomelo grosella lichi', '184,58,112': 'peonia rosa frangipanirojo pitahaya magnolia', '104,72,168': 'lavanda violeta iris', '122,44,92': 'mora ciruela higo maracuya',
+  '52,104,96': 'jazmin gardenia nardo lirio azahar frangipani orquidea', '58,112,148': 'algodon sal caracol', '138,82,40': 'cacao cafe almendra canela pimienta jengibre anis praline ambar castana madera vainilla tonka resina',
+}).flatMap(([t, l]) => l.split(' ').map(k => [k, t]));
+const clave = nota => FOTOS.find(([r]) => r.test(plano(nota)))?.[1];
+export const tonoNota = nota => TONOS.find(([k]) => k === clave(nota))?.[1] || '150,104,58';
+const LIVIANAS = new Set('jazmin gardenia nardo lirio azahar frangipani frangipanirojo orquidea peonia rosa magnolia lavanda violeta iris hoja romero salvia azafran algodon'.split(' '));
+export const esLiviana = nota => LIVIANAS.has(clave(nota));
