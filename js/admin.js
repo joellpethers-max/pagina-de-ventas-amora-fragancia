@@ -84,12 +84,12 @@ async function subirCara(src, sil) {
 }
 function fProducto(id) {
   const p = id ? buscar(E.t, id) : { nombre: '', seccion: filtro.sec || 'originales', genero: 'Mujer', ml: '', precio: '', descripcion: '', foto: '', disponible: true };
-  const cara = () => ({ src: null, sil: null, nueva: false }), del = cara(), det = cara(); let listo = Promise.resolve(), fin3d = null, vez = 0, sacarDet = !!p.dorsoAuto;
+  const cara = () => ({ src: null, sil: null, nueva: false, archivo: null }), del = cara(), det = cara(); let listo = Promise.resolve(), fin3d = null, vez = 0, sacarDet = !!p.dorsoAuto;
   const d = ventana(`<h2>${id ? 'Editar perfume' : 'Agregar perfume'}</h2><form class="campos">
   <label for="e-foto"><span>Foto de adelante</span><input id="e-foto" type="file" accept="image/*"></label><label for="e-det"><span>Foto de atrás <small>(opcional)</small></span><input id="e-det" type="file" accept="image/*"></label>
   <div class="todo giro" id="e-prev">${cajaFoto({ ...p, nombre: p.nombre || 'Perfume' }, 'div')}</div>
   <p class="nota todo" id="e-est" role="status">Para el mejor resultado: el perfume entero, de frente, con buena luz y fondo blanco. Subí la foto original de la cámara, no la que llegó por WhatsApp.</p>
-  <div class="todo" id="e-3d" ${p.foto ? '' : 'hidden'}><label for="e-vol"><input type="checkbox" id="e-vol" ${p.volumen ? 'checked' : ''}>Recortar el fondo</label><div class="fila" style="margin-top:12px"><button class="btn chico claro" type="button" data-ret="del">Retocar adelante</button><button class="btn chico claro" type="button" data-ret="det">Retocar atrás</button><button class="enlace" type="button" data-sacar>Quitar foto de atrás</button></div></div>
+  <div class="todo" id="e-3d" ${p.foto ? '' : 'hidden'}><label for="e-vol"><input type="checkbox" id="e-vol" ${p.volumen ? 'checked' : ''}>Recortar el fondo</label><div class="fila" style="margin-top:12px"><button class="btn chico claro" type="button" data-ret="del">Recortar con pincel</button><button class="btn chico claro" type="button" data-ret="det">Recortar la de atrás</button><button class="enlace" type="button" data-sacar>Quitar foto de atrás</button></div></div>
   <label class="todo" for="e-nom"><span>Nombre</span><input id="e-nom" maxlength="80" required value="${esc(p.nombre)}"></label>
   <label for="e-sec"><span>Sección</span><select id="e-sec">${opciones(secs, p.seccion)}</select></label><label for="e-pre"><span>Precio en guaraníes</span><input id="e-pre" inputmode="numeric" required value="${p.precio || ''}"></label>
   <label for="e-gen"><span>Para</span><select id="e-gen">${opciones(GENEROS, p.genero)}</select></label><label for="e-ml"><span>Mililitros <small>(opcional)</small></span><input id="e-ml" inputmode="numeric" value="${p.ml || ''}"></label>
@@ -100,8 +100,8 @@ function fProducto(id) {
   const traer = async (c, ids) => { const f = ids.find(Boolean); if (!c.src && f) [c.src, c.sil] = await Promise.all([E.motor.foto(f), E.motor.silueta(f)]); };
   const cortar = async (c, cual, yo) => {
     est(`Recortando ${cual} en alta definición…`);
-    try { const { recortar } = await import('./recorte.js'), r = await recortar(c.src); if (yo !== vez) return; c.sil = r; c.nueva = true; est(r ? 'Listo. Movelo con el dedo y tocalo para rociar. Si algo del borde no quedó bien, usá Retocar.' : `No distinguí el perfume en la foto de ${cual}. Marcalo con Retocar o probá con un fondo liso.`); return !!r; }
-    catch (x) { console.error(x); if (yo === vez) est('No se pudo recortar solo. Podés marcarlo con Retocar.'); return false; }
+    try { const { recortar } = await import('./recorte.js'), r = await recortar(c.src); if (yo !== vez) return; c.sil = r; c.nueva = true; est(r ? 'Listo. Movelo con el dedo y tocalo para rociar. Si el recorte no quedó bien, tocá Recortar con pincel.' : `No distinguí el perfume en la foto de ${cual}. Marcalo con Recortar con pincel o probá con un fondo liso.`); return !!r; }
+    catch (x) { console.error(x); if (yo === vez) est('No se pudo recortar solo. Podés marcarlo con Recortar con pincel.'); return false; }
   };
   // Lo muestra tal como lo va a ver el cliente.
   const previa = async () => {
@@ -117,12 +117,12 @@ function fProducto(id) {
   const elegir = (c, el) => async e => { const f = e.target.files[0]; if (!f) return; try {
     ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. Tarda unos segundos…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
     try { r = await import('./estudio.js').then(m => m.estudio(f)).catch(async x => { console.error(x); return { src: await achicar(f, 1600, 800000, .93), sil: null }; }); } finally { bt.disabled = false; }
-    Object.assign(c, { src: r.src, sil: r.sil, nueva: true }); vol.checked = true;
-    if (r.sil) est(r.chica ? 'Listo, pero el perfume sale chico en esta foto y puede verse borroso. Sacala más de cerca o subí la original de la cámara.' : 'Listo. Movelo con el dedo y tocalo para rociar. Si algo del borde no quedó bien, usá Retocar.'); if (el) { const i = new Image(); i.src = c.src; i.alt = ''; $('#e-prev .foto', d).replaceChildren(i); }
+    Object.assign(c, { src: r.src, sil: r.sil, nueva: true, archivo: f }); vol.checked = true;
+    if (r.sil) est(r.chica ? 'Listo, pero el perfume sale chico en esta foto y puede verse borroso. Sacala más de cerca o subí la original de la cámara.' : 'Listo. Movelo con el dedo y tocalo para rociar. Si el recorte no quedó bien, tocá Recortar con pincel.'); if (el) { const i = new Image(); i.src = c.src; i.alt = ''; $('#e-prev .foto', d).replaceChildren(i); }
     if (!el) sacarDet = false; armar(); } catch (x) { error(x.message); } };
   $('#e-foto', d).onchange = elegir(del, true); $('#e-det', d).onchange = elegir(det, false);
   $('[data-sacar]', d).onclick = () => { Object.assign(det, cara()); sacarDet = true; $('#e-det', d).value = ''; armar(); };
-  $$('[data-ret]', d).forEach(b => { b.onclick = async () => { const c = b.dataset.ret === 'del' ? del : det; await listo; if (!c.src) return; const { retocar } = await import('./retoque.js'), r = await retocar(c.src, c.sil); if (r) { c.sil = r; c.nueva = true; vol.checked = true; armar(); } }; });
+  $$('[data-ret]', d).forEach(b => { b.onclick = async () => { const c = b.dataset.ret === 'del' ? del : det; await listo; if (!c.src) return; const { retocar } = await import('./retoque.js'), r = await retocar(c.src, c.sil, c.archivo); if (r) { c.sil = r.sil; if (r.src) c.src = r.src; c.nueva = true; vol.checked = true; armar(); } }; });
   $('form', d).onsubmit = async e => {
     e.preventDefault(); const bt = $('[type=submit]', d), v = i => $('#' + i, d).value.trim();
     if (!v('e-nom')) return; if (!entero(v('e-pre'))) return error('Escribí el precio.');

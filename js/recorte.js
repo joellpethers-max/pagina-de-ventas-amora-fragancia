@@ -40,8 +40,9 @@ function unirTapa(a, W, H) {
   const fila = (c, y) => { let x0 = W, x1 = -1; for (let x = c.x0; x <= c.x1; x++) if (g[y * W + x] === c.id) { x0 = Math.min(x0, x); x1 = x; } return [x0, x1]; };
   for (const c of P.filter(c => c !== m && c.t > m.t * .03 && c.y1 < m.y0 + (m.y1 - m.y0) * .1).sort((p, q) => q.y1 - p.y1)) {
     const an = m.x1 - m.x0, al = m.y1 - m.y0; if (Math.abs(c.x0 + c.x1 - m.x0 - m.x1) / 2 > an * .15 || m.y0 - c.y1 > al * .35) continue;
-    const A = fila(c, c.y1 - Math.min(2, c.y1 - c.y0)), y2 = Math.min(H - 1, m.y0 + Math.round(al * .03));
-    for (let y = c.y1 - 2; y <= y2; y++) { if (y < 0) continue; const [x0, x1] = A; for (let x = x0; x <= x1; x++) a[y * W + x] = Math.max(a[y * W + x], .9); }
+    const [x0, x1] = fila(c, c.y1 - Math.min(2, c.y1 - c.y0)), y2 = Math.min(H - 1, m.y0 + Math.round(al * .15));
+    // baja columna por columna hasta tocar el cuerpo: el borde de arriba del vidrio no siempre es parejo
+    for (let x = x0; x <= x1; x++) { let y = Math.max(0, c.y1 - 2); while (y < y2 && g[y * W + x] !== m.id) y++; for (y = Math.min(H - 1, y + 2); y >= Math.max(0, c.y1 - 2); y--) a[y * W + x] = Math.max(a[y * W + x], .9); }
     m = { ...m, y0: c.y0, id: c.id, x0: Math.min(m.x0, c.x0), x1: Math.max(m.x1, c.x1) };
   }
 }
@@ -98,6 +99,70 @@ export async function ubicar(src) {
   a = a.map(v => v > .25 ? Math.max(.51, v) : 0); const area = limpiar(a, N, N); if (area < .004 || area > .93) return null;
   const b = marco(a, N, N), ax = Math.max(b.w * .14, b.h * .05), ay = b.h * .1, x = Math.max(0, b.x - ax), y = Math.max(0, b.y - ay); return { x, y, w: Math.min(1, b.x + b.w + ax) - x, h: Math.min(1, b.y + b.h + ay) - y };
 }
+// Lleva una máscara de N x N, que ocupa el rectángulo r, al tamaño final.
+function subir(a, r, W, H) {
+  const c = pintor(N, N), im = c.createImageData(N, N); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = a[i] * 255; c.putImageData(im, 0, 0);
+  const o = pintor(W, H); o.drawImage(c.canvas, r.x * W, r.y * H, r.w * W, r.h * H); const d = o.getImageData(0, 0, W, H).data, s = new Float32Array(W * H); for (let i = 0; i < s.length; i++) s[i] = d[i * 4 + 3] / 255; return s;
+}
+// Pega el contorno al borde real de la foto, lo alisa y lo entrega como PNG transparente. zona limita hasta dónde puede llegar.
+function terminar(s, img, W, H, zona) {
+  const cerrar = () => { limpiar(s, W, H); s = simetria(s, W, H); if (zona) s = s.map((v, i) => zona[i] > .5 ? v : 0); };
+  cerrar(); s = ajustar(s, img, W, H); cerrar();
+  s = caja(caja(s.map(v => v > .5 ? 1 : 0), W, H, 2), W, H, 1); // contorno liso, sin escalones
+  const o = pintor(W, H), im = o.createImageData(W, H); for (let i = 0; i < s.length; i++) im.data[i * 4 + 3] = Math.max(0, Math.min(1, (s[i] - .5) * 1.8 + .5)) * 255;
+  o.putImageData(im, 0, 0); return o.canvas.toDataURL('image/png');
+}
+// Pinta los huecos encerrados: alcanza con rodear el perfume o rayarlo por encima.
+function rellenar(m) {
+  const f = new Uint8Array(N * N), pila = []; const ver = i => { if (!m[i] && !f[i]) { f[i] = 1; pila.push(i); } };
+  for (let k = 0; k < N; k++) { ver(k); ver(N * N - 1 - k); ver(k * N); ver(k * N + N - 1); }
+  while (pila.length) { const i = pila.pop(), x = i % N; if (x) ver(i - 1); if (x < N - 1) ver(i + 1); if (i >= N) ver(i - N); if (i < N * N - N) ver(i + N); }
+  return m.map((v, i) => v || !f[i] ? 1 : 0);
+}
+const crecer = (m, r) => r < 1 ? m : caja(caja(m, N, N, r).map(v => v > 1e-4 ? 1 : 0), N, N, 1).map(v => v > .5 ? 1 : 0);
+// Con un trazo corto alcanza si la IA ve un solo objeto centrado en lo pintado: devuelve ese objeto entero, o null.
+async function completar(ia, img, m) {
+  const b = marco(m, N, N); if (b.w * img.width > b.h * img.height * .45) return null; // ya pintó a lo ancho: lo pintado manda
+  const a = await mirar(ia, img, { x: 0, y: 0, w: img.width, h: img.height }), l = Math.max(b.w * img.width, b.h * img.height) * .45, mx = l / img.width, my = l / img.height;
+  const x0 = Math.max(0, b.x - mx), y0 = Math.max(0, b.y - my), r = { x: x0, y: y0, w: Math.min(1, b.x + b.w + mx) - x0, h: Math.min(1, b.y + b.h + my) - y0 }, c = await mirar(ia, img, { x: r.x * img.width, y: r.y * img.height, w: r.w * img.width, h: r.h * img.height });
+  const t = m.reduce((q, v) => q + v, 0);
+  for (const s of [c && subir(c, r, N, N), a]) {
+    if (!s) continue; const o = s.map(v => v > .3 ? 1 : 0); limpiar(o, N, N); let y = 0, q = 0; for (let i = 0; i < o.length; i++) if (o[i]) { q++; y += m[i]; } if (!q || y < t * .8 || y < q * .2) continue;
+    const k = marco(o, N, N); if (Math.abs(k.x + k.w / 2 - b.x - b.w / 2) < k.w * .12 && Math.abs(k.y + k.h / 2 - b.y - b.h / 2) < k.h * .15) return o;
+  }
+  return null;
+}
+// Recorte guiado: marca es un lienzo donde lo pintado dice, más o menos, qué objeto se quiere.
+// Suma tres pistas: lo pintado, lo que la IA ve como objeto y los colores de adentro contra los de afuera.
+export async function recortarMarcado(src, marca) {
+  const img = await cargar(src), iw = img.width, ih = img.height; let ia = null; try { ia = await abrir(); } catch (e) { console.warn('Recorte sin IA:', e.message); }
+  const leer = r => { const x = pintor(N, N); x.drawImage(marca, r.x * marca.width, r.y * marca.height, r.w * marca.width, r.h * marca.height, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, m = new Float32Array(N * N); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 100 ? 1 : 0; return m; };
+  let todo = leer({ x: 0, y: 0, w: 1, h: 1 }); if (!todo.some(Boolean)) return null; const extra = ia && await completar(ia, img, todo); if (extra) todo = todo.map((v, i) => v || extra[i]);
+  const b = marco(todo, N, N), mx = Math.max(b.w * .22, b.h * .1), my = Math.max(b.h * .14, b.w * .1), x0 = Math.max(0, b.x - mx), y0 = Math.max(0, b.y - my), rec = { x: x0, y: y0, w: Math.min(1, b.x + b.w + mx) - x0, h: Math.min(1, b.y + b.h + my) - y0 };
+  const n = N * N, solo = leer(rec), enRec = extra && subir(extra, { x: -rec.x / rec.w, y: -rec.y / rec.h, w: 1 / rec.w, h: 1 / rec.h }, N, N), pint = enRec ? solo.map((v, i) => v || enRec[i] > .5 ? 1 : 0) : solo, junta = Math.round(N * .035), px = { x: rec.x * iw, y: rec.y * ih, w: rec.w * iw, h: rec.h * ih };
+  // une rayones cercanos y rellena lo encerrado
+  const ancha = rellenar(crecer(pint, junta)), inv = crecer(ancha.map(v => 1 - v), junta), region = pint.map((v, i) => v || !inv[i] ? 1 : 0), zona = crecer(region, Math.round(N * .1));
+  // si lo rodeó en vez de pintarlo, la línea va por el fondo y no por el perfume
+  const lleno = rellenar(solo), cuenta = m => m.reduce((q, v) => q + v, 0), aro = cuenta(solo) < cuenta(lleno) * .5;
+  let ve = null; if (ia) { const p = await mirar(ia, img, px), q = await mirar(ia, img, px, true); if (p && q) ve = p.map((v, i) => Math.max(v, q[i])); }
+  if (ve) { let den = 0, t = 0; for (let i = 0; i < n; i++) if (region[i]) { t++; den += ve[i] > .3; } if (den < t * .12) ve = null; } // la IA miró otra cosa
+  const x = pintor(N, N); x.drawImage(img, px.x, px.y, px.w, px.h, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, B = 12, col = new Uint16Array(n);
+  for (let i = 0; i < n; i++) col[i] = ((d[i * 4] * B) >> 8) * B * B + ((d[i * 4 + 1] * B) >> 8) * B + ((d[i * 4 + 2] * B) >> 8);
+  const cerca = caja(region, N, N, Math.round(N * .06)), base = new Float32Array(n);
+  for (let i = 0; i < n; i++) base[i] = !zona[i] ? -9 : (aro && solo[i] ? -2.5 : region[i] ? (aro ? .2 : .5 + 1.2 * cerca[i]) : -2.6 * (1 - cerca[i])) + (ve ? 5 * (Math.min(1, ve[i] / .6) - .5) : 0);
+  let q = base.map(v => 1 / (1 + Math.exp(-v)));
+  // cuánto cambia la foto entre un punto y el de al lado: donde cambia mucho puede ir el borde
+  const dif = (i, j) => { let s = 0; for (let k = 0; k < 3; k++) s += (d[i * 4 + k] - d[j * 4 + k]) ** 2; return s; }; let md = 0; for (let i = 0; i < n - N; i += 3) md += dif(i, i + N); md = 2 * md / (n / 3) + 20;
+  const wx = new Float32Array(n), wy = new Float32Array(n); for (let i = 0; i < n; i++) { if (i % N < N - 1) wx[i] = .25 + 1.6 * Math.exp(-dif(i, i + 1) / md); if (i < n - N) wy[i] = .25 + 1.6 * Math.exp(-dif(i, i + N) / md); }
+  for (let v = 0; v < 4; v++) {
+    const hf = new Float32Array(B ** 3), hb = new Float32Array(B ** 3); let tf = 1, tb = 1; for (let i = 0; i < n; i++) { hf[col[i]] += q[i]; hb[col[i]] += 1 - q[i]; tf += q[i]; tb += 1 - q[i]; }
+    const u = base.map((c, i) => zona[i] ? c + (ve ? .6 : 1) * Math.max(-2.5, Math.min(2.5, Math.log((hf[col[i]] + 3) / (tf + 3) / ((hb[col[i]] + 3) / (tb + 3))))) : -9);
+    for (let k = 0; k < 30; k++) for (let par = 0; par < 2; par++) for (let i = 0; i < n; i++) { const X = i % N, Y = (i / N) | 0; if ((X + Y & 1) !== par || !zona[i]) continue; let s = u[i]; if (X) s += wx[i - 1] * (2 * q[i - 1] - 1); if (X < N - 1) s += wx[i] * (2 * q[i + 1] - 1); if (Y) s += wy[i - N] * (2 * q[i - N] - 1); if (Y < N - 1) s += wy[i] * (2 * q[i + N] - 1); q[i] = 1 / (1 + Math.exp(-s)); }
+  }
+  if (limpiar(q, N, N) < .01) return null;
+  const e = Math.min(1, HD / Math.max(iw, ih)), W = Math.round(iw * e), H = Math.round(ih * e);
+  return terminar(subir(q, rec, W, H), img, W, H, subir(zona, rec, W, H));
+}
 // Devuelve la silueta HD como PNG transparente, o null si no distingue un objeto claro.
 export async function recortar(src, umbral = .3) {
   const [m, img] = await Promise.all([abrir(), cargar(src)]), iw = img.width, ih = img.height;
@@ -107,14 +172,9 @@ export async function recortar(src, umbral = .3) {
   const area = limpiar(a1, N, N); if (area < .02 || area > .93) return null;
   const b = marco(a1, N, N), mx = b.w * .1 + .01, my = b.h * .07 + .01, x0 = Math.max(0, b.x - mx), y0 = Math.max(0, b.y - my), x1 = Math.min(1, b.x + b.w + mx), y1 = Math.min(1, b.y + b.h + my);
   const e = Math.min(1, HD / Math.max(iw, ih)), W = Math.round(iw * e), H = Math.round(ih * e);
-  const subir = (a, r) => { const c = pintor(N, N), im = c.createImageData(N, N); for (let i = 0; i < a.length; i++) im.data.set([0, 0, 0, a[i] * 255], i * 4); c.putImageData(im, 0, 0); const o = pintor(W, H); o.drawImage(c.canvas, r.x * W, r.y * H, r.w * W, r.h * H); const d = o.getImageData(0, 0, W, H).data, s = new Float32Array(W * H); for (let i = 0; i < s.length; i++) s[i] = d[i * 4 + 3] / 255; return s; };
-  const lejos = subir(a1, { x: 0, y: 0, w: 1, h: 1 }), rec = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, px = { x: x0 * iw, y: y0 * ih, w: rec.w * iw, h: rec.h * ih };
+  const lejos = subir(a1, { x: 0, y: 0, w: 1, h: 1 }, W, H), rec = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, px = { x: x0 * iw, y: y0 * ih, w: rec.w * iw, h: rec.h * ih };
   const [p, q] = [await mirar(m, img, px), await mirar(m, img, px, true)]; let s = lejos;
-  if (p && q) { const c = subirDudas(p.map((v, i) => Math.max(v, q[i]))); limpiar(c, N, N); const cerca = subir(c, rec); let y = 0, o = 0; for (let i = 0; i < cerca.length; i++) { const u = cerca[i] > .5, v = lejos[i] > .5; y += u && v; o += u || v; } if (y / o > .7) s = cerca.map((v, i) => Math.max(v, lejos[i] * .98)); }
-  limpiar(s, W, H); s = simetria(s, W, H);
-  s = ajustar(s, img, W, H); limpiar(s, W, H); s = simetria(s, W, H);
-  s = caja(caja(s.map(v => v > .5 ? 1 : 0), W, H, 2), W, H, 1); // contorno liso, sin escalones
-  const o = pintor(W, H), im = o.createImageData(W, H); for (let i = 0; i < s.length; i++) im.data[i * 4 + 3] = Math.max(0, Math.min(1, (s[i] - .5) * 1.8 + .5)) * 255;
-  o.putImageData(im, 0, 0); return o.canvas.toDataURL('image/png');
+  if (p && q) { const c = subirDudas(p.map((v, i) => Math.max(v, q[i]))); limpiar(c, N, N); const cerca = subir(c, rec, W, H); let y = 0, o = 0; for (let i = 0; i < cerca.length; i++) { const u = cerca[i] > .5, v = lejos[i] > .5; y += u && v; o += u || v; } if (y / o > .7) s = cerca.map((v, i) => Math.max(v, lejos[i] * .98)); }
+  return terminar(s, img, W, H);
 }
 export async function achicarSilueta(src, lado) { const i = await cargar(src), e = Math.min(1, lado / Math.max(i.width, i.height)), x = pintor(Math.round(i.width * e), Math.round(i.height * e)); x.drawImage(i, 0, 0, x.canvas.width, x.canvas.height); return x.canvas.toDataURL('image/png'); }

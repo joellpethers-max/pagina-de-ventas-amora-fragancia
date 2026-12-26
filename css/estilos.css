@@ -95,7 +95,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fucsia);width:20px;hei
 @media(max-width:860px){.portada{min-height:0;padding-right:0}.dicho{padding-right:16px}#escena{min-height:310px}.portada:not(.mini) #escena{order:-1}.portada:not(.mini) .dicho{padding-block:8px 28px}.portada.mini{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:210px}.mini #escena{min-height:210px}.mini #bajada{font-size:15px}.mini #pista{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 
-#e-prev{width:min(100%,400px);margin-inline:auto}#r-l{width:auto;max-width:100%;max-height:62vh;display:block;margin:12px auto;touch-action:none;cursor:crosshair;border-radius:8px}#r-tam{vertical-align:middle;padding:0;min-height:0;width:130px;accent-color:var(--fucsia)}
+#e-prev{width:min(100%,400px);margin-inline:auto}#r-l{width:auto;max-width:100%;max-height:48vh;display:block;margin:12px auto;touch-action:none;cursor:crosshair;border-radius:8px}#r-tam{vertical-align:middle;padding:0;min-height:0;width:130px;accent-color:var(--fucsia)}
 /* recorrido de la portada */
 .viaje{--alto:calc(100svh - var(--cab,66px));display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--fondo,var(--rosa));transition:background-color .7s}
 .viaje .portada{display:contents}.viaje .dicho{grid-area:1/1;min-height:var(--alto);align-content:center;padding:28px 0 28px max(4vw,16px)}
@@ -144,3 +144,4 @@ footer{padding-bottom:84px}
 @media(max-width:860px){nav{gap:0}nav a{font-size:15px;white-space:nowrap}}
 @media(max-width:700px){.seg{grid-template-columns:minmax(0,1fr)}.llenado{position:static;width:150px;margin:auto}.pasos{font-size:12px}}
 .ped>.todo{grid-column:1/-1;margin:0;border-top:1px solid var(--linea);padding-top:10px;text-align:right}
+.modos{gap:8px}.r-previa{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}.r-previa figure{margin:0;text-align:center;font-size:14px;font-weight:600;color:var(--mora)}#r-v{display:block;width:clamp(120px,20vw,170px);aspect-ratio:1;border:2px solid var(--rosa);border-radius:10px;margin-bottom:4px}#r-ayuda{margin:0 0 6px;min-height:3.2em}#r-est{min-height:3.2em;margin:0;font-weight:600;color:var(--mora)}
