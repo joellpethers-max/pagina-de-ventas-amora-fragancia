@@ -2,6 +2,9 @@
 import * as T from '../lib/three.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MORA = 0x43102f;
+// Resorte: acerca o[k] a la meta con rebote. o[k + 'V'] guarda la velocidad.
+const resorte = (o, k, meta, dt, dureza, freno) => { const v = k + 'V'; o[v] = (o[v] || 0) + ((meta - o[k]) * dureza - (o[v] || 0) * freno) * dt; o[k] += o[v] * dt; };
+const suave = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 function textoEtiqueta(arriba, abajo) {
   const c = document.createElement('canvas'), w = c.width = 512, h = c.height = 384, x = c.getContext('2d');
@@ -71,6 +74,7 @@ export function crear(caja, { frascos, base = true, alTocar, alMover, zoomable =
       const alto = f.pedestal ?? .3, p = new T.Mesh(new T.CylinderGeometry(g.userData.ancho * .78, g.userData.ancho * .78, alto, 64), new T.MeshPhysicalMaterial({ color: MORA, roughness: .35, clearcoat: .6 }));
       p.position.set(g.position.x, alto / 2, 0); p.receiveShadow = p.castShadow = true; s.add(p); g.userData.piso = alto; g.userData.pedestal = p;
     }
+    Object.assign(g.userData, { ladea: 0, corcho: 0, cae: base && !quieto ? 2.6 + frascos.indexOf(f) * 1.5 : 0, caeV: 0 }); // al abrir caen y rebotan, uno detrás del otro
     g.position.y = g.userData.piso; s.add(g); return g;
   });
   const frutas = [];
@@ -87,13 +91,19 @@ export function crear(caja, { frascos, base = true, alTocar, alMover, zoomable =
 
   // cámara: null = todos los frascos; un id = primer plano de ese frasco
   let foco = null, W = 1, H = 1, zoom = 1, incl = .13; const ojo = new T.Vector3(), mira = new T.Vector3(), ojoF = new T.Vector3(), miraF = new T.Vector3();
-  function encuadrar(ya) {
-    const g = gs.find(x => x.userData.id === foco), t = Math.tan(cam.fov * Math.PI / 360);
+  let paso = null, llego = -1; // recorrido de la portada: 0 = todos, 1 = primer frasco, 2 = segundo…
+  function marco(g) {
+    const t = Math.tan(cam.fov * Math.PI / 360);
     let alto, ancho, x, y;
-    if (g) { alto = g.userData.alto * 1.2; ancho = g.userData.ancho * 1.9; x = g.position.x; y = g.userData.piso + g.userData.alto * .46; }
+    if (g) { alto = g.userData.alto * (paso === null || foco ? 1.2 : 1.62); ancho = g.userData.ancho * 1.9; x = g.position.x; y = g.userData.piso + g.userData.alto * (paso === null || foco ? .46 : .54); }
     else { const iz = Math.min(...gs.map(q => q.position.x - q.userData.ancho * .75)), de = Math.max(...gs.map(q => q.position.x + q.userData.ancho * .8)); ancho = de - iz + .3; x = (iz + de) / 2; alto = Math.max(...gs.map(q => q.userData.piso + q.userData.alto)) * 1.16; y = alto * .43; }
     const z = Math.max(alto / 2 / t, ancho / 2 / t / cam.aspect) + .6;
-    const zz = z / zoom; miraF.set(x, y, 0); ojoF.set(x, y + zz * Math.sin(incl), zz * Math.cos(incl));
+    return [x, y, z];
+  }
+  function encuadrar(ya) {
+    let [x, y, z] = marco(gs.find(q => q.userData.id === foco)), lado = 0;
+    if (paso !== null && !foco) { const i = Math.floor(paso), u = suave(paso - i), a = marco(gs[i - 1]), b = marco(gs[Math.min(gs.length, i + 1) - 1]); [x, y, z] = a.map((q, k) => q + (b[k] - q) * u); z += Math.sin(u * Math.PI) * (i ? 1.6 : 0); lado = Math.sin(u * Math.PI) * .35; }
+    const zz = z / zoom; miraF.set(x, y, 0); ojoF.set(x + zz * Math.sin(lado), y + zz * Math.sin(incl), zz * Math.cos(incl) * Math.cos(lado));
     if (ya || quieto) { ojo.copy(ojoF); mira.copy(miraF); }
   }
   function medir() { W = caja.clientWidth; H = caja.clientHeight; if (!W || !H) return; r.setSize(W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); encuadrar(true); pedir(); }
@@ -131,13 +141,17 @@ export function crear(caja, { frascos, base = true, alTocar, alMover, zoomable =
     gs.forEach((g, i) => {
       const a = g.userData;
       if (agarra !== g) { a.giro += a.vel * dt; a.vel *= Math.exp(-dt * 2.4); if (Math.abs(a.vel) < .15) a.giro += (Math.round(a.giro / (2 * Math.PI)) * 2 * Math.PI - a.giro) * k * .35; }
-      a.sube += ((encima === g || agarra === g ? .13 : 0) - a.sube) * k; a.abre *= Math.exp(-dt * 1.3);
-      g.position.y = a.piso + a.sube; g.rotation.y = a.giro + (quieto ? 0 : Math.sin(t / 1700 + i * 1.3) * .24 + puntero * .5);
-      a.tapa.position.y = a.tapaY + Math.min(1, a.abre * 1.6) * a.tapaAlto;
+      a.abre *= Math.exp(-dt * 1.3);
+      for (let n = 0; n < 2; n++) { const h = dt / 2; resorte(a, 'sube', encima === g || agarra === g ? .13 : 0, h, 130, 9); resorte(a, 'ladea', Math.max(-.12, Math.min(.12, -a.vel * .012)), h, 90, 5); resorte(a, 'corcho', Math.min(1, a.abre * 1.6), h, 150, 10); if (a.corcho < 0) { a.corcho = 0; a.corchoV *= -.4; } }
+      if (a.cae > 0 || a.caeV) { a.caeV -= 14 * dt; a.cae += a.caeV * dt; if (a.cae <= 0) { a.cae = 0; if (a.caeV < -.9) { a.ladeaV = (i % 2 ? 1 : -1) * a.caeV * .12; a.caeV *= -.36; } else a.caeV = 0; } }
+      const vuelta = paso === null || foco ? 0 : suave(paso - i) * 2 * Math.PI;
+      g.position.y = a.piso + a.sube + a.cae; g.rotation.z = a.ladea; g.rotation.y = a.giro + vuelta + (quieto ? 0 : Math.sin(t / 1700 + i * 1.3) * .24 + puntero * .5);
+      a.tapa.position.y = a.tapaY + a.corcho * a.tapaAlto;
     });
     // en una sección queda solo su frasco
-    gs.forEach(g => { const f = !foco || g.userData.id === foco ? 1 : 0, e = quieto ? f : g.scale.x + (f - g.scale.x) * k; g.scale.setScalar(Math.max(e, .0001)); g.visible = e > .02; const p = g.userData.pedestal; if (p) { p.scale.copy(g.scale); p.visible = g.visible; } });
-    frutas.forEach(m => { const f = foco ? 0 : 1; m.scale.setScalar(Math.max(.0001, quieto ? f : m.scale.x + (f - m.scale.x) * k)); });
+    const cerca = i => foco || !(paso > 0) ? 1 : suave(1.7 * (1 - Math.abs(i + 1 - Math.max(1, paso)))) || 0, resto = paso > 0 ? 1 - suave(paso) : 1;
+    gs.forEach((g, i) => { const f = foco ? (g.userData.id === foco ? 1 : 0) : Math.max(cerca(i), resto), e = quieto ? f : g.scale.x + (f - g.scale.x) * k; g.scale.setScalar(Math.max(e, .0001)); g.visible = e > .02; const p = g.userData.pedestal; if (p) { p.scale.copy(g.scale); p.visible = g.visible; } });
+    frutas.forEach(m => { const f = foco ? 0 : resto; m.scale.setScalar(Math.max(.0001, quieto ? f : m.scale.x + (f - m.scale.x) * k)); });
     if (niebla.opacity > .01) { niebla.opacity *= Math.exp(-dt * 1.5); for (let i = 0; i < N; i++) { vel[i].multiplyScalar(Math.exp(-dt * 1.4)); pos[i * 3] += vel[i].x * dt; pos[i * 3 + 1] += vel[i].y * dt; pos[i * 3 + 2] += vel[i].z * dt; } geo.attributes.position.needsUpdate = true; }
     ojo.lerp(ojoF, k * .7); mira.lerp(miraF, k * .7); cam.position.copy(ojo); cam.lookAt(mira); r.render(s, cam);
     alMover?.(gs.map(g => { v.set(g.position.x, 0, g.userData.ancho * .8).project(cam); return { id: g.userData.id, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; }));
@@ -148,6 +162,9 @@ export function crear(caja, { frascos, base = true, alTocar, alMover, zoomable =
   lienzo.addEventListener('webglcontextlost', () => { vivo = false; });
   medir();
   return {
+    recorrer(p) { // al llegar a cada frasco, se destapa y rocía
+      if (p === paso) return; paso = p; const c = p === null ? -1 : Math.round(p); if (p !== null && Math.abs(p - c) < .12 && c !== llego) { llego = c; if (c) rociar(gs[c - 1]); } encuadrar(); pedir();
+    },
     enfocar(id) { if (id === foco) return; foco = id; encuadrar(); pedir(); },
     acercar,
     destruir() { vivo = false; cancelAnimationFrame(cuadro); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', pedir); s.traverse(o => { o.geometry?.dispose(); for (const t of ['map', 'emissiveMap', 'alphaMap']) o.material?.[t]?.dispose(); o.material?.dispose(); }); s.environment.dispose(); r.dispose(); r.forceContextLoss(); lienzo.remove(); },

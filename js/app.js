@@ -72,8 +72,24 @@ function pintarVitrina() {
   escena?.enfocar(sec?.id ?? null);
   $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === sec?.id));
   $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio();
-  activarFotos($('#secciones')); animarTarjetas($('#secciones'));
+  activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido();
 }
+// ---------- recorrido: al bajar por la portada, la cámara viaja de un frasco al otro ----------
+let sin3d = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FONDOS = ['#f6c3d2', '#f6c3d2', '#e7cde8', '#fad2b8'];
+function recorrido() {
+  const V = $('#vitrina'), on = !sin3d && !actual() && !!$('.puerta'); V.classList.toggle('viaje', on);
+  if (!on) { V.style.removeProperty('--fondo'); return escena?.recorrer(null); }
+  if (V.hidden) return;
+  const cab = $('header').offsetHeight, e = $('#escena'), arriba = getComputedStyle(V).gridTemplateColumns.split(' ').length < 2 ? e.offsetHeight : 0; document.documentElement.style.setProperty('--cab', cab + 'px');
+  const medio = cab + arriba + (innerHeight - cab - arriba) / 2, ps = $$('.puerta'), en = [0, ...ps.map(p => { const b = p.getBoundingClientRect(); return Math.max(1, b.top + b.height / 2 + scrollY - medio); })];
+  let i = 0; while (i < en.length - 2 && scrollY > en[i + 1]) i++;
+  const u = Math.max(0, Math.min(1, ((scrollY - en[i]) / (en[i + 1] - en[i]) - .18) / .64)), p = i + u, c = Math.round(p); // se detiene un rato en cada frasco
+  V.style.setProperty('--fondo', FONDOS[c]); V.classList.toggle('andando', p > .15);
+  ps.forEach((x, k) => x.classList.toggle('llego', c === k + 1)); escena?.recorrer(p);
+}
+let pedido = 0; const alBajar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; recorrido(); }); };
+addEventListener('scroll', alBajar, { passive: true }); addEventListener('resize', alBajar);
 const igValido = u => /^[\w.]+$/.test(u);
 // Cada sección es un panel propio, elegido por la dirección (#originales, #replicas, #only-you).
 const actual = () => SECCIONES.find(s => '#' + s.id === location.hash);
@@ -178,7 +194,7 @@ $('#secciones').addEventListener('click', e => {
 });
 $('#secciones').addEventListener('change', e => { const s = e.target.dataset.orden; if (s) { vista[s].orden = e.target.value; repintar(s); } });
 $('#secciones').addEventListener('input', e => { const q = e.target.dataset.q; if (q) { vista[q].q = e.target.value; repintar(q); } });
-$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); } });
+$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido(); } });
 $('#buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $('#secciones').scrollIntoView(); });
 // Enlace que llega en el mensaje de WhatsApp: abre ese pedido, solo para el administrador.
 function abrirEnlace() {
@@ -201,14 +217,14 @@ async function iniciar3d() {
       alMover: ps => ps.forEach((p, i) => { links[i].style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,0)`; }),
     });
     escena.enfocar(actual()?.id ?? null);
-    $('#estante').hidden = true; $('#rotulos').hidden = $('#pista').hidden = false; $('#inicio').classList.add('con3d');
-  } catch (e) { console.warn('Sin 3D:', e.message); }
+    $('#estante').hidden = true; $('#rotulos').hidden = $('#pista').hidden = false; $('#inicio').classList.add('con3d'); recorrido();
+  } catch (e) { console.warn('Sin 3D:', e.message); sin3d = true; recorrido(); }
 }
 // Las tarjetas se inclinan siguiendo el mouse.
 if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
   let ult = null; const soltar = () => { ult?.style.removeProperty('--rx'); ult?.style.removeProperty('--ry'); ult = null; };
   document.addEventListener('pointermove', e => {
-    const c = e.target.closest?.('.pack, .puerta'); if (c !== ult) soltar(); if (!c) return; ult = c;
+    const c = e.target.closest?.('.pack, #vitrina:not(.viaje) .puerta'); if (c !== ult) soltar(); if (!c) return; ult = c;
     const b = c.getBoundingClientRect(), f = 8;
     c.style.setProperty('--ry', ((e.clientX - b.left) / b.width - .5) * f + 'deg'); c.style.setProperty('--rx', (.5 - (e.clientY - b.top) / b.height) * f + 'deg');
   });
