@@ -16,17 +16,19 @@ if(fb){await p.waitForSelector('.puerta');
  await p.evaluate(()=>{window.correoPrueba='otro@gmail.com'});await p.click('#btn-admin');await p.waitForFunction(()=>/no tiene acceso/.test(document.querySelector('#aviso').textContent));ck('otra cuenta rechazada',await p.isHidden('#panel'));
  await p.evaluate(()=>{window.correoPrueba='angelesramirez09.fleitas@gmail.com'});await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');ck('segunda administradora entra',true);await p.click('[data-salir]');await p.waitForSelector('#panel',{state:'hidden'});
  await p.evaluate(()=>{window.correoPrueba=''});}
-else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await nav(p,'nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('#titulo')==='Réplicas'&&await p.isHidden('#buscar'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
+else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await nav(p,'nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('#titulo')==='Réplicas'&&await p.isHidden('#buscar'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.waitForSelector('#entrada',{state:'detached'});await p.click('header [data-lupa]');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.lu-p').count()===2);await p.fill('#buscar','zzz');ck('busqueda sin resultados ofrece ayuda',await p.locator('#lupa-r a[href*="wa.me"]').count()===1);await p.click('#lupa .cerrar');
+ const nCol=()=>p.locator('#coleccion .prod:visible').count(),tot=await nCol();await p.click('[data-col="s:replicas"]');ck('la coleccion filtra',await nCol()>0&&await nCol()<tot);await p.click('[data-col=""]');ck('la coleccion vuelve completa',await nCol()===tot);
+ await p.click('header [data-favoritos]');ck('favoritos vacio',/corazón/.test(await p.textContent('dialog[open]')));await p.keyboard.press('Escape');}
 await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');
 await p.click('[data-tab=productos]');
-for(let i=1;i<=(fb?4:1);i++){await p.click('[data-nuevo]');await p.fill('#e-nom','<b>Prueba</b> '+i);await p.fill('#e-pre',String(i*100)+'.000');await p.setInputFiles('#e-foto',{name:'a.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#e-prev img',{state:'attached'});await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});}
+for(let i=1;i<=(fb?4:1);i++){await p.click('[data-nuevo]');await p.fill('#e-nom','<b>Prueba</b> '+i);await p.fill('#e-pre',String(i*100)+'.000');await p.setInputFiles('#e-foto',{name:'a.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#e-prev img',{state:'attached'});await p.click('dialog[open] [type=submit]');await p.waitForSelector('dialog[open]',{state:'detached'});}
 ck('producto con foto y texto escapado',await p.locator('#regs b',{hasText:'<b>Prueba</b> 1'}).count()===1);
-await p.setInputFiles('#varias',[{name:'mi_perfume-uno.png',mimeType:'image/png',buffer:png},{name:'dos.png',mimeType:'image/png',buffer:png}]);await p.click('#v-ok');await p.waitForSelector('dialog',{state:'detached'});
+await p.setInputFiles('#varias',[{name:'mi_perfume-uno.png',mimeType:'image/png',buffer:png},{name:'dos.png',mimeType:'image/png',buffer:png}]);await p.click('#v-ok');await p.waitForSelector('dialog[open]',{state:'detached'});
 await p.waitForTimeout(300);ck('fotos en lote',await p.locator('#regs b',{hasText:'mi perfume uno'}).count()===1);
 await p.screenshot({path:S('panel')});
 await p.click('[data-tab=packs]');await p.click('[data-npack=originales]');await p.fill('#k-n','2');await p.click('#k-auto');await p.screenshot({path:S('pack')});
 const bar=await p.$$eval('.lista input:checked',x=>x.length),pr=await p.inputValue('#k-pre');ck('pack auto 2 baratos, precio '+pr,bar===2&&(!fb||pr==='270000'));
-await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});
+await p.click('dialog[open] [type=submit]');await p.waitForSelector('dialog[open]',{state:'detached'});
 await p.click('[data-tab=ajustes]');await p.fill('[data-c=banco]','Banco X');await p.fill('[data-c=numero]','12345');ck('whatsapp cargado',await p.inputValue('#a-wa')==='595976461032');await p.fill('#a-tra','Trans Uno\nTrans Dos');await p.fill('#a-env','25000');await p.click('#f-aj [type=submit]');
 await p.waitForFunction(()=>document.querySelector('#aviso').textContent==='Guardado');await p.screenshot({path:S('ajustes')});
 await p.click('#btn-admin');
@@ -47,18 +49,18 @@ await c.click('#mi-ubi');await c.waitForSelector('.pin');ck('ubicacion exacta',/
 await c.click('#f-pago [type=submit]');ck('exige comprobante',/comprobante/.test(await c.textContent('#f-pago .error')));
 await c.setInputFiles('#p-comp',{name:'c.png',mimeType:'image/png',buffer:png});await c.waitForSelector('#p-prev:not([hidden])');
 await c.locator('#mapa').scrollIntoViewIfNeeded();await c.screenshot({path:S('pago')});
-ck('sin desborde pago',await c.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollWidth<=d.clientWidth}));
-await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog h2')?.textContent));
-const h=decodeURIComponent(await c.getAttribute('dialog a.btn','href'));ck('whatsapp',h.startsWith('https://wa.me/595976461032')&&/Nombre: Ana Prueba/.test(h)&&/Luque, Central/.test(h)&&/maps\?q=-25.2867/.test(h));console.log(h);
+ck('sin desborde pago',await c.evaluate(()=>{const d=document.querySelector('dialog[open]');return d.scrollWidth<=d.clientWidth}));
+await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog[open] h2')?.textContent));
+const h=decodeURIComponent(await c.getAttribute('dialog[open] a.btn','href'));ck('whatsapp',h.startsWith('https://wa.me/595976461032')&&/Nombre: Ana Prueba/.test(h)&&/Luque, Central/.test(h)&&/maps\?q=-25.2867/.test(h));console.log(h);
 const cod=(await c.textContent('.tu-codigo b')).trim(),viejas=process.argv[3]==='viejas';ck('codigo en el mensaje',h.includes('*Pedido '+cod+'*')&&(!fb||h.includes('#seguimiento-'+cod)));
-await c.click('.cerrar');ck('carrito vacio',await c.textContent('#cuenta')==='0');
+await c.click('dialog[open] .cerrar');ck('carrito vacio',await c.textContent('#cuenta')==='0');
 // transportadora
-await c.locator('[data-prod]').first().click();await c.click('#btn-carrito');await c.click('#ir-pago');await c.check('[value=transportadora]');await c.selectOption('#p-trans','Trans Dos');await c.click('#f-pago [type=submit]');ck('transportadora exige comprobante',/comprobante/.test(await c.textContent('#f-pago .error')));await c.setInputFiles('#p-comp',{name:'c.png',mimeType:'image/png',buffer:png});await c.waitForSelector('#p-prev:not([hidden])');await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog h2')?.textContent));
-ck('transportadora wa',/Trans Dos/.test(decodeURIComponent(await c.getAttribute('dialog a.btn','href'))));await c.click('.cerrar');
+await c.locator('[data-prod]').first().click();await c.click('#btn-carrito');await c.click('#ir-pago');await c.check('[value=transportadora]');await c.selectOption('#p-trans','Trans Dos');await c.click('#f-pago [type=submit]');ck('transportadora exige comprobante',/comprobante/.test(await c.textContent('#f-pago .error')));await c.setInputFiles('#p-comp',{name:'c.png',mimeType:'image/png',buffer:png});await c.waitForSelector('#p-prev:not([hidden])');await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog[open] h2')?.textContent));
+ck('transportadora wa',/Trans Dos/.test(decodeURIComponent(await c.getAttribute('dialog[open] a.btn','href'))));await c.click('dialog[open] .cerrar');
 if(!fb)await p.setViewportSize({width:1280,height:850});
 await p.click('#btn-admin');await p.click('[data-tab=pedidos]');await p.waitForFunction(()=>document.querySelectorAll('.ped').length>=2);
 ck('sin alertas falsas de precio '+(await p.locator('.alerta').allTextContents()),await p.locator('.alerta').count()===0);await p.screenshot({path:S('pedidos')});
-await p.locator('[data-comp]').first().click();await p.waitForSelector('dialog img');await p.click('.cerrar');
+await p.locator('[data-comp]').first().click();await p.waitForSelector('dialog[open] img');await p.click('dialog[open] .cerrar');
 if(viejas){ck('reglas viejas: el pedido entra y el panel avisa',await p.locator('.alerta',{hasText:'reglas nuevas'}).count()===1);console.log('viejas ok');await b.close();process.exit()}
 // seguimiento: en fb el cliente mira en vivo mientras el administrador publica
 const v=fb?c:null;if(v){await nav(v,'nav a[href="#seguimiento"]');await v.locator('.mios a',{hasText:cod}).click();await v.waitForSelector('.seg');ck('cliente ve recibido',/Pedido recibido/.test(await v.textContent('.seg h2')));}
@@ -85,6 +87,6 @@ const PROY='demo-amora';let borrar=null;if(fb){ // pedido que entró sin seguimi
 await p.fill('#f-ped','');
 if(!fb){await p.click('.ped:has-text("'+cod+':") a[href^="#seguimiento"]');await p.waitForSelector('.seg');await p.screenshot({path:S('seguir')});await p.click('#logo');await p.waitForSelector('#guia');for(let i=0;i<3&&await p.locator('.guia-o button').count();i++)await p.locator('.guia-o button').first().click();ck('guia recomienda',await p.locator('.guia-r .prod,.an-f .fr').count()>0);await nav(p,'nav a[href="#originales"]');await p.locator('.grilla .fav').first().click();ck('favorito',await p.locator('.grilla .fav[aria-pressed=true]').count()===1);await p.click('#logo');await p.waitForSelector('#guia');await p.screenshot({path:S('guia'),fullPage:true});await p.click('#btn-admin');await p.waitForSelector('.ped');}
 const nn=(await p.textContent('.tabs')).match(/\((\d+)/)?.[1];console.log('nuevos',nn);await p.locator('.ped:has(option[value=nuevo]:checked) [data-estado]').first().selectOption('pagado');await p.waitForFunction(()=>!/nuevo/.test(document.querySelector('.tabs').textContent));ck('estado',true);
-if(fb){const id=h.match(/#pedido-(\w+)/)[1];await p.goto('about:blank');await p.goto('http://localhost:8123/#pedido-'+id);await p.waitForSelector('dialog img');ck('enlace del mensaje abre el comprobante',true);const a=await mk({width:800,height:700});await a.goto('about:blank');await a.goto('http://localhost:8123/#pedido-'+id);await a.waitForTimeout(1500);ck('enlace no muestra nada a otros',await a.isHidden('#panel')&&await a.locator('dialog').count()===0);}
+if(fb){const id=h.match(/#pedido-(\w+)/)[1];await p.goto('about:blank');await p.goto('http://localhost:8123/#pedido-'+id);await p.waitForSelector('dialog[open] img');ck('enlace del mensaje abre el comprobante',true);const a=await mk({width:800,height:700});await a.goto('about:blank');await a.goto('http://localhost:8123/#pedido-'+id);await a.waitForTimeout(1500);ck('enlace no muestra nada a otros',await a.isHidden('#panel')&&await a.locator('dialog[open]').count()===0);}
 if(borrar)await borrar();
 ck('sin errores js '+errs.join('|'),!errs.length);await b.close();process.exit();

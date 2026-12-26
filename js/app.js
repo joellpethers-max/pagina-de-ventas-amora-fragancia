@@ -3,6 +3,7 @@ import { estante, sinFoto, semilla, TONOS } from './dibujos.js';
 import { abrirPago } from './pago.js';
 import { conNotas } from './catalogo.js';
 import * as T from './vitrina.js';
+import * as M from './marca.js';
 import { separar, fotoNota } from './notas.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
@@ -34,8 +35,9 @@ export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => 
 // ---------- 3D de cada perfume ----------
 const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
 const hechas = new Map(); // recortes ya armados, para no repetir el trabajo
+let cola = Promise.resolve(); const enFila = f => { const r = cola.then(() => new Promise(ok => setTimeout(ok, 24))).then(f); cola = r.catch(() => {}); return r; }; // de a un recorte por vez: la página no se traba al bajar
 export async function caras(p, grande) { // la foto real recortada; sin foto, un frasco dibujado en 3D
-  const V = await import('./viva.js'), m = E.motor, una = (id, sil) => { const k = id + sil; if (!hechas.has(k)) hechas.set(k, Promise.all([m.foto(id), sil && m.silueta(id)]).then(([f, s]) => f ? V.recorte(f, s) : null).catch(e => { hechas.delete(k); throw e; })); return hechas.get(k); };
+  const V = await import('./viva.js'), m = E.motor, una = (id, sil) => { const k = id + sil; if (!hechas.has(k)) hechas.set(k, Promise.all([m.foto(id), sil && m.silueta(id)]).then(([f, s]) => f ? enFila(() => V.recorte(f, s)) : null).catch(e => { hechas.delete(k); throw e; })); return hechas.get(k); };
   const a = grande ? p.hd || p.foto : p.foto, b = grande && !p.dorsoAuto && (p.atrasHd || p.atras), frente = a && await una(a, !!p.volumen);
   if (frente) return { frente, atras: b && await una(b, !!p.volumen) };
   const k = 'dibujo' + p.nombre + p.seccion + p.ml; if (!hechas.has(k)) hechas.set(k, import('./escena.js').then(M => V.recorte(M.retrato(forma(p)), 'alfa')));
@@ -58,9 +60,9 @@ function tarjetaPack(pk) {
 const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('amora.fav')) || []; } catch { return []; } })());
 const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" aria-pressed="${fav.has(p.id)}" aria-label="Guardar ${esc(p.nombre)} en favoritos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.500C5 15.300 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.500-9 11.700z"/></svg></button>`;
 const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(fotoNota).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
-const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}</div>${corazon(p)}<h3>${esc(p.nombre)}</h3><small>${esc([p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><span class="precio">${gs(p.precio)}</span><button class="btn chico" type="button" data-prod="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al carrito">Agregar</button></article>`;
+const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}</div>${corazon(p)}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio">${gs(p.precio)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al carrito"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
 function grilla(s) {
-  const v = vista[s.id], q = plano((actual() ? v.q : $('#buscar').value).trim());
+  const v = vista[s.id], q = plano(v.q.trim());
   let ps = E.t.productos.filter(p => p.seccion === s.id && visible(p) && (!v.genero || p.genero === v.genero) && (!v.fav || fav.has(p.id)) && (!q || plano(p.nombre + ' ' + (p.descripcion || '')).includes(q)));
   if (v.orden) ps.sort((a, b) => v.orden === 'menor' ? a.precio - b.precio : b.precio - a.precio);
   const n = v.todo || q ? ps.length : 12;
@@ -85,7 +87,7 @@ function pintarVitrina() {
   escena?.enfocar(sec?.id ?? null);
   $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === (sec?.id || (/^#seguimiento/.test(location.hash) ? 'seguimiento' : ''))));
   $('#inicio').style.background = sec ? FONDOS[SECCIONES.indexOf(sec) + 1] : '';
-  $('#wa').hidden = !telefono(a.whatsapp); $('#wa').href = enlaceWa(a.whatsapp, 'Hola, tengo una consulta.');
+  $('#wa').hidden = $('#dock-wa').hidden = !telefono(a.whatsapp); $('#dock-wa').href = enlaceWa(a.whatsapp, 'Hola, tengo una consulta.'); $('#dock').hidden = false; $('#inicio').classList.remove('espera'); $('#wa').href = enlaceWa(a.whatsapp, 'Hola, tengo una consulta.');
   pintarHistoria(sec); $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio(); pintarMas();
   activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido();
 }
@@ -97,16 +99,15 @@ const pintarMenu = () => $$('#menu a').forEach(a => { const n = E.t.productos.fi
 const lugarAdmin = () => { const b = $('#btn-admin'), en = E.admin || !$('#panel').hidden ? $('header') : $('footer'); if (b.parentNode !== en) en.append(b); document.body.classList.toggle('es-admin', en !== $('footer')); };
 const altoCab = () => document.documentElement.style.setProperty('--cab', $('header').offsetHeight + 'px'); addEventListener('resize', altoCab);
 // ---------- historia: los perfumes estrella se presentan al bajar ----------
-let historia = null, firma = '';
+let historia = null, niebla = null, firma = '';
 function pintarHistoria(sec) {
   const ps = sec || sin3d0 ? [] : estrellas(E.t), f = ps.length > 1 ? JSON.stringify(ps) : '', caja = $('#historia'), dicho = $('.dicho');
   if (f !== firma) {
-    if (historia) { $('#inicio').prepend(dicho); historia.destruir(); historia = null; } firma = f; caja.hidden = !f;
-    if (f) import('./viva.js').then(V => { if (firma !== f) return; historia = crearHistoria(caja, ps, { caras, montar: V.montar, alAgregar: (p, d) => agregar({ tipo: 'producto', id: p.id }, d), alVer: p => verProducto(p.id) }); historia.intro.append(dicho); });
+    if (historia) { $('#inicio').prepend(dicho); historia.destruir(); historia = null; niebla?.destruir(); niebla = null; } firma = f; caja.hidden = !f;
+    if (f) import('./viva.js').then(V => { if (firma !== f) return; historia = crearHistoria(caja, ps, { caras, montar: V.montar, alAgregar: (p, d) => agregar({ tipo: 'producto', id: p.id }, d), alVer: p => verProducto(p.id) }); historia.intro.append(dicho); niebla = M.vaho($('.escenario', caja)); if (document.body.classList.contains('abierta')) niebla?.solo(); });
   }
-  $('#inicio').hidden = !!f; $('#vitrina').classList.toggle('con-historia', !!f); buscando(); if (!f) pedir3d();
+  $('#inicio').hidden = !!f; $('#vitrina').classList.toggle('con-historia', !!f); if (!f) pedir3d();
 }
-const buscando = () => $('#historia').classList.toggle('buscando', !!$('#buscar').value.trim());
 // ---------- recorrido: al bajar por la portada, la cámara viaja de un frasco al otro ----------
 const sin3d0 = matchMedia('(prefers-reduced-motion: reduce)').matches; let sin3d = sin3d0;
 const FONDOS = ['#f6c3d2', '#f6c3d2', '#e7cde8', '#fad2b8'];
@@ -140,17 +141,16 @@ function vGuia() {
   return `<div class="guia-p"><h2>${van.length ? 'Te recomendamos' : 'No encontramos uno así'}</h2>${van.length ? `<div class="guia-r">${van.map(tarjeta).join('')}</div>` : ''}${atras}</div>`;
 }
 function pintarMas() {
-  const c = $('#mas'), ps = E.t.productos.filter(visible); c.hidden = !!actual() || !ps.length || !!$('#buscar').value.trim(); if (c.hidden) { c.innerHTML = ''; return; }
-  const pk = NIVELES.toReversed().flatMap(n => E.t.packs.filter(p => p.nivel === n.id && packListo(E.t, p) && p.productos.length > 1 && p.productos.every(i => buscar(E.t, i).foto)))[0], enPack = pk ? pk.productos.slice(0, 5).map(i => buscar(E.t, i)) : [], conAnimo = ps.filter(p => p.siente).length > 2, aro = T.aromas(E.t), pasan = ps.filter(p => p.foto && p.volumen).slice(0, 9), arma = SECCIONES.find(s => { const q = E.t.perso[s.id]; return q?.activo && ps.filter(p => p.seccion === s.id && p.foto && p.volumen).length >= Math.max(3, q.min); });
-  c.innerHTML = `${T.vRueda(aro)}${T.vPasarela(pasan) || `<section class="nuevos"><h2>Recién llegados</h2><div class="tira" tabindex="0" role="region" aria-label="Recién llegados">${ps.slice(0, 10).map(tarjeta).join('')}</div></section>`}<section class="guia${conAnimo ? ' g2' : ''}" id="guia" aria-live="polite">${conAnimo ? vAnimo() : vGuia()}</section>${pk ? vArmado(pk, enPack, suma(enPack)) : arma ? T.vInvita(E.t, arma) : ''}${vPedido()}${vPreguntas(telefono(E.t.ajustes.whatsapp) && enlaceWa(E.t.ajustes.whatsapp, 'Hola, tengo una consulta.'))}`;
-  T.animarRueda(c, aro); T.animarPasarela(c, pasan);
+  const c = $('#mas'), ps = E.t.productos.filter(visible); c.hidden = !!actual() || !ps.length; if (c.hidden) { c.innerHTML = ''; return; }
+  const pk = NIVELES.toReversed().flatMap(n => E.t.packs.filter(p => p.nivel === n.id && packListo(E.t, p) && p.productos.length > 1 && p.productos.every(i => buscar(E.t, i).foto)))[0], enPack = pk ? pk.productos.slice(0, 5).map(i => buscar(E.t, i)) : [], conAnimo = ps.filter(p => p.siente).length > 2, aro = T.aromas(E.t), arma = SECCIONES.find(s => { const q = E.t.perso[s.id]; return q?.activo && ps.filter(p => p.seccion === s.id && p.foto && p.volumen).length >= Math.max(3, q.min); });
+  c.innerHTML = `${M.vColeccion(tarjeta)}${T.vRueda(aro)}<section class="guia${conAnimo ? ' g2' : ''}" id="guia" aria-live="polite">${conAnimo ? vAnimo() : vGuia()}</section>${M.vIdeal()}${M.vDuelo()}${pk ? vArmado(pk, enPack, suma(enPack)) : arma ? T.vInvita(E.t, arma) : ''}${vPedido()}${vPreguntas(telefono(E.t.ajustes.whatsapp) && enlaceWa(E.t.ajustes.whatsapp, 'Hola, tengo una consulta.'))}`;
+  M.animarColeccion(c); T.animarRueda(c, aro); M.animarDuelo(c); T.llenar(c);
   activarFotos(c); animarTarjetas(c); animarResto(c, enPack, caras);
 }
 const igValido = u => /^[\w.]+$/.test(u);
 // Cada sección es un panel propio, elegido por la dirección (#originales, #replicas, #only-you).
 const actual = () => SECCIONES.find(s => '#' + s.id === location.hash);
 function vInicio() {
-  if ($('#buscar').value.trim()) return SECCIONES.map(s => `<section class="sec"><h2>${s.nombre}</h2><div data-grilla="${s.id}" style="margin-top:18px">${grilla(s)}</div></section>`).join('');
   return T.vPuertas(E.t);
 }
 function vSeccion(s) {
@@ -175,6 +175,7 @@ async function verProducto(id) {
   const F = await import('./ficha.js'), d = ventana(F.htmlFicha(p, E.t, cajaFoto(p, 'div')), 'ancha ficha-d'), hecho = caras(p, true);
   activarFotos(d); hecho.then(c => girar(d, $('.giro', d), p, c)).catch(e => console.warn('Sin animación:', e.message));
   F.activarFicha(d, { caras: hecho, alCambiar: otro => { d.close(); verProducto(otro); } });
+  d.addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.ver) { d.close(); verProducto(b.dataset.ver); } else if (b && 'comparte' in b.dataset) M.compartir(p); }); T.llenar(d);
   $('.compra', d).onclick = () => { const i = $('.cara.del>img', d), r = i?.getBoundingClientRect(), a = i && r.right > 0 && r.left < innerWidth && $('.lams', d).scrollLeft < 40 && { src: i.src, r }; d.close(); agregar({ tipo: 'producto', id }, a || undefined); };
 }
 // Muestra el perfume en grande dentro de una ventana. Devuelve cómo cerrarlo, o null si no se pudo.
@@ -243,7 +244,7 @@ $('#btn-carrito').onclick = verCarrito;
 $$('header nav a, #logo').forEach(a => a.addEventListener('click', () => { if (a.hash === location.hash || !location.hash && a.id === 'logo') mostrarPanel(false); }));
 const alTocar = e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
-  if (d.prod) { const i = e.target.closest('.prod')?.querySelector('.cara.del>img') || e.target.closest('.pasarela')?.querySelector(`[data-mini="${d.prod}"] img`); agregar({ tipo: 'producto', id: d.prod }, i && { src: i.src, r: i.getBoundingClientRect() }); }
+  if (d.prod) { const i = e.target.closest('.prod')?.querySelector('.cara.del>img') ; agregar({ tipo: 'producto', id: d.prod }, i && { src: i.src, r: i.getBoundingClientRect() }); }
   else if (d.pack) agregar({ tipo: 'pack', id: d.pack });
   else if (d.perso) armarPack(d.perso);
   else if (d.ver) verProducto(d.ver);
@@ -257,8 +258,6 @@ const alTocar = e => {
 $('#secciones').addEventListener('click', alTocar); $('#desfile').addEventListener('click', alTocar); $('#mas').addEventListener('click', alTocar);
 $('#secciones').addEventListener('change', e => { const s = e.target.dataset.orden; if (s) { vista[s].orden = e.target.value; repintar(s); } });
 $('#secciones').addEventListener('input', e => { const q = e.target.dataset.q; if (q) { vista[q].q = e.target.value; repintar(q); } });
-$('#buscar').addEventListener('input', () => { if (E.t) { buscando(); $('#secciones').innerHTML = vInicio(); pintarMas(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido(); } });
-$('#buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $('#secciones').scrollIntoView(); });
 // Enlace que llega en el mensaje de WhatsApp: abre ese pedido, solo para el administrador.
 function abrirEnlace() {
   const id = location.hash.match(/^#pedido-(\w+)$/)?.[1];
@@ -271,7 +270,8 @@ addEventListener('click', e => { const a = e.target.closest?.('a[href^="#seguimi
 addEventListener('hashchange', () => { if (/^#pedido-/.test(location.hash)) return abrirEnlace(); const cambia = () => { mostrarPanel(false); pintarVitrina(); scrollTo({ top: 0, behavior: 'instant' }); }; if (document.startViewTransition && !sin3d0 && E.t) document.startViewTransition(cambia); else cambia(); });
 addEventListener('storage', e => { if (e.key === 'amora.carrito') { E.carrito = leerCarrito(); guardarCarrito(); } });
 
-T.usar(caras, () => E.t); $('#estante').innerHTML = estante();
+M.avanzar(.25); T.usar(caras, () => E.t); M.usar({ tienda: () => E.t, ver: verProducto, agregar: id => agregar({ tipo: 'producto', id }), fav, wa: t => telefono(E.t.ajustes.whatsapp) && enlaceWa(E.t.ajustes.whatsapp, t || 'Hola') });
+addEventListener('click', e => { const d = e.target.closest?.('button')?.dataset; if (!d || !E.t) return; if ('lupa' in d) M.buscador(); else if ('favoritos' in d) M.favoritos(); else if ('ideal' in d) M.hacerIdeal(); else if ('irCol' in d) M.irA('#coleccion'); }); $('#estante').innerHTML = estante();
 let pedido3d = false, listo3d = false; const pedir3d = () => { if (pedido3d || !listo3d || $('#inicio').hidden || $('#escena').hidden) return; pedido3d = true; iniciar3d(); }; // el 3D dibujado se carga solo donde se usa
 async function iniciar3d() {
   try {
@@ -297,12 +297,19 @@ if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').mat
   document.addEventListener('pointerleave', soltar);
 }
 guardarCarrito();
-const falla = () => { if (!E.t) $('#secciones').innerHTML = '<p class="cargando">No pudimos cargar los perfumes. Revisá tu conexión y volvé a abrir la página.</p>'; };
+// Primera vez: se abre la entrada cuando los frascos de la portada están listos, o a los tres segundos y medio.
+async function empezar() {
+  M.avanzar(.5); const id = new URLSearchParams(location.search).get('perfume'), ps = actual() || sin3d0 || location.hash.length > 8 ? [] : estrellas(E.t); let n = 0;
+  await Promise.race([Promise.all(ps.map(p => caras(p, true).catch(() => {}).then(() => M.avanzar(.5 + ++n / ps.length * .5)))), new Promise(ok => setTimeout(ok, M.yaEntro() ? 700 : 3500))]);
+  M.abrir(); setTimeout(() => niebla?.solo(), 700);
+  if (id) { history.replaceState(null, '', location.pathname + location.hash); if (visible(buscar(E.t, id))) verProducto(id); }
+}
+const falla = () => { M.abrir(); if (!E.t) $('#secciones').innerHTML = '<p class="cargando">No pudimos cargar los perfumes. Revisá tu conexión y volvé a abrir la página.</p>'; };
 try {
   E.motor = await crearMotor();
   $('#demo').hidden = !E.motor.demo;
   await E.motor.iniciar(
-    t => { const primera = !E.t; E.t = { ...t, productos: t.productos.map(conNotas) }; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera && E.admin) abrirEnlace(); },
+    t => { const primera = !E.t; E.t = { ...t, productos: t.productos.map(conNotas) }; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera) empezar(); if (primera && E.admin) abrirEnlace(); },
     a => { E.admin = a; if (!a && !$('#panel').hidden) mostrarPanel(false); if (!a) $('#btn-admin').textContent = 'Administrador'; else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; lugarAdmin(); if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }

@@ -5,7 +5,7 @@ const verNota = n => { const f = fotoNota(n); return f ? `<img src="${f}" alt=""
 import { CONTORNO, CIUDADES } from './paraguay.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t), tramo = (v, a, b) => suave(lim((v - a) / (b - a))), mez = (a, b, t) => a + (b - a) * t;
-const INTRO = .75, CAP = 2.5; // pantallas que dura el principio y cada perfume
+const INTRO = .75, CAP = 2.1; // pantallas que dura el principio y cada perfume
 // Si el administrador marcó dos o más, van esos. Si no, se completa hasta cuatro con los que mejor se ven: recortados y con notas.
 const puntos = p => (/gaultier divine/i.test(p.nombre) ? 8 : 0) + (p.corte >= 2 ? 4 : 0) + (p.seccion === 'originales' ? 2 : 0) + (p.descripcion ? 1 : 0);
 export const estrellas = t => {
@@ -59,14 +59,14 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
     flo.forEach((f, i) => { const u = (q - i * CAP) / CAP, v = u > .22 && u < .84; f.forEach((el, k) => { el.style.visibility = v ? '' : 'hidden'; if (!v) return; const [x, y, z, s] = (W < 860 ? LUGAR : LUGAR_PC)[k], e = tramo(u, .27 + k * .008, .38 + k * .008) * (1 - tramo(u, .7, .8)), cel = W < 860; el.style.transform = `translate3d(${mez(50, x, e) / 100 * W}px,${(y * (cel ? .56 : .92) / 100 + (.5 - u) * z * .55) * H + Math.sin(ahora * .9 + k * 2) * 7}px,0) translate(-50%,-50%) rotate(${Math.sin(ahora * .5 + k) * 14 + u * 120 * (k % 2 ? 1 : -1)}deg) scale(${e * s})`; }); });
     fic.forEach((f, i) => { const u = i === cual && dentro ? t : -1, fase = u < -.02 ? 0 : u < .29 ? 1 : u < .66 ? (f.querySelector('.f2').children.length ? 2 : 3) : i === N - 1 || u < .95 ? 3 : 0; f.dataset.f = fase; f.inert = fase !== 3; $$('.f2>div', f).forEach((d, k) => d.classList.toggle('si', u > .34 + k * .085)); });
     const fuera = tramo(P, .1, INTRO * .6); intro.style.opacity = 1 - fuera; intro.style.transform = `translateY(${-fuera * H * .16}px)`; intro.inert = fuera > .6; intro.style.visibility = fuera > .98 ? 'hidden' : ''; baja.classList.toggle('no', P > .06);
-    const [h, s] = dentro ? tonos[cual] : [340, .72]; cielo.style.backgroundColor = `hsl(${h} ${lim(s, .3, .7) * 100}% 79%)`; pun.forEach((b, i) => b.setAttribute('aria-current', dentro && i === cual)); caja.classList.toggle('dentro', dentro); document.body.classList.toggle('en-intro', P < INTRO * .7);
+    const [h, s] = dentro ? tonos[cual] : [340, .72]; cielo.style.backgroundColor = `hsl(${h} ${lim(s, .3, .7) * 100}% ${dentro ? 79 : 66}%)`; pun.forEach((b, i) => b.setAttribute('aria-current', dentro && i === cual)); caja.classList.toggle('dentro', dentro); document.body.classList.toggle('en-intro', P < INTRO * .7); document.body.classList.toggle('en-historia', dentro && P < INTRO + CAP * N - .1);
     if (P !== meta || dentro && t > .2 && t < .86 && !quieto) pedir();
   }
   const cab = () => $('header').offsetHeight, pedir = () => { if (!cuadro && viva && caja.offsetParent !== null) { const b = caja.getBoundingClientRect(); if (b.bottom > -200 && b.top < innerHeight) cuadro = requestAnimationFrame(pintar); } };
   const ir = i => scrollTo({ top: arriba - cab() + H * (INTRO + i * CAP + CAP * .12), behavior: 'smooth' });
   caja.onclick = e => { const b = e.target.closest('button,.botella'), d = b?.dataset; if (!b) return; if (d.ir) ir(+d.ir); else if (d.ag) { const im = $('.cara.del>img', bot[d.ag]); alAgregar(ps[d.ag], im && { src: im.src, r: im.getBoundingClientRect() }); } else if (d.de) alVer(ps[d.de]); else if (b.classList.contains('suelta')) ir(+d.i); };
   const ro = new ResizeObserver(medir); ro.observe(esc0); addEventListener('scroll', pedir, { passive: true }); medir();
-  return { intro, medir, destruir() { viva = false; document.body.classList.remove('en-intro'); ro.disconnect(); removeEventListener('scroll', pedir); caja.innerHTML = ''; } };
+  return { intro, medir, destruir() { viva = false; document.body.classList.remove('en-intro', 'en-historia'); ro.disconnect(); removeEventListener('scroll', pedir); caja.innerHTML = ''; } };
 }
 
 // ---------- el pack se arma, el pedido viaja ----------

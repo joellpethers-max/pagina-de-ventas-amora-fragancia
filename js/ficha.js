@@ -1,5 +1,6 @@
 // Ficha del perfume: carrusel con la foto real, el frasco entre sus ingredientes y cada nota por separado.
 import { $, $$, esc, gs, SECCIONES, visible } from './util.js';
+import { vParecidos } from './marca.js';
 import { separar, dibujo, fotoNota, tonoNota, esLiviana } from './notas.js';
 const PARTES = [['Salida', 'lo primero que se siente', 'salida'], ['Corazón', 'lo que queda al rato', 'corazon'], ['Fondo', 'lo que dura en la piel', 'fondo']];
 const notasDe = p => PARTES.map(([n, q, k]) => [n, q, separar(p[k])]).filter(x => x[2].length);
@@ -43,11 +44,12 @@ export function htmlFicha(p, t, foto) {
   ${p.familia ? `<p class="familia">${esc(p.familia)}</p>` : ''}
   ${iguales.length > 1 ? `<div class="mls" role="group" aria-label="Tamaño">${iguales.map(q => `<button type="button" data-ml="${esc(q.id)}" aria-pressed="${q.id === p.id}">${q.ml} ml</button>`).join('')}</div>` : p.ml ? `<div class="mls"><b>${p.ml} ml</b></div>` : ''}
   <button class="btn compra" type="button"><span>Agregar al carrito</span><b>${gs(p.precio)}</b></button>
+  <button class="comparte" type="button" data-comparte><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M5 12v8h14v-8"/></svg>Compartir este perfume</button>
   ${vPiel(ns)}
   <div class="pliegues">${p.descripcion ? pliegue('Descripción', `<p style="white-space:pre-line">${esc(p.descripcion)}</p>`, true) : ''}
   ${ns.length ? pliegue('Notas', `<p>Ingredientes que evoca el aroma.</p>${ns.map(([n, q, l]) => `<h3>${n} <small>${q}</small></h3><ul class="notas-f">${l.map(x => `<li><span>${ver(x)}</span>${esc(x)}</li>`).join('')}</ul>`).join('')}<p class="nota"><a href="img/notas/creditos.html" target="_blank" rel="noopener">Autores de las fotos de ingredientes</a></p>`, !p.descripcion) : ''}
   ${p.dura || p.siente || p.momento ? pliegue('Cuándo usarlo', `<dl>${[['Para sentirse', p.siente], ['Mejor momento', p.momento], ['Cuánto dura', p.dura]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`) : ''}
-  ${pliegue('Envío y pago', `<p>Enviamos dentro de Paraguay. Pagás por transferencia y subís tu comprobante al hacer el pedido.</p>`)}</div></div></div>`;
+  ${pliegue('Envío y pago', `<p>Enviamos dentro de Paraguay. Pagás por transferencia y subís tu comprobante al hacer el pedido.</p>`)}</div></div></div>${vParecidos(p)}`;
 }
 
 // Da vida a la ficha. caras: la foto recortada; alCambiar(id): otro tamaño.
