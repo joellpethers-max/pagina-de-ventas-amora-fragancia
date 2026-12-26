@@ -101,12 +101,12 @@ function subir(a, r, W, H) {
 }
 // Puntas finas al costado del cuerpo (un dedo que asoma, un reflejo): no son del frasco. Arriba y en la base no se toca nada.
 function sinPuntas(s, W, H) {
-  const m = marco(s, W, H), r = Math.max(3, Math.round(Math.min(m.w * W, m.h * H) * .055)), y0 = (m.y + m.h * .3) * H, y1 = (m.y + m.h * .9) * H, b = s.map(v => v > .5 ? 1 : 0);
+  const m = marco(s, W, H), r = Math.max(3, Math.round(Math.min(m.w * W, m.h * H) * .08)), y0 = (m.y + m.h * .3) * H, y1 = (m.y + m.h * .9) * H, b = s.map(v => v > .5 ? 1 : 0);
   const chica = caja(b, W, H, r).map(v => v > .999 ? 1 : 0), abierta = caja(chica, W, H, r).map(v => v > 1e-4 ? 1 : 0), g = new Uint8Array(W * H), total = b.reduce((a, v) => a + v, 0);
   for (let i0 = 0; i0 < W * H; i0++) if (b[i0] && !abierta[i0] && !g[i0]) {
     const l = [i0]; g[i0] = 1; let arr = H, aba = 0, izq = W, der = 0; for (let k = 0; k < l.length; k++) { const i = l[k], x = i % W, y = (i / W) | 0; arr = Math.min(arr, y); aba = Math.max(aba, y); izq = Math.min(izq, x); der = Math.max(der, x); for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && b[j] && !abierta[j] && !g[j]) { g[j] = 1; l.push(j); } }
     // sobresale de costado, es más larga que gruesa y representa muy poco del total
-    if (arr > y0 && aba < y1 && l.length < total * .012 && der - izq > (aba - arr) * .8 && der - izq > r * .8) for (const i of l) s[i] = 0;
+    if (arr > y0 && aba < y1 && l.length < total * .02 && der - izq > (aba - arr) * .55 && der - izq > r * .5) for (const i of l) s[i] = 0;
   }
   return s;
 }

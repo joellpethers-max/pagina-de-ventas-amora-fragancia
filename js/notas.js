@@ -27,7 +27,7 @@ const REGLAS = [
   [/vainilla/, D.vainilla], [/tonka|cacao|chocolate|cafe|almendra/, D.haba], [/miel|caramelo|azucar/, () => D.ambar('#ffe08a', '#e39a12')], [/ambar|mirra|incienso|resina|benjui/, () => D.ambar()], [/madera|cedro|sandalo|oud|roble/, () => D.madera()], [/mar|sal|agua|oceano/, D.mar], [/almizcle|musk|algodon/, D.perla],
 ];
 const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export const separar = s => String(s || '').split(/,|\n/).map(x => x.trim()).filter(Boolean).slice(0, 5);
+export const separar = s => String(s || '').split(/[,;/\n•·+|]+|\s+y\s+/).map(x => x.trim().replace(/^[-–.\s]+|[.\s]+$/g, '')).filter(Boolean).slice(0, 8);
 export const dibujo = nota => (REGLAS.find(([r]) => r.test(plano(nota)))?.[1] || D.perla)();
 
 // Fotos reales de ingredientes (licencias en img/notas/creditos.html). Si una nota no tiene foto, queda el dibujo.
@@ -107,3 +107,6 @@ const clave = nota => FOTOS.find(([r]) => r.test(plano(nota)))?.[1];
 export const tonoNota = nota => TONOS.find(([k]) => k === clave(nota))?.[1] || '150,104,58';
 const LIVIANAS = new Set('jazmin gardenia nardo lirio azahar frangipani frangipanirojo orquidea peonia rosa magnolia lavanda violeta iris hoja romero salvia azafran algodon'.split(' '));
 export const esLiviana = nota => LIVIANAS.has(clave(nota));
+
+// Para elegir ingredientes tocando la foto, en el panel.
+export const INGREDIENTES = 'Bergamota,Limón,Lima,Naranja,Mandarina,Pomelo,Manzana,Pera,Durazno,Ciruela,Cereza,Frutilla,Frambuesa,Grosella negra,Lichi,Mango,Maracuyá,Pitahaya,Higo,Granada,Rosa,Jazmín,Peonía,Gardenia,Nardo,Magnolia,Lirio,Azahar,Iris,Violeta,Orquídea,Lavanda,Frangipani,Frangipani rojo,Vainilla,Haba tonka,Almizcle,Ámbar,Pachulí,Sándalo,Incienso,Musgo,Caramelo,Miel,Cacao,Café,Almendra,Castaña,Canela,Pimienta rosa,Cardamomo,Jengibre,Nuez moscada,Anís,Azafrán,Salvia,Romero,Notas marinas,Sal'.split(',');

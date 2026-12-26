@@ -66,12 +66,17 @@ async function verComprobante(id) {
 
 // ---------- perfumes ----------
 const vProductos = () => `<div class="barra"><button class="btn" type="button" data-nuevo>Agregar perfume</button><label class="btn claro" for="varias" tabindex="0">Subir varias fotos<input id="varias" type="file" accept="image/*" multiple hidden></label>
-  <select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div id="regs"></div>`;
+  <select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div class="avisos" id="avisos"></div><div id="regs"></div>`;
 function pintarLista() {
   const q = filtro.q.toLowerCase(), ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && p.nombre.toLowerCase().includes(q));
   $('#regs').innerHTML = ps.map(p => `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.precio ? '' : ', falta el precio'}</small></div>
     <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en Gs." aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.disponible ? 'checked' : ''}>A la venta</label><button class="btn chico claro" type="button" data-editar="${esc(p.id)}">Editar</button></div>`).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));
+  import('./arreglar.js').then(A => {
+    const c = $('#avisos'); if (!c) return; const n = A.incompletos().length, r = A.recortables().length;
+    c.innerHTML = (n ? `<div><p><b>${n === 1 ? 'A 1 perfume le faltan datos' : `A ${n} perfumes les faltan datos`}.</b> Completalos todos juntos en una sola pantalla.</p><button class="btn chico" type="button" data-completar>Completar perfumes</button></div>` : '') + (r ? `<div><p><b>Podés mejorar ${r === 1 ? 'el recorte de 1 foto' : `los recortes de ${r} fotos`}.</b> Saca la caja y deja solo el perfume.</p><button class="btn chico claro" type="button" data-mejorar>Mejorar recortes</button></div>` : '');
+    const b = $('[data-completar]', c), m = $('[data-mejorar]', c); if (b) b.onclick = () => A.completarTodos({ guardar, editar: fProducto }); if (m) m.onclick = () => A.mejorarRecortes({ guardar, subirCara, borrarFotos }).catch(e => { console.error(e); aviso('No se pudo empezar. Probá de nuevo.'); });
+  }).catch(e => console.warn('Arreglos:', e.message));
 }
 const IDS = ['foto', 'hd', 'atras', 'atrasHd', 'etiqueta', 'etiqueta2'];
 const borrarFotos = (p, menos = {}) => IDS.forEach(k => { if (p[k] && p[k] !== menos[k]) E.motor.borrarFoto(p[k]).catch(() => {}); });
@@ -83,7 +88,7 @@ async function subirCara(src, sil) {
   return [chica, await E.motor.subirFoto(src, grande)];
 }
 function fProducto(id) {
-  const p = id ? buscar(E.t, id) : { nombre: '', seccion: filtro.sec || 'originales', genero: 'Mujer', ml: '', precio: '', descripcion: '', foto: '', disponible: true };
+  const g = id && buscar(E.t, id), p = g ? g.auto ? { ...g, salida: '', corazon: '', fondo: '', familia: '', descripcion: '', siente: '', momento: '' } : g : { nombre: '', seccion: filtro.sec || 'originales', genero: 'Mujer', ml: '', precio: '', descripcion: '', foto: '', disponible: true };
   const cara = () => ({ src: null, sil: null, nueva: false, archivo: null }), del = cara(), det = cara(); let listo = Promise.resolve(), fin3d = null, vez = 0, sacarDet = !!p.dorsoAuto;
   const d = ventana(`<h2>${id ? 'Editar perfume' : 'Agregar perfume'}</h2><form class="campos">
   <label for="e-foto"><span>Foto de adelante</span><input id="e-foto" type="file" accept="image/*"></label><label for="e-det"><span>Foto de atrás <small>(opcional)</small></span><input id="e-det" type="file" accept="image/*"></label>
@@ -99,6 +104,7 @@ function fProducto(id) {
   <label for="e-sal"><span>Notas de salida <small>(separadas por comas)</small></span><input id="e-sal" maxlength="120" placeholder="Bergamota, limón" value="${esc(p.salida)}"></label><label for="e-cor"><span>Notas de corazón</span><input id="e-cor" maxlength="120" placeholder="Rosa, jazmín" value="${esc(p.corazon)}"></label>
   <label for="e-fon"><span>Notas de fondo</span><input id="e-fon" maxlength="120" placeholder="Vainilla, almizcle" value="${esc(p.fondo)}"></label><label for="e-dur"><span>Cuánto dura <small>(opcional)</small></span><input id="e-dur" maxlength="40" placeholder="Unas 6 horas" value="${esc(p.dura)}"></label>
   <label for="e-sie"><span>Para sentirse</span><select id="e-sie">${opciones([['', 'Sin elegir'], ...ANIMOS], p.siente || '')}</select></label><label for="e-mom"><span>Mejor momento</span><select id="e-mom">${opciones([['', 'Sin elegir'], ...MOMENTOS], p.momento || '')}</select></label>
+  <details class="todo elegir" id="e-ing"><summary>Elegir ingredientes tocando sus fotos</summary><div class="fila modos" role="group" aria-label="Dónde va">${[['e-sal', 'Salida'], ['e-cor', 'Corazón'], ['e-fon', 'Fondo']].map(([k, n], i) => `<button class="btn chico claro" type="button" data-en="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div><div class="ings"></div></details>
   <p class="error todo" role="alert"></p><div class="fila todo"><button class="btn" type="submit">Guardar</button>${id ? '<button class="enlace" type="button" data-borrar>Eliminar perfume</button>' : ''}</div></form>`, 'ancha');
   activarFotos(d);
   const est = t => { $('#e-est', d).textContent = t; }, vol = $('#e-vol', d), error = t => { $('.error', d).textContent = t; };
@@ -116,10 +122,15 @@ function fProducto(id) {
     auto.hidden = false; auto.innerHTML = `<b>${porFoto ? 'Leí la etiqueta: ' : 'Lo conozco: '}${esc(c.nombre)}, de ${esc(c.marca)}.</b> Completé las notas y la descripción. Revisalas antes de guardar. <button class="enlace" type="button">Vaciar</button>`;
     $('button', auto).onclick = () => { for (const [i, v] of Object.entries(puesto)) if ($('#' + i, d).value === v) $('#' + i, d).value = ''; puesto = {}; familia = ''; auto.hidden = true; };
   };
+  // Ingredientes con foto: tocar uno lo suma o lo saca del campo elegido.
+  { const caja = $('#e-ing', d); let en = 'e-sal'; const pintar = N => { const l = N.separar($('#' + en, d).value).map(x => x.toLowerCase()); $$('.ings button', caja).forEach(b => b.setAttribute('aria-pressed', l.includes(b.dataset.i.toLowerCase()))); };
+    caja.addEventListener('toggle', async () => { if (!caja.open) return; const N = await import('./notas.js'); if (!$('.ings', caja).children.length) $('.ings', caja).innerHTML = N.INGREDIENTES.map(n => `<button type="button" data-i="${esc(n)}" aria-pressed="false"><img src="${N.fotoNota(n)}" alt="" loading="lazy">${esc(n)}</button>`).join('');
+      caja.onclick = e => { const m = e.target.closest('[data-en]'), b = e.target.closest('[data-i]'), el = $('#' + en, d); if (m) { en = m.dataset.en; $$('[data-en]', caja).forEach(x => x.setAttribute('aria-pressed', x === m)); } else if (b) { const l = N.separar(el.value), j = l.findIndex(x => x.toLowerCase() === b.dataset.i.toLowerCase()); if (j >= 0) l.splice(j, 1); else if ([...l, b.dataset.i].join(', ').length > 120 || l.length >= 8) return aviso('Ya hay muchas notas en ese lugar.'); else l.push(b.dataset.i); el.value = l.join(', '); } pintar(N); }; pintar(N); }); }
   import('./catalogo.js').then(C => {
     $('#e-lista', d).innerHTML = C.NOMBRES.map(n => `<option value="${esc(n)}">`).join(''); let ultimo = null;
     $('#e-nom', d).addEventListener('input', e => { const c = C.porNombre(e.target.value); if (c && c !== ultimo && (c.clave.length > 4 || C.NOMBRES.includes(e.target.value))) completar(c, C); ultimo = c; });
-    if (id && p.nombre && !p.salida && !p.corazon && !p.fondo) { const c = C.porNombre(p.nombre); if (c) completar(c, C); }
+    $('#e-nom', d).addEventListener('change', e => { const c = C.porNombre(e.target.value, true); if (c && c !== ultimo) completar(c, C); else if (!c && e.target.value.trim() && !['e-sal', 'e-cor', 'e-fon'].some(i => $('#' + i, d).value.trim())) { auto.hidden = false; auto.textContent = 'No conozco sus notas. Escribilas o elegilas tocando las fotos de los ingredientes, más abajo: sin notas, la ficha muestra solo el perfume.'; } if (c) ultimo = c; });
+    if (id && p.nombre && !p.salida && !p.corazon && !p.fondo) { const c = C.porNombre(p.nombre, true); if (c) completar(c, C); }
   }).catch(e => console.warn('Catálogo:', e.message));
   const leerEtiqueta = async f => { const n = $('#e-nom', d); if (n.value.trim() && !/^img[ _]?\d+/i.test(n.value.trim())) return; try { const [C, L] = await Promise.all([import('./catalogo.js'), import('./leer.js')]), c = await L.reconocer(f); if (!d.open) return; if (c && (!n.value.trim() || /^img[ _]?\d+/i.test(n.value.trim()))) { if (n.value) n.value = ''; completar(c, C, true); } else if (!c && !n.value.trim()) { auto.hidden = false; auto.textContent = 'No alcancé a leer el nombre en la foto. Escribilo y completo las notas solo.'; } } catch (e) { console.warn('Etiqueta:', e.message); } };
   // Lo muestra tal como lo va a ver el cliente.
@@ -147,7 +158,7 @@ function fProducto(id) {
     if (!v('e-nom')) return; if (!entero(v('e-pre'))) return error('Escribí el precio.');
     bt.disabled = true; bt.textContent = 'Guardando…'; await listo;
     try {
-      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false, estrella: $('#e-est2', d).checked, salida: v('e-sal'), corazon: v('e-cor'), fondo: v('e-fon'), dura: v('e-dur'), siente: v('e-sie'), momento: v('e-mom'), familia };
+      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false, estrella: $('#e-est2', d).checked, salida: v('e-sal'), corazon: v('e-cor'), fondo: v('e-fon'), dura: v('e-dur'), siente: v('e-sie'), momento: v('e-mom'), familia, corte: del.nueva ? 2 : p.corte || 0 };
       IDS.forEach(k => { nuevo[k] = p[k] || ''; }); if (sacarDet) nuevo.atras = nuevo.atrasHd = '';
       if (del.nueva && del.src) [nuevo.foto, nuevo.hd] = await subirCara(del.src, del.sil);
       if (det.nueva && det.src) [nuevo.atras, nuevo.atrasHd] = await subirCara(det.src, det.sil);
@@ -172,7 +183,7 @@ async function subirVarias(files) {
       try {
         const M = await import('./estudio.js'), { src, sil } = await M.estudio(f); if (!sil) sinCorte++;
         const [foto, hd] = await subirCara(src, sil);
-        ps.push({ id: nuevoId(), nombre: f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 80) || 'Perfume', seccion: sec, genero: 'Unisex', ml: 0, precio: 0, descripcion: '', foto, hd, atras: '', atrasHd: '', volumen: !!sil, disponible: true });
+        ps.push({ id: nuevoId(), nombre: f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 80) || 'Perfume', seccion: sec, genero: 'Unisex', ml: 0, precio: 0, descripcion: '', foto, hd, atras: '', atrasHd: '', volumen: !!sil, disponible: true, corte: 2 });
       } catch { mal++; }
     }
     if (ps.length) await guardar(t => t.productos.unshift(...ps), `${ps.length} perfumes creados${sinCorte ? `, ${sinCorte} sin recortar` : ''}${mal ? `, ${mal} no se pudieron leer` : ''}`); else aviso('No se pudo subir ninguna foto.');

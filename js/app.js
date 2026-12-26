@@ -1,6 +1,7 @@
 import { crearMotor } from './datos.js';
 import { estante, sinFoto, semilla, TONOS } from './dibujos.js';
 import { abrirPago } from './pago.js';
+import { conNotas } from './catalogo.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
 import { estrellas, crearHistoria, vPedido, vPreguntas, vArmado, animarResto } from './portada.js';
@@ -290,7 +291,7 @@ try {
   E.motor = await crearMotor();
   $('#demo').hidden = !E.motor.demo;
   await E.motor.iniciar(
-    t => { const primera = !E.t; E.t = t; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera && E.admin) abrirEnlace(); },
+    t => { const primera = !E.t; E.t = { ...t, productos: t.productos.map(conNotas) }; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera && E.admin) abrirEnlace(); },
     a => { E.admin = a; if (!a && !$('#panel').hidden) mostrarPanel(false); if (!a) $('#btn-admin').textContent = 'Administrador'; else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }

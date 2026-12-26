@@ -1,4 +1,4 @@
-// Perfumes conocidos: con el nombre se completan solas las notas. Solo lo usa el panel; el administrador revisa antes de guardar.
+// Perfumes conocidos: con el nombre se completan solas las notas, en el panel y también en la ficha si se guardaron vacías.
 // nombre | marca | para | salida | corazón | fondo | familia | para sentirse | momento | ml habitual
 const M = 'Mujer', H = 'Hombre', U = 'Unisex', D = 'De día', N = 'De noche', T = 'Día y noche', Fr = 'Fresco', Du = 'Dulce', El = 'Elegante', Se = 'Seductor';
 const L = [
@@ -26,12 +26,14 @@ const L = [
   ['Le Male', 'Jean Paul Gaultier', H, 'Menta, lavanda, cardamomo, bergamota', 'Canela, azahar, comino', 'Vainilla, haba tonka, sándalo', 'Ámbar aromático', Se, N],
   ['Le Beau', 'Jean Paul Gaultier', H, 'Bergamota', 'Coco', 'Haba tonka', 'Ámbar amaderado', Se, T],
   ['La Vie est Belle', 'Lancôme', M, 'Grosella negra, pera', 'Iris, jazmín, azahar', 'Praliné, vainilla, pachulí, haba tonka', 'Floral dulce', Du, T],
+  ['La Vie est Belle Vanille Nude', 'Lancôme', M, 'Bergamota, naranja, pimienta rosa', 'Jazmín, iris, coco', 'Vainilla, almizcle blanco, sándalo', 'Floral vainilla', Du, T],
   ['Idôle', 'Lancôme', M, 'Bergamota, pera', 'Rosa, jazmín', 'Almizcle blanco, vainilla, pachulí', 'Floral almizclado', El, D],
   ['La Nuit Trésor', 'Lancôme', M, 'Pera, bergamota', 'Rosa, orquídea de vainilla', 'Praliné, vainilla, incienso, pachulí', 'Ámbar vainilla', Se, N],
   ['Paradoxe', 'Prada', M, 'Pera, bergamota, azahar', 'Jazmín, neroli', 'Ámbar, vainilla, almizcle blanco', 'Ámbar floral', El, T],
   ['Candy', 'Prada', M, 'Caramelo', 'Almizcle', 'Benjuí, vainilla', 'Ámbar vainilla', Du, T],
   ['Luna Rossa Carbon', 'Prada', H, 'Bergamota, pimienta', 'Lavanda', 'Ámbar gris, pachulí', 'Aromático', Fr, D],
   ['Miss Dior', 'Dior', M, 'Iris, peonía, lirio de los valles', 'Rosa', 'Vainilla, almizcle, sándalo', 'Floral', El, D],
+  ['Dior Addict Rosy Glow', 'Dior', M, 'Lichi', 'Rosa de Damasco', 'Vainilla', 'Floral frutal', Fr, D],
   ["J'adore", 'Dior', M, 'Pera, melón, bergamota, magnolia', 'Jazmín, rosa, lirio de los valles', 'Almizcle, vainilla, cedro', 'Floral', El, T],
   ['Hypnotic Poison', 'Dior', M, 'Almendra, ciruela, coco', 'Jazmín, nardo, rosa', 'Vainilla, sándalo, almizcle', 'Ámbar vainilla', Se, N],
   ['Sauvage', 'Dior', H, 'Bergamota, pimienta', 'Lavanda, pimienta rosa, geranio, vetiver', 'Ámbar gris, cedro, ládano', 'Aromático', Fr, T],
@@ -44,6 +46,7 @@ const L = [
   ['Mon Paris', 'Yves Saint Laurent', M, 'Frutilla, frambuesa, pera', 'Peonía, azahar, jazmín', 'Pachulí, vainilla, almizcle', 'Chipre frutal', Du, T],
   ['Y', 'Yves Saint Laurent', H, 'Manzana, jengibre, bergamota', 'Salvia, geranio', 'Haba tonka, cedro, vetiver', 'Aromático', Fr, D],
   ['Million Gold for Her', 'Rabanne', M, 'Mandarina', 'Rosa, jazmín', 'Vainilla, almizcle', 'Floral almizclado', El, N],
+  ['Million Gold for Her Pure Diamonds', 'Rabanne', M, 'Durazno, bergamota', 'Jazmín, ylang-ylang', 'Vainilla, almizcle', 'Floral frutal', El, N],
   ['Lady Million', 'Rabanne', M, 'Naranja amarga, frambuesa, neroli', 'Jazmín, azahar, gardenia', 'Pachulí, miel, ámbar', 'Floral frutal', Du, N],
   ['1 Million', 'Rabanne', H, 'Mandarina, pomelo, menta', 'Canela, rosa', 'Cuero, ámbar, pachulí', 'Ámbar especiado', Se, N],
   ['Olympéa', 'Rabanne', M, 'Mandarina verde, jazmín, jengibre', 'Vainilla, sal', 'Ámbar gris, cachemira, sándalo', 'Ámbar marino', Se, N],
@@ -74,15 +77,28 @@ export const NOMBRES = lista.map(p => p.nombre);
 const frase = s => s.replace(/, ([^,]*)$/, (_, u) => (/^h?i(?!e)/i.test(u) ? ' e ' : ' y ') + u).toLowerCase().replace('madagascar', 'Madagascar');
 export const describir = (p, replica) => `${p.familia}${replica ? '' : ', de ' + p.marca}. Abre con ${frase(p.salida)}, sigue con ${frase(p.corazon)} y deja ${frase(p.fondo)} en la piel.`;
 
-// Por nombre escrito: el más largo que esté entero. "La Vie est Belle 100 ml" encuentra "La Vie est Belle".
-export function porNombre(texto) {
-  const t = ` ${plano(texto)} `;
-  return lista.filter(p => (p.clave.length > 2 || t.trim() === p.clave) && t.includes(` ${p.clave} `)).sort((a, b) => b.clave.length - a.clave.length)[0] || null;
-}
 const cerca = (a, b) => { // letras de diferencia entre dos palabras
   if (Math.abs(a.length - b.length) > 2) return 9; let f = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) { const g = [i]; for (let j = 1; j <= b.length; j++) g[j] = Math.min(f[j] + 1, g[j - 1] + 1, f[j - 1] + (a[i - 1] !== b[j - 1])); f = g; } return f[b.length];
 };
+const APODOS = { 'la vida es bella': 'La Vie est Belle', 'million gold': 'Million Gold for Her', 'dior addict rosy': 'Dior Addict Rosy Glow', 'rosy glow': 'Dior Addict Rosy Glow', 'vanille nude': 'La Vie est Belle Vanille Nude', 'pure diamonds': 'Million Gold for Her Pure Diamonds', 'pure diamond': 'Million Gold for Her Pure Diamonds', 'one million': '1 Million', 'millesime': 'Millésime Imperial', 'divine elixir': 'Gaultier Divine Elixir', 'prada paradoxe': 'Paradoxe', 'baccarat': 'Baccarat Rouge 540', 'rouge 540': 'Baccarat Rouge 540', 'club de nuit': 'Club de Nuit Intense Man' };
+// Por nombre escrito: el más largo que esté entero. "La Vie est Belle 100 ml" encuentra "La Vie est Belle".
+// flexible: perdona letras cambiadas ("Lady Millon", "Prada Paradox"), pero cada palabra propia tiene que estar.
+export function porNombre(texto, flexible) {
+  const t = ` ${plano(texto)} `, largo = (a, b) => b.clave.length - a.clave.length;
+  const r = lista.filter(p => (p.clave.length > 2 || t.trim() === p.clave) && t.includes(` ${p.clave} `)).sort(largo)[0], a = Object.keys(APODOS).filter(k => t.includes(` ${k} `)).sort((x, y) => y.length - x.length)[0], b = a && lista.find(p => p.nombre === APODOS[a]);
+  if (r || b) return !r || b && b.clave.length > r.clave.length ? b : r; if (!flexible) return null;
+  const ps = t.trim().split(' '), esta = w => ps.some(q => w.length < 5 ? q === w : cerca(q, w) <= (w.length > 7 ? 2 : 1));
+  return lista.filter(p => { const ws = p.clave.split(' ').filter(w => w.length > 1); return p.clave.length > 4 && ws.length && ws.every(esta) && ws.some(w => w.length > 4 && !COMUN.has(w)); }).sort(largo)[0] || null;
+}
+// Perfumes que se subieron con un nombre de prueba: lo que dice la etiqueta de su foto. Vale solo mientras sigan con ese nombre.
+const VISTOS = { '7XP8EY3G5582KM7B': ['IMG 9488', 'Gaultier Divine Elixir'], '88MR7R6NJ3U2CUD2': ['Bzbd', 'Power of You'], 'A2KE49PVPHP4YMTE': ['La bonbon', 'La Bonbon Blue'], 'E4U5C67XWA2DN7EE': ['IMG 9487', 'La Bomba'], 'GHMG6MUHZPKSJ77H': ['IMG 9491', 'Million Gold for Her Pure Diamonds'], 'JDWTFMDM44ZJPBJE': ['Jauahs', 'Millésime Imperial'], 'PEJ7FTFZ2NYPRK2T': ['IMG 9486', 'Paradoxe'], 'VTZE76WBWA4558H3': ['IMG 9485', 'Perfect Elixir'], 'XYPR3PSNWYBRNAGC': ['IMG 9482', 'La Vie est Belle Vanille Nude'], 'MEGX3QDXNEYDRKY3': ['Dior', 'Set Dior'] };
+export const visto = p => VISTOS[p.id]?.[0] === p.nombre ? VISTOS[p.id][1] : '';
+// Si el perfume se guardó sin notas y se lo reconoce por el nombre, las completa para mostrarlo.
+export function conNotas(p) {
+  if (p.salida || p.corazon || p.fondo) return p; const c = porNombre(p.nombre, true) || porNombre(visto(p)); if (!c) return p;
+  return { ...p, salida: c.salida, corazon: c.corazon, fondo: c.fondo, familia: p.familia || c.familia, siente: p.siente || c.siente, momento: p.momento || c.momento, descripcion: p.descripcion || describir(c, p.seccion !== 'originales'), auto: true };
+}
 const COMUN = new Set('la le de of you your the est eau for her man men parfum elixir gold perfect power one my way y si'.split(' '));
 // Por lo que se leyó en la etiqueta: tolera letras mal leídas, pero exige las palabras propias del nombre. Ante la duda, nada.
 export function porEtiqueta(texto) {
