@@ -7,6 +7,7 @@ const errs=[],mk=async(v,m)=>{const c=await b.newContext({...o,viewport:v,isMobi
  if(!fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:null,admin:'joellpethers@gmail.com'}"}));
  if(fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:{apiKey:'x',projectId:'demo-amora',appId:'a',authDomain:'x'},emulador:true,admin:'joellpethers@gmail.com'}"}));
  await p.route('https://wa.me/**',r=>r.fulfill({status:204}));await p.goto('http://localhost:8123/');return p};
+const nav=async(q,x)=>{if(await q.isVisible('#btn-menu'))await q.click('#btn-menu');await q.click(x)}; // en el celular los enlaces están en el menú
 const ck=(n,c)=>{console.log(c?'ok   ':'FALLA',n);if(!c)process.exitCode=1};
 const S=n=>`shots/${fb?'fb-':''}${n}.png`;
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
@@ -14,7 +15,7 @@ const p=await mk({width:1280,height:850});
 if(fb){await p.waitForSelector('.puerta');
  await p.evaluate(()=>{window.correoPrueba='otro@gmail.com'});await p.click('#btn-admin');await p.waitForFunction(()=>/no tiene acceso/.test(document.querySelector('#aviso').textContent));ck('otra cuenta rechazada',await p.isHidden('#panel'));
  await p.evaluate(()=>{window.correoPrueba=''});}
-else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await p.click('nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('#titulo')==='Réplicas'&&await p.isHidden('#buscar'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
+else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await nav(p,'nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('#titulo')==='Réplicas'&&await p.isHidden('#buscar'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
 await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');
 await p.click('[data-tab=productos]');
 for(let i=1;i<=(fb?4:1);i++){await p.click('[data-nuevo]');await p.fill('#e-nom','<b>Prueba</b> '+i);await p.fill('#e-pre',String(i*100)+'.000');await p.setInputFiles('#e-foto',{name:'a.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#e-prev img',{state:'attached'});await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});}
@@ -29,7 +30,7 @@ await p.click('[data-tab=ajustes]');await p.fill('[data-c=banco]','Banco X');awa
 await p.waitForFunction(()=>document.querySelector('#aviso').textContent==='Guardado');await p.screenshot({path:S('ajustes')});
 await p.click('#btn-admin');
 // cliente: en demo es el mismo navegador; en fb es otro sin sesion
-const c=fb?await mk({width:390,height:800},true):p;await c.click('nav a[href="#originales"]');await c.waitForSelector('.prod');
+const c=fb?await mk({width:390,height:800},true):p;await nav(c,'nav a[href="#originales"]');await c.waitForSelector('.prod');
 if(!fb)await c.setViewportSize({width:390,height:800});
 await c.screenshot({path:S('movil')});
 ck('sin desborde',await c.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -59,7 +60,7 @@ ck('sin alertas falsas de precio '+(await p.locator('.alerta').allTextContents()
 await p.locator('[data-comp]').first().click();await p.waitForSelector('dialog img');await p.click('.cerrar');
 if(viejas){ck('reglas viejas: el pedido entra y el panel avisa',await p.locator('.alerta',{hasText:'reglas nuevas'}).count()===1);console.log('viejas ok');await b.close();process.exit()}
 // seguimiento: en fb el cliente mira en vivo mientras el administrador publica
-const v=fb?c:null;if(v){await v.click('nav a[href="#seguimiento"]');await v.locator('.mios a',{hasText:cod}).click();await v.waitForSelector('.seg');ck('cliente ve recibido',/Pedido recibido/.test(await v.textContent('.seg h2')));}
+const v=fb?c:null;if(v){await nav(v,'nav a[href="#seguimiento"]');await v.locator('.mios a',{hasText:cod}).click();await v.waitForSelector('.seg');ck('cliente ve recibido',/Pedido recibido/.test(await v.textContent('.seg h2')));}
 const ped=p.locator('.ped',{hasText:cod+':'});await ped.locator('[data-estado]').selectOption('enviado');await p.waitForFunction(()=>/cliente ya lo ve/.test(document.querySelector('#aviso').textContent));
 await p.fill('#f-ped',cod);ck('buscar pedido',await p.locator('.ped').count()===1);await ped.locator('textarea').fill('Guía <b>123</b>');await ped.locator('[data-nota] [type=submit]').click();await p.waitForFunction(()=>/Guía/.test(document.querySelector('[data-notas]').textContent));await p.screenshot({path:S('notas')});
 if(v){await v.waitForFunction(()=>/Guía <b>123<\/b>/.test(document.querySelector('.notas').textContent));ck('nota en vivo y escapada',/En camino/.test(await v.textContent('.seg h2')));ck('sin datos personales',!/Ana|Prueba,|0981|595981|Luque/.test(await v.textContent('.seg')));await v.waitForTimeout(400);await v.screenshot({path:S('seguir'),fullPage:true});ck('sin desborde seguir',await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -81,7 +82,7 @@ const PROY='demo-amora';let borrar=null;if(fb){ // pedido que entró sin seguimi
  await p.goto('about:blank');await p.goto('http://localhost:8123/#pedido-'+pid);await p.waitForFunction(()=>/No encontré ese pedido/.test(document.querySelector('#aviso').textContent));ck('enlace de un pedido borrado avisa',true);await y.context().close();};
  await y.context().close();}
 await p.fill('#f-ped','');
-if(!fb){await p.click('.ped:has-text("'+cod+':") a[href^="#seguimiento"]');await p.waitForSelector('.seg');await p.screenshot({path:S('seguir')});await p.click('#logo');await p.waitForSelector('#guia');for(let i=0;i<3&&await p.locator('.guia-o button').count();i++)await p.locator('.guia-o button').first().click();ck('guia recomienda',await p.locator('.guia-r .prod').count()>0);await p.locator('.guia-r .fav').first().click();ck('favorito',await p.locator('.guia-r .fav[aria-pressed=true]').count()===1);await p.screenshot({path:S('guia'),fullPage:true});await p.click('#btn-admin');await p.waitForSelector('.ped');}
+if(!fb){await p.click('.ped:has-text("'+cod+':") a[href^="#seguimiento"]');await p.waitForSelector('.seg');await p.screenshot({path:S('seguir')});await p.click('#logo');await p.waitForSelector('#guia');for(let i=0;i<3&&await p.locator('.guia-o button').count();i++)await p.locator('.guia-o button').first().click();ck('guia recomienda',await p.locator('.guia-r .prod,.an-f .fr').count()>0);await nav(p,'nav a[href="#originales"]');await p.locator('.grilla .fav').first().click();ck('favorito',await p.locator('.grilla .fav[aria-pressed=true]').count()===1);await p.click('#logo');await p.waitForSelector('#guia');await p.screenshot({path:S('guia'),fullPage:true});await p.click('#btn-admin');await p.waitForSelector('.ped');}
 const nn=(await p.textContent('.tabs')).match(/\((\d+)/)?.[1];console.log('nuevos',nn);await p.locator('.ped:has(option[value=nuevo]:checked) [data-estado]').first().selectOption('pagado');await p.waitForFunction(()=>!/nuevo/.test(document.querySelector('.tabs').textContent));ck('estado',true);
 if(fb){const id=h.match(/#pedido-(\w+)/)[1];await p.goto('about:blank');await p.goto('http://localhost:8123/#pedido-'+id);await p.waitForSelector('dialog img');ck('enlace del mensaje abre el comprobante',true);const a=await mk({width:800,height:700});await a.goto('about:blank');await a.goto('http://localhost:8123/#pedido-'+id);await a.waitForTimeout(1500);ck('enlace no muestra nada a otros',await a.isHidden('#panel')&&await a.locator('dialog').count()===0);}
 if(borrar)await borrar();

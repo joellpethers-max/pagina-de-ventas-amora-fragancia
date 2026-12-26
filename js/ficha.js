@@ -17,6 +17,18 @@ function ubicar(notas) {
   return r;
 }
 
+// Así cambia en tu piel: se arrastra el tiempo y las notas aparecen, crecen y se van.
+const MOMENTOS_P = [['Recién puesto', 'Lo primero que se siente'], ['Al rato', 'Aparece el corazón'], ['Horas después', 'Lo que queda en la piel']];
+const vPiel = ns => ns.length < 2 ? '' : `<section class="piel"><h3>Así cambia en tu piel</h3><div class="piel-e">${ns.flatMap(([n, , l]) => l.slice(0, 3).map((x, i, a) => `<figure data-e="${['Salida', 'Corazón', 'Fondo'].indexOf(n)}" data-t="${tonoNota(x)}" style="--x:${a.length === 1 ? 50 : 50 + (i - (a.length - 1) / 2) * 31}%">${ver(x)}<figcaption>${esc(x)}</figcaption></figure>`)).join('')}</div><p aria-live="polite"><b></b><span></span></p><input type="range" min="0" max="100" value="0" aria-label="Tiempo desde que te lo ponés"><small>Es una guía: en cada piel cambia un poco.</small></section>`;
+function activarPiel(d) {
+  const s = $('.piel', d); if (!s) return; const r = $('input', s), fs = $$('figure', s), hay = [...new Set(fs.map(f => +f.dataset.e))]; let auto = 0;
+  const pintar = () => { const t = r.value / 100 * (hay.length - 1), k = hay[Math.round(t)]; let R = 0, G = 0, B = 0, q = 0;
+    fs.forEach(f => { const e = hay.indexOf(+f.dataset.e) - t, v = Math.max(0, 1 - Math.abs(e) * 1.8); f.style.setProperty('--v', v); f.style.setProperty('--e', e); const c = f.dataset.t.split(','); R += c[0] * v; G += c[1] * v; B += c[2] * v; q += v; });
+    if (q) s.style.setProperty('--t', [R, G, B].map(x => Math.round(x / q)).join()); $('p b', s).textContent = MOMENTOS_P[k][0]; $('p span', s).textContent = MOMENTOS_P[k][1]; r.style.setProperty('--p', r.value + '%'); };
+  r.oninput = () => { cancelAnimationFrame(auto); auto = -1; pintar(); }; pintar();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // la primera vez se mueve sola, para que se entienda
+  const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect(); const t0 = performance.now(), paso = t => { if (auto === -1 || !s.isConnected) return; const u = Math.min(1, (t - t0 - 500) / 4200); if (u > 0) { r.value = 100 * (u * u * (3 - 2 * u)); pintar(); } if (u < 1) auto = requestAnimationFrame(paso); }; auto = requestAnimationFrame(paso); }, { threshold: .6 }); io.observe(s);
+}
 export function htmlFicha(p, t, foto) {
   const ns = notasDe(p), vistas = new Map();
   // una lámina por ingrediente; si dos notas comparten foto, van juntas
@@ -31,6 +43,7 @@ export function htmlFicha(p, t, foto) {
   ${p.familia ? `<p class="familia">${esc(p.familia)}</p>` : ''}
   ${iguales.length > 1 ? `<div class="mls" role="group" aria-label="Tamaño">${iguales.map(q => `<button type="button" data-ml="${esc(q.id)}" aria-pressed="${q.id === p.id}">${q.ml} ml</button>`).join('')}</div>` : p.ml ? `<div class="mls"><b>${p.ml} ml</b></div>` : ''}
   <button class="btn compra" type="button"><span>Agregar al carrito</span><b>${gs(p.precio)}</b></button>
+  ${vPiel(ns)}
   <div class="pliegues">${p.descripcion ? pliegue('Descripción', `<p style="white-space:pre-line">${esc(p.descripcion)}</p>`, true) : ''}
   ${ns.length ? pliegue('Notas', `<p>Ingredientes que evoca el aroma.</p>${ns.map(([n, q, l]) => `<h3>${n} <small>${q}</small></h3><ul class="notas-f">${l.map(x => `<li><span>${ver(x)}</span>${esc(x)}</li>`).join('')}</ul>`).join('')}<p class="nota"><a href="img/notas/creditos.html" target="_blank" rel="noopener">Autores de las fotos de ingredientes</a></p>`, !p.descripcion) : ''}
   ${p.dura || p.siente || p.momento ? pliegue('Cuándo usarlo', `<dl>${[['Para sentirse', p.siente], ['Mejor momento', p.momento], ['Cuánto dura', p.dura]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`) : ''}
@@ -46,6 +59,7 @@ export function activarFicha(d, { caras, alCambiar }) {
   $$('[data-ir]', d).forEach(b => { b.onclick = () => ir(en + +b.dataset.ir); });
   l.onkeydown = e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); ir(en + k); } };
   $$('[data-ml]', d).forEach(b => { b.onclick = () => b.getAttribute('aria-pressed') === 'true' || alCambiar(b.dataset.ml); });
+  activarPiel(d);
   const f = $('.frasco', d);
   if (f) caras.then(({ frente }) => { const [r, g, b] = frente.tono; f.closest('.escena').style.setProperty('--t', `${r},${g},${b}`); f.innerHTML = frente.corte ? `<img src="${frente.url}" alt="" draggable="false"><img class="refl" src="${frente.url}" alt="" draggable="false">` : ''; if (!frente.corte) f.innerHTML = `<img class="entera" src="${frente.url}" alt="" draggable="false">`; }).catch(() => f.closest('.lam').remove());
 }
