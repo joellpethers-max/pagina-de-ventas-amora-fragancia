@@ -94,11 +94,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fucsia);width:20px;hei
 .salta{animation:salta .5s}@keyframes salta{30%{transform:perspective(300px) rotateX(-28deg) scale(1.12)}60%{transform:perspective(300px) rotateX(16deg)}}
 @media(max-width:860px){.portada{min-height:0;padding-right:0}.dicho{padding-right:16px}#escena{min-height:310px}.portada:not(.mini) #escena{order:-1}.portada:not(.mini) .dicho{padding-block:8px 28px}.portada.mini{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:210px}.mini #escena{min-height:210px}.mini #bajada{font-size:15px}.mini #pista{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-.prod .foto{position:relative;touch-action:pan-y;cursor:grab}.prod .foto canvas{position:absolute;inset:0;width:100%;height:100%}.prod .viva{background:linear-gradient(#fdeef2 70%,#f6c3d2)}.prod .viva>:not(canvas){visibility:hidden}
-#e-prev{width:min(100%,300px);aspect-ratio:4/5;min-height:0}
+
 #e-prev{width:min(100%,400px);margin-inline:auto}#r-l{width:auto;max-width:100%;max-height:62vh;display:block;margin:12px auto;touch-action:none;cursor:crosshair;border-radius:8px}#r-tam{vertical-align:middle;padding:0;min-height:0;width:130px;accent-color:var(--fucsia)}
-.mandos{position:absolute;right:8px;bottom:8px;display:grid;gap:6px;z-index:2}.mandos button{width:44px;height:44px;border:0;border-radius:8px;background:#fffffff0;color:var(--mora);font-weight:600}.mandos button:hover{background:#fff}
-.hallazgos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}.hallazgos figure{margin:0;display:grid;gap:4px;align-content:start}.hallazgos img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:1px solid var(--linea);border-radius:8px}.hallazgos figcaption{font-size:13px;color:var(--gris)}
 /* recorrido de la portada */
 .viaje{--alto:calc(100svh - var(--cab,66px));display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:var(--fondo,var(--rosa));transition:background-color .7s}
 .viaje .portada{display:contents}.viaje .dicho{grid-area:1/1;min-height:var(--alto);align-content:center;padding:28px 0 28px max(4vw,16px)}
@@ -107,3 +104,19 @@ input[type=checkbox],input[type=radio]{accent-color:var(--fucsia);width:20px;hei
 .viaje .puerta>*{opacity:0;translate:0 34px;transition:opacity .45s,translate .7s cubic-bezier(.3,1.5,.5,1)}.viaje .puerta.llego>*,.viaje .puerta:focus-visible>*{opacity:1;translate:0 0}.viaje .puerta>:nth-child(2){transition-delay:.06s}.viaje .puerta>:nth-child(3){transition-delay:.12s}.viaje .puerta>:nth-child(4){transition-delay:.18s}
 #rotulos,#pista{transition:opacity .25s}.andando #rotulos,.andando #pista{opacity:0;visibility:hidden}
 @media(max-width:860px){.viaje{grid-template-columns:minmax(0,1fr)}.viaje #escena{grid-area:1/1;height:46svh;z-index:1;background:var(--fondo,var(--rosa));transition:background-color .7s}.viaje .dicho{grid-area:2/1;min-height:calc(var(--alto) - 46svh);padding:8px 16px 28px}.viaje #secciones{grid-area:3/1}.viaje .puerta{min-height:84svh;padding:20px 16px}}
+/* foto viva: la foto real del perfume en un escenario que responde al dedo */
+.viva-f{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;background:radial-gradient(90% 62% at 50% 40%,#fff,var(--a) 48%,var(--b))}.viva-f *{pointer-events:none}
+.zona,.viva-f canvas{position:absolute;inset:0;width:100%;height:100%}
+.disco{position:absolute;left:50%;top:13%;width:min(74%,60cqh);aspect-ratio:1;border-radius:50%;background:linear-gradient(160deg,var(--c),var(--a));opacity:.75;transform:translateX(-50%)}
+.zona::after{content:"";position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(#ffffff8c,#ffffff1a);z-index:-1}
+.sombra{position:absolute;left:50%;bottom:10.5%;width:52%;height:6.5%;border-radius:50%;background:radial-gradient(closest-side,var(--s),transparent);transform:translateX(-50%)}
+.pz{position:absolute;left:9%;right:9%;top:9%;bottom:14%;transform-style:preserve-3d;visibility:hidden;will-change:transform}.puesta .pz{visibility:visible}
+.cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.cara.det{transform:rotateY(180deg)}
+.cara img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain!important;object-position:50% 100%}
+.cara .reflejo{top:100%;transform:scaleY(-1);opacity:.3;object-position:50% 100%;-webkit-mask:linear-gradient(transparent 82%,#000);mask:linear-gradient(transparent 82%,#000)}
+.cara i{position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,#fff9 48%,#fff3 54%,transparent 62%) var(--luz,50%) 0/260% 100% no-repeat;-webkit-mask:var(--m) 50% 100%/contain no-repeat;mask:var(--m) 50% 100%/contain no-repeat;opacity:.5}
+.entera .pz{inset:8%}.entera .cara img{object-position:50% 50%;border-radius:6px}.entera .cara i,.entera .sombra,.entera .disco{display:none}
+.grande.cerca{touch-action:none;cursor:move}.prod .foto{position:relative;container-type:size}.giro{container-type:size}.prod .viva>:not(.viva-f){visibility:hidden}
+.mandos{position:absolute;inset:auto 10px 10px;display:flex;justify-content:center;gap:6px;z-index:2}.mandos button{min-width:44px;min-height:44px;padding:0 12px;white-space:nowrap;border:0;border-radius:8px;background:#ffffffeb;color:var(--mora);font-weight:600}.mandos button:hover{background:#fff}
+.giro .pz{top:15%;bottom:22%}.giro .sombra{bottom:18.5%}.giro .zona::after{height:31%}.giro.lista3d{min-height:min(520px,66svh);cursor:default}
+.vuela{position:fixed;z-index:60;pointer-events:none;object-fit:contain}

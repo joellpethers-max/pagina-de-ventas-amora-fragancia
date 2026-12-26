@@ -51,6 +51,13 @@ export function frasco({ forma, color, tapa, arriba, abajo }) {
   g.userData = { alto: h * 1.4, ancho: w, boca: h * 1.12, tapa: cap, tapaY: cap.position.y, tapaAlto: lt + h * .16, giro: 0, vel: 0, sube: 0, abre: 0 };
   return g;
 }
+// Retrato fijo de un frasco, con fondo transparente: para los perfumes que todavía no tienen foto.
+let taller = null;
+export function retrato(f) {
+  if (!taller) { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new T.Scene(); r.setPixelRatio(1); r.setSize(600, 900, false); ambiente(r, s); taller = [r, s, new T.PerspectiveCamera(20, 2 / 3, .1, 40)]; }
+  const [r, s, c] = taller, g = frasco(f), a = g.userData, z = Math.max(a.alto * .56, a.ancho * .62 * 1.5) / Math.tan(Math.PI / 18) + .6; g.rotation.y = -.3; s.add(g); c.position.set(0, a.alto * .5 + z * .05, z); c.lookAt(0, a.alto * .5, 0); r.render(s, c);
+  const u = r.domElement.toDataURL('image/png'); s.remove(g); g.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); return u;
+}
 function moras(r) {
   const n = 46, m = new T.InstancedMesh(new T.SphereGeometry(r * .3, 14, 10), new T.MeshPhysicalMaterial({ color: 0x5a1238, roughness: .22, clearcoat: 1 }), n), p = new T.Matrix4();
   for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), a = i * 2.39996; m.setMatrixAt(i, p.makeTranslation(Math.cos(a) * q * r * .82, y * r + r * .95, Math.sin(a) * q * r * .82)); }

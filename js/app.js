@@ -28,18 +28,19 @@ export const cajaFoto = (p, tag = 'button', extra = '') => `<${tag} class="foto"
 export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => mirar.observe(e));
 // ---------- 3D de cada perfume ----------
 const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
-export async function objeto3d(p, lado = 1600) { // la foto convertida en objeto, o un frasco genérico si no hay foto
-  const M = await import('./foto3d.js'), m = E.motor, chico = lado < 700, a = chico ? p.foto : p.hd || p.foto, b = chico ? p.atras : p.atrasHd || p.atras;
-  if (p.real) { // construido por piezas: solo necesita las medidas y la etiqueta
-    const [e, e2] = await Promise.all([p.etiqueta && m.foto(p.etiqueta), p.etiqueta2 && m.foto(p.etiqueta2)]); return (await import('./piezas.js')).construir(p.real, e, e2, !chico);
-  }
-  const [foto, foto2] = await Promise.all([a && m.foto(a), b && m.foto(b)]); if (!foto) return M.frasco(forma(p));
-  const [sil, sil2] = p.volumen ? await Promise.all([m.silueta(a), b && m.silueta(b)]) : [];
-  return M.modelo({ foto, foto2, sil, sil2, cuerpo: p.cuerpo }, lado);
+const hechas = new Map(); // recortes ya armados, para no repetir el trabajo
+export async function caras(p, grande) { // la foto real recortada; sin foto, un frasco dibujado en 3D
+  const V = await import('./viva.js'), m = E.motor, una = (id, sil) => { const k = id + sil; if (!hechas.has(k)) hechas.set(k, Promise.all([m.foto(id), sil && m.silueta(id)]).then(([f, s]) => f ? V.recorte(f, s) : null).catch(e => { hechas.delete(k); throw e; })); return hechas.get(k); };
+  const a = grande ? p.hd || p.foto : p.foto, b = grande && !p.dorsoAuto && (p.atrasHd || p.atras), frente = a && await una(a, !!p.volumen);
+  if (frente) return { frente, atras: b && await una(b, !!p.volumen) };
+  const k = 'dibujo' + p.nombre + p.seccion + p.ml; if (!hechas.has(k)) hechas.set(k, import('./escena.js').then(M => V.recorte(M.retrato(forma(p)), 'alfa')));
+  return { frente: await hechas.get(k) };
 }
-function animarTarjetas(r) {
-  import('./foto3d.js').then(M => $$('.prod .foto', r).forEach(el => { const p = buscar(E.t, el.dataset.ver); if (p && el.isConnected && !el.crear3d) M.animar(el, () => objeto3d(p, 640)); })).catch(e => console.warn('Sin 3D:', e.message));
-}
+const armar = new IntersectionObserver(es => es.forEach(async e => {
+  if (!e.isIntersecting) return; const el = e.target; armar.unobserve(el);
+  try { const p = buscar(E.t, el.dataset.ver); if (!p) return; const c = await caras(p), V = await import('./viva.js'); if (el.isConnected) { V.montar(el, { ...c, nombre: p.nombre }); el.classList.add('viva'); } } catch (x) { console.warn('Sin animación:', x.message); }
+}), { rootMargin: '300px' });
+const animarTarjetas = r => $$('.prod .foto', r).forEach(el => armar.observe(el));
 
 // ---------- vitrina ----------
 const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -110,27 +111,27 @@ function vSeccion(s) {
 }
 function repintar(id) { const c = $(`[data-grilla="${id}"]`); if (c) { c.innerHTML = grilla(SECCIONES.find(s => s.id === id)); activarFotos(c); animarTarjetas(c); } }
 
-function agregar(l) {
+function agregar(l, desde) {
   const k = x => x.tipo + x.id + (x.ids || []).join();
   const y = E.carrito.find(x => k(x) === k(l));
   if (y) y.cant = Math.min(99, y.cant + 1); else if (E.carrito.length >= 60) return aviso('El carrito está lleno.'); else E.carrito.push({ ...l, cant: 1 });
-  guardarCarrito(); aviso('Agregado al carrito');
+  guardarCarrito(); aviso('Agregado al carrito'); if (desde) import('./viva.js').then(V => V.volar(desde, $('#btn-carrito')));
   const b = $('#btn-carrito'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
 }
 function verProducto(id) {
   const p = buscar(E.t, id); if (!p) return;
-  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}${p.real || p.dorsoAuto ? `<p class="nota">${p.real ? 'El 3D es una recreación ilustrativa del perfume.' : 'El dorso del 3D es ilustrativo.'}</p>` : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
-  activarFotos(d); girar(d, $('.giro', d), p); $('.ficha .btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
+  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn compra" type="button">Agregar al carrito</button></div></div>`, 'ancha');
+  activarFotos(d); girar(d, $('.giro', d), p); $('.ficha .compra', d).onclick = async () => { const i = $('.cara.del>img', d), a = i && { src: i.src, r: i.getBoundingClientRect() }; d.close(); agregar({ tipo: 'producto', id }, a); };
 }
-// Muestra un perfume en 3D dentro de una ventana. Devuelve cómo cerrarlo, o null si el equipo no puede.
+// Muestra el perfume en grande dentro de una ventana. Devuelve cómo cerrarlo, o null si no se pudo.
 export async function girar(d, caja, p, hecho) {
   try {
-    const [{ crear }, g] = await Promise.all([import('./escena.js'), hecho || objeto3d(p)]); if (!d.open) return null;
-    const v = crear(caja, { base: false, frascos: [{ id: 'uno', modelo: g }], zoomable: true }); v.enfocar('uno'); caja.classList.add('lista3d');
-    const barra = document.createElement('div'); barra.className = 'mandos'; barra.innerHTML = '<button type="button" aria-label="Acercar" data-z="1.3">+</button><button type="button" aria-label="Alejar" data-z=".77">−</button>'; caja.append(barra);
-    barra.onclick = e => { const z = +e.target.dataset.z; if (z) v.acercar(z); };
+    const V = await import('./viva.js'), c = hecho || await caras(p, true); if (!d.open) return null;
+    const v = V.montar(caja, { ...c, nombre: p?.nombre || 'Perfume', grande: true }), barra = document.createElement('div'); caja.classList.add('lista3d'); barra.className = 'mandos';
+    barra.innerHTML = `${c.atras ? '<button type="button" data-g aria-pressed="false">Ver atrás</button>' : ''}${c.frente.corte ? '<button type="button" data-r>Rociar</button>' : ''}<button type="button" aria-label="Alejar" data-z=".6">−</button><button type="button" aria-label="Acercar" data-z="1.6">+</button>`; caja.append(barra);
+    barra.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.z) v.acercar(+b.dataset.z); else if ('r' in b.dataset) v.rociar(); else { const x = v.girar(); b.setAttribute('aria-pressed', x); b.textContent = x ? 'Ver adelante' : 'Ver atrás'; } };
     const fin = () => { v.destruir(); barra.remove(); caja.classList.remove('lista3d'); d.removeEventListener('close', fin); }; d.addEventListener('close', fin); return fin;
-  } catch (e) { console.warn('Sin 3D:', e.message); return null; }
+  } catch (e) { console.warn('Sin animación:', e.message); return null; }
 }
 function armarPack(sec) {
   const c = E.t.perso[sec], ps = E.t.productos.filter(p => p.seccion === sec && visible(p));
@@ -185,7 +186,7 @@ $('#btn-carrito').onclick = verCarrito;
 $$('header nav a, #logo').forEach(a => a.addEventListener('click', () => mostrarPanel(false)));
 $('#secciones').addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
-  if (d.prod) agregar({ tipo: 'producto', id: d.prod });
+  if (d.prod) { const i = e.target.closest('.prod')?.querySelector('.cara.del>img'); agregar({ tipo: 'producto', id: d.prod }, i && { src: i.src, r: i.getBoundingClientRect() }); }
   else if (d.pack) agregar({ tipo: 'pack', id: d.pack });
   else if (d.perso) armarPack(d.perso);
   else if (d.ver) verProducto(d.ver);
