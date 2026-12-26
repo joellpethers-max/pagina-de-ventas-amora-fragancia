@@ -62,7 +62,7 @@ function pintarLista() {
     <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en Gs." aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.disponible ? 'checked' : ''}>A la venta</label><button class="btn chico claro" type="button" data-editar="${esc(p.id)}">Editar</button></div>`).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));
 }
-const IDS = ['foto', 'hd', 'atras', 'atrasHd'];
+const IDS = ['foto', 'hd', 'atras', 'atrasHd', 'etiqueta', 'etiqueta2'];
 const borrarFotos = (p, menos = {}) => IDS.forEach(k => { if (p[k] && p[k] !== menos[k]) E.motor.borrarFoto(p[k]).catch(() => {}); });
 // Guarda dos versiones: liviana para la vitrina y HD para el detalle.
 async function subirCara(src, sil) {
@@ -73,12 +73,13 @@ async function subirCara(src, sil) {
 }
 function fProducto(id) {
   const p = id ? buscar(E.t, id) : { nombre: '', seccion: filtro.sec || 'originales', genero: 'Mujer', ml: '', precio: '', descripcion: '', foto: '', disponible: true };
-  const cara = () => ({ src: null, sil: null, nueva: false }), del = cara(), det = cara(); let listo = Promise.resolve(), fin3d = null, vez = 0, sacarDet = false, ded = !p.atras || !!p.dorsoAuto; // ded: el dorso es deducido, no una foto
+  const cara = () => ({ src: null, sil: null, nueva: false }), del = cara(), det = cara(); let listo = Promise.resolve(), fin3d = null, vez = 0, sacarDet = false, costado = p.costado || 0, piezas = null, ded = !p.atras || !!p.dorsoAuto; // ded: el dorso es deducido, no una foto
   const d = ventana(`<h2>${id ? 'Editar perfume' : 'Agregar perfume'}</h2><form class="campos">
   <label for="e-foto"><span>Foto de adelante</span><input id="e-foto" type="file" accept="image/*"></label><label for="e-det"><span>Foto de atrás <small>(opcional: si no la subís, el dorso se deduce solo)</small></span><input id="e-det" type="file" accept="image/*"></label>
+  <label for="e-cos"><span>Foto de costado <small>(opcional: da el grosor exacto)</small></span><input id="e-cos" type="file" accept="image/*"></label><div><span class="nota">¿No tenés los otros ángulos?</span><br><button class="btn chico claro" type="button" data-buscar>Buscar en internet</button></div>
   <div class="todo giro" id="e-prev">${cajaFoto({ ...p, nombre: p.nombre || 'Perfume' }, 'div')}</div>
   <p class="nota todo" id="e-est" role="status">Para el mejor resultado: el perfume entero, de frente, con buena luz y fondo blanco. Subí la foto original de la cámara, no la que llegó por WhatsApp.</p>
-  <div class="todo" id="e-3d" ${p.foto ? '' : 'hidden'}><label for="e-vol"><input type="checkbox" id="e-vol" ${p.volumen ? 'checked' : ''}>Recortar el fondo y darle volumen</label><div class="fila" style="margin-top:12px"><label for="e-cue"><span>Forma del frasco</span><select id="e-cue">${opciones([['plano', 'Plano o cuadrado'], ['redondo', 'Redondo o cilíndrico']], p.cuerpo)}</select></label><button class="btn chico claro" type="button" data-ret="del">Retocar adelante</button><button class="btn chico claro" type="button" data-ret="det">Retocar atrás</button><button class="enlace" type="button" data-sacar>Quitar foto de atrás</button></div></div>
+  <div class="todo" id="e-3d" ${p.foto ? '' : 'hidden'}><label for="e-vol"><input type="checkbox" id="e-vol" ${p.volumen ? 'checked' : ''}>Recortar el fondo y darle volumen</label><div class="fila" style="margin-top:12px"><label for="e-est3"><span>Estilo</span><select id="e-est3">${opciones([['real', 'Perfume real por piezas'], ['foto', 'Foto con volumen']], p.foto && !p.real ? 'foto' : 'real')}</select></label><label for="e-tap" data-real><span>Tapa</span><select id="e-tap">${opciones([['auto', 'Automática'], ['redonda', 'Redonda'], ['cuadrada', 'Cuadrada']], p.tapa)}</select></label><label for="e-vid" data-real><span>Vidrio</span><select id="e-vid">${opciones([['auto', 'Automático'], ['si', 'Transparente'], ['no', 'De color u opaco']], p.vidrio)}</select></label><label for="e-cue"><span>Forma del frasco</span><select id="e-cue">${opciones([['plano', 'Plano o cuadrado'], ['redondo', 'Redondo o cilíndrico']], p.cuerpo)}</select></label><button class="btn chico claro" type="button" data-ret="del">Retocar adelante</button><button class="btn chico claro" type="button" data-ret="det">Retocar atrás</button><button class="enlace" type="button" data-sacar>Quitar foto de atrás</button></div></div>
   <label class="todo" for="e-nom"><span>Nombre</span><input id="e-nom" maxlength="80" required value="${esc(p.nombre)}"></label>
   <label for="e-sec"><span>Sección</span><select id="e-sec">${opciones(secs, p.seccion)}</select></label><label for="e-pre"><span>Precio en guaraníes</span><input id="e-pre" inputmode="numeric" required value="${p.precio || ''}"></label>
   <label for="e-gen"><span>Para</span><select id="e-gen">${opciones(GENEROS, p.genero)}</select></label><label for="e-ml"><span>Mililitros <small>(opcional)</small></span><input id="e-ml" inputmode="numeric" value="${p.ml || ''}"></label>
@@ -98,12 +99,20 @@ function fProducto(id) {
     $('#e-3d', d).hidden = false; $('[data-ret=det]', d).hidden = $('[data-sacar]', d).hidden = !det.src || ded;
     if (vol.checked) { if (!del.sil && !await cortar(del, 'adelante', yo)) { if (yo !== vez) return; vol.checked = false; } if (vol.checked && det.src && !det.sil) await cortar(det, 'atrás', yo); if (yo !== vez) return; }
     if (ded && vol.checked && del.sil && !det.src) { const { deducirDorso } = await import('./estudio.js'), r = await deducirDorso(del.src, del.sil); if (yo !== vez) return; Object.assign(det, r, { nueva: true }); sacarDet = false; }
-    const { modelo } = await import('./foto3d.js'), g = await modelo({ foto: del.src, foto2: det.src, sil: vol.checked ? del.sil : null, sil2: det.sil, cuerpo: cue.value }); if (yo !== vez) return;
+    let g = null; piezas = null; const real = $('#e-est3', d).value === 'real'; $$('[data-real]', d).forEach(x => { x.hidden = !real; });
+    if (real && vol.checked && del.sil) {
+      const P = await import('./piezas.js'), r = await P.analizar({ foto: del.src, sil: del.sil, foto2: ded ? null : det.src, sil2: ded ? null : det.sil, cuerpo: cue.value, tapa: $('#e-tap', d).value, vidrio: $('#e-vid', d).value, costado }).catch(x => { console.error(x); return null; }); if (yo !== vez) return;
+      if (r) { piezas = r; g = await P.construir(r.spec, r.etiqueta, r.etiqueta2); } else est('No pude separar las piezas de este frasco, así que uso la foto con volumen. Probá con una foto bien de frente y fondo blanco.');
+    }
+    g ||= await import('./foto3d.js').then(M => M.modelo({ foto: del.src, foto2: det.src, sil: vol.checked ? del.sil : null, sil2: det.sil, cuerpo: cue.value })); if (yo !== vez) return;
     fin3d?.(); fin3d = await girar(d, $('#e-prev', d), null, g);
   };
   const armar = () => { listo = previa().catch(x => console.error(x)); };
   if (p.foto) armar();
-  vol.onchange = cue.onchange = armar;
+  vol.onchange = cue.onchange = $('#e-est3', d).onchange = $('#e-tap', d).onchange = $('#e-vid', d).onchange = armar;
+  $('[data-buscar]', d).onclick = () => { const n = $('#e-nom', d).value.trim(); if (!n) { error('Escribí primero el nombre del perfume, con la marca.'); return $('#e-nom', d).focus(); } error(''); window.open('https://www.google.com/search?udm=2&q=' + encodeURIComponent(n + ' perfume frasco costado atrás side back view'), '_blank', 'noopener'); };
+  // la foto de costado solo se mide: no se guarda ni se muestra
+  $('#e-cos', d).onchange = async e => { const f = e.target.files[0]; if (!f) return; est('Midiendo el grosor…'); try { await listo; const { sil } = await (await import('./estudio.js')).estudio(f); if (!sil) return est('No distinguí el frasco en la foto de costado. Probá con otra de fondo liso.'); const { medirCostado } = await import('./piezas.js'), m = await medirCostado(sil); if (!(m > .02)) throw new Error('medida'); costado = m; est('Listo: el grosor ahora es el de la foto de costado.'); armar(); } catch (x) { console.error(x); est('No pude usar esa foto de costado.'); } };
   const elegir = (c, el) => async e => { const f = e.target.files[0]; if (!f) return; try {
     ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. Tarda unos segundos…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
     try { r = await import('./estudio.js').then(m => m.estudio(f)).catch(async x => { console.error(x); return { src: await achicar(f, 1600, 800000, .93), sil: null }; }); } finally { bt.disabled = false; }
@@ -119,10 +128,11 @@ function fProducto(id) {
     if (!v('e-nom')) return; if (!entero(v('e-pre'))) return error('Escribí el precio.');
     bt.disabled = true; bt.textContent = 'Guardando…'; await listo;
     try {
-      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, cuerpo: cue.value };
+      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, cuerpo: cue.value, tapa: $('#e-tap', d).value, vidrio: $('#e-vid', d).value, costado, real: piezas?.spec || '' };
       IDS.forEach(k => { nuevo[k] = p[k] || ''; }); if (sacarDet) nuevo.atras = nuevo.atrasHd = '';
       if (del.nueva && del.src) [nuevo.foto, nuevo.hd] = await subirCara(del.src, del.sil);
       if (det.nueva && det.src) [nuevo.atras, nuevo.atrasHd] = await subirCara(det.src, det.sil);
+      for (const k of ['etiqueta', 'etiqueta2']) nuevo[k] = piezas?.[k] ? await E.motor.subirFoto(piezas[k]) : '';
       nuevo.dorsoAuto = ded && !!nuevo.atras;
       const viejas = Object.fromEntries(IDS.map(k => [k, p[k]]));
       if (await guardar(t => { const y = buscar(t, nuevo.id); if (y) Object.assign(y, nuevo); else t.productos.unshift({ ...nuevo, disponible: true }); })) { borrarFotos(viejas, nuevo); d.close(); }
@@ -143,8 +153,8 @@ async function subirVarias(files) {
       $('#v-est', d).textContent = `Convirtiendo a 3D ${i + 1} de ${files.length}…`;
       try {
         const M = await import('./estudio.js'), { src, sil } = await M.estudio(f); if (!sil) sinCorte++;
-        const [foto, hd] = await subirCara(src, sil), dor = sil && await M.deducirDorso(src, sil), [atras, atrasHd] = dor ? await subirCara(dor.src, dor.sil) : ['', ''];
-        ps.push({ id: nuevoId(), nombre: f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 80) || 'Perfume', seccion: sec, genero: 'Unisex', ml: 0, precio: 0, descripcion: '', foto, hd, atras, atrasHd, dorsoAuto: !!dor, volumen: !!sil, cuerpo: 'plano', disponible: true });
+        const [foto, hd] = await subirCara(src, sil), dor = sil && await M.deducirDorso(src, sil), [atras, atrasHd] = dor ? await subirCara(dor.src, dor.sil) : ['', ''], pz = sil && await import('./piezas.js').then(P => P.analizar({ foto: src, sil, cuerpo: 'plano' })).catch(x => { console.error(x); return null; }), etiqueta = pz?.etiqueta ? await E.motor.subirFoto(pz.etiqueta) : '';
+        ps.push({ id: nuevoId(), nombre: f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 80) || 'Perfume', seccion: sec, genero: 'Unisex', ml: 0, precio: 0, descripcion: '', foto, hd, atras, atrasHd, dorsoAuto: !!dor, real: pz?.spec || '', etiqueta, etiqueta2: '', volumen: !!sil, cuerpo: 'plano', disponible: true });
       } catch { mal++; }
     }
     if (ps.length) await guardar(t => t.productos.unshift(...ps), `${ps.length} perfumes creados${sinCorte ? `, ${sinCorte} sin recortar` : ''}${mal ? `, ${mal} no se pudieron leer` : ''}`); else aviso('No se pudo subir ninguna foto.');

@@ -30,6 +30,9 @@ export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => 
 const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
 export async function objeto3d(p, lado = 1600) { // la foto convertida en objeto, o un frasco genérico si no hay foto
   const M = await import('./foto3d.js'), m = E.motor, chico = lado < 700, a = chico ? p.foto : p.hd || p.foto, b = chico ? p.atras : p.atrasHd || p.atras;
+  if (p.real) { // construido por piezas: solo necesita las medidas y la etiqueta
+    const [e, e2] = await Promise.all([p.etiqueta && m.foto(p.etiqueta), p.etiqueta2 && m.foto(p.etiqueta2)]); return (await import('./piezas.js')).construir(p.real, e, e2, !chico);
+  }
   const [foto, foto2] = await Promise.all([a && m.foto(a), b && m.foto(b)]); if (!foto) return M.frasco(forma(p));
   const [sil, sil2] = p.volumen ? await Promise.all([m.silueta(a), b && m.silueta(b)]) : [];
   return M.modelo({ foto, foto2, sil, sil2, cuerpo: p.cuerpo }, lado);
@@ -100,7 +103,7 @@ function agregar(l) {
 }
 function verProducto(id) {
   const p = buscar(E.t, id); if (!p) return;
-  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}${p.dorsoAuto ? '<p class="nota">El dorso del 3D es ilustrativo.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
+  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}${p.real || p.dorsoAuto ? `<p class="nota">${p.real ? 'El 3D es una recreación ilustrativa del perfume.' : 'El dorso del 3D es ilustrativo.'}</p>` : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
   activarFotos(d); girar(d, $('.giro', d), p); $('.btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
 }
 // Muestra un perfume en 3D dentro de una ventana. Devuelve cómo cerrarlo, o null si el equipo no puede.

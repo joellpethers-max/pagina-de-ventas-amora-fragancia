@@ -16,10 +16,17 @@ function textoEtiqueta(arriba, abajo) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
+// Estudio de fotos: paneles de luz grandes y cartones negros, que son los que dibujan el brillo en el vidrio y el metal.
+function estudio() {
+  const s = new T.Scene(), pon = (w, h, d, x, y, z, v) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial()); m.material.color.setScalar(v); m.position.set(x, y, z); s.add(m); };
+  const caja = new T.Mesh(new T.BoxGeometry(22, 14, 22), new T.MeshBasicMaterial({ side: 1 })); caja.material.color.setScalar(.62); s.add(caja);
+  pon(.2, 9, 4, -8, 1, 2, 9); pon(.2, 9, 2, 8, 1, 3, 7); pon(9, .2, 6, 0, 6.6, 0, 6); pon(5, 5, .2, -5, 2, 9.5, 3); pon(4, 9, .2, 5, 1, -9, 4);
+  pon(.2, 10, 1.6, -8, 1, -3, .02); pon(.2, 10, 1.6, 8, 1, -1, .02); pon(.9, 10, .2, 1.6, 1, 9.6, .05); pon(22, .2, 22, 0, -6.8, 0, .5); return s;
+}
 export function ambiente(r, s) {
-  r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .95;
-  const pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; s.environmentIntensity = .42; pm.dispose();
-  const sol = s.userData.sol = new T.DirectionalLight(0xffffff, 1.7); sol.position.set(-3.5, 6, 4.5);
+  r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1;
+  const pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(estudio(), .015).texture; s.environmentIntensity = .72; pm.dispose();
+  const sol = s.userData.sol = new T.DirectionalLight(0xffffff, 1.1); sol.position.set(-3.5, 6, 4.5);
   s.add(new T.HemisphereLight(0xffffff, 0xf6c3d2, .35), sol);
 }
 // forma: 'ancho' (originales), 'redondo' (réplicas), 'mini' (Only You)
