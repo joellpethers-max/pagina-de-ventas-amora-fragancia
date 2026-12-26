@@ -23,7 +23,7 @@ const mirar = new IntersectionObserver(es => es.forEach(async e => {
   const el = e.target, id = el.dataset.foto;
   if (!listas.has(id)) listas.set(id, E.motor.foto(id).catch(() => { listas.delete(id); return null; }));
   const src = await listas.get(id);
-  if (src?.startsWith('data:image/')) { const i = new Image(); i.alt = el.dataset.alt; i.src = src; el.replaceChildren(i); }
+  if (src?.startsWith('data:image/') && !$('.viva-f', el)) { const i = new Image(); i.alt = el.dataset.alt; i.src = src; el.replaceChildren(i); }
 }), { rootMargin: '300px' });
 export const cajaFoto = (p, tag = 'button', extra = '') => `<${tag} class="foto" ${tag === 'button' ? `type="button" aria-label="Ver ${esc(p.nombre)}"` : ''} ${extra} ${p.foto ? `data-foto="${esc(p.foto)}" data-alt="${esc(p.nombre)}"` : ''}>${sinFoto(p)}</${tag}>`;
 export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => mirar.observe(e));

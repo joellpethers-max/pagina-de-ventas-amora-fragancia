@@ -101,19 +101,20 @@ export async function ubicar(src) {
 }
 // Lleva una máscara de N x N, que ocupa el rectángulo r, al tamaño final.
 function subir(a, r, W, H) {
+  const N = Math.round(Math.sqrt(a.length));
   const c = pintor(N, N), im = c.createImageData(N, N); for (let i = 0; i < a.length; i++) im.data[i * 4 + 3] = a[i] * 255; c.putImageData(im, 0, 0);
   const o = pintor(W, H); o.drawImage(c.canvas, r.x * W, r.y * H, r.w * W, r.h * H); const d = o.getImageData(0, 0, W, H).data, s = new Float32Array(W * H); for (let i = 0; i < s.length; i++) s[i] = d[i * 4 + 3] / 255; return s;
 }
 // Pega el contorno al borde real de la foto, lo alisa y lo entrega como PNG transparente. zona limita hasta dónde puede llegar.
-function terminar(s, img, W, H, zona) {
-  const cerrar = () => { limpiar(s, W, H); s = simetria(s, W, H); if (zona) s = s.map((v, i) => zona[i] > .5 ? v : 0); };
+function terminar(s, img, W, H, zona, seguro) {
+  const cerrar = () => { limpiar(s, W, H); if (!seguro) s = simetria(s, W, H); if (zona) s = s.map((v, i) => zona[i] > .5 ? v : 0); };
   cerrar(); s = ajustar(s, img, W, H); cerrar();
   s = caja(caja(s.map(v => v > .5 ? 1 : 0), W, H, 2), W, H, 1); // contorno liso, sin escalones
   const o = pintor(W, H), im = o.createImageData(W, H); for (let i = 0; i < s.length; i++) im.data[i * 4 + 3] = Math.max(0, Math.min(1, (s[i] - .5) * 1.8 + .5)) * 255;
   o.putImageData(im, 0, 0); return o.canvas.toDataURL('image/png');
 }
 // Pinta los huecos encerrados: alcanza con rodear el perfume o rayarlo por encima.
-function rellenar(m) {
+function rellenar(m, N = 320) {
   const f = new Uint8Array(N * N), pila = []; const ver = i => { if (!m[i] && !f[i]) { f[i] = 1; pila.push(i); } };
   for (let k = 0; k < N; k++) { ver(k); ver(N * N - 1 - k); ver(k * N); ver(k * N + N - 1); }
   while (pila.length) { const i = pila.pop(), x = i % N; if (x) ver(i - 1); if (x < N - 1) ver(i + 1); if (i >= N) ver(i - N); if (i < N * N - N) ver(i + N); }
@@ -132,10 +133,19 @@ async function completar(ia, img, m) {
   }
   return null;
 }
+// Con SAM 2: pista (256 x 256) dice más o menos dónde está el perfume y el modelo encuentra su contorno exacto.
+async function fino(img, pista, pintada, avisar) {
+  const { precisar } = await import('./sam.js');
+  if (pintada) { const lleno = rellenar(pista, 256), t = m => m.reduce((q, v) => q + v, 0); if (t(pista) < t(lleno) * .5) { const linea = caja(pista, 256, 256, 2); pista = lleno.map((v, i) => v && linea[i] < .01 ? 1 : 0); } } // lo rodeó: vale lo de adentro
+  const q = await precisar(img, pista, pintada, avisar); if (!q) return null;
+  const e = Math.min(1, HD / Math.max(img.width, img.height)), W = Math.round(img.width * e), H = Math.round(img.height * e); return terminar(subir(q.m, q.r, W, H), img, W, H, null, true);
+}
 // Recorte guiado: marca es un lienzo donde lo pintado dice, más o menos, qué objeto se quiere.
 // Suma tres pistas: lo pintado, lo que la IA ve como objeto y los colores de adentro contra los de afuera.
-export async function recortarMarcado(src, marca) {
-  const img = await cargar(src), iw = img.width, ih = img.height; let ia = null; try { ia = await abrir(); } catch (e) { console.warn('Recorte sin IA:', e.message); }
+export async function recortarMarcado(src, marca, avisar) {
+  const img = await cargar(src), iw = img.width, ih = img.height;
+  try { const x = pintor(256, 256); x.drawImage(marca, 0, 0, 256, 256); const d = x.getImageData(0, 0, 256, 256).data, p = new Float32Array(65536); for (let i = 0; i < p.length; i++) p[i] = d[i * 4 + 3] > 100 ? 1 : 0; const q = await fino(img, p, true, avisar); if (q) return q; } catch (e) { console.warn('Recorte de precisión:', e.message); }
+  let ia = null; try { ia = await abrir(); } catch (e) { console.warn('Recorte sin IA:', e.message); }
   const leer = r => { const x = pintor(N, N); x.drawImage(marca, r.x * marca.width, r.y * marca.height, r.w * marca.width, r.h * marca.height, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, m = new Float32Array(N * N); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 100 ? 1 : 0; return m; };
   let todo = leer({ x: 0, y: 0, w: 1, h: 1 }); if (!todo.some(Boolean)) return null; const extra = ia && await completar(ia, img, todo); if (extra) todo = todo.map((v, i) => v || extra[i]);
   const b = marco(todo, N, N), mx = Math.max(b.w * .22, b.h * .1), my = Math.max(b.h * .14, b.w * .1), x0 = Math.max(0, b.x - mx), y0 = Math.max(0, b.y - my), rec = { x: x0, y: y0, w: Math.min(1, b.x + b.w + mx) - x0, h: Math.min(1, b.y + b.h + my) - y0 };
@@ -164,12 +174,13 @@ export async function recortarMarcado(src, marca) {
   return terminar(subir(q, rec, W, H), img, W, H, subir(zona, rec, W, H));
 }
 // Devuelve la silueta HD como PNG transparente, o null si no distingue un objeto claro.
-export async function recortar(src, umbral = .3) {
+export async function recortar(src, avisar, umbral = .3) {
   const [m, img] = await Promise.all([abrir(), cargar(src)]), iw = img.width, ih = img.height;
   // umbral bajo: el vidrio transparente da valores dudosos y también es parte del frasco
   const subirDudas = a => a.map(v => v < umbral ? v * .5 / umbral : .5 + (v - umbral) * .5 / (1 - umbral));
   let a1 = await mirar(m, img, { x: 0, y: 0, w: iw, h: ih }); if (!a1) return null; a1 = subirDudas(a1);
   const area = limpiar(a1, N, N); if (area < .02 || area > .93) return null;
+  try { const x = subir(a1, { x: 0, y: 0, w: 1, h: 1 }, 256, 256), q = await fino(img, x.map(v => v > .5 ? 1 : 0), false, avisar); if (q) return q; } catch (e) { console.warn('Recorte de precisión:', e.message); }
   const b = marco(a1, N, N), mx = b.w * .1 + .01, my = b.h * .07 + .01, x0 = Math.max(0, b.x - mx), y0 = Math.max(0, b.y - my), x1 = Math.min(1, b.x + b.w + mx), y1 = Math.min(1, b.y + b.h + my);
   const e = Math.min(1, HD / Math.max(iw, ih)), W = Math.round(iw * e), H = Math.round(ih * e);
   const lejos = subir(a1, { x: 0, y: 0, w: 1, h: 1 }, W, H), rec = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, px = { x: x0 * iw, y: y0 * ih, w: rec.w * iw, h: rec.h * ih };

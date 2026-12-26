@@ -2,7 +2,7 @@
 import { cargar, lienzo, recortarMarcado } from './recorte.js';
 import { $, $$, ventana } from './util.js';
 const MODOS = {
-  marcar: ['Marcar', 'Pintá por encima del perfume. Al soltar, se recorta solo.', 70],
+  marcar: ['Marcar', 'Pasá el pincel por encima del perfume, de la tapa a la base. No hace falta cubrirlo todo: al soltar, el borde exacto se busca solo.', 34],
   borrar: ['Borrar', 'Pasá el pincel por lo que sobra. Lo rosado no se va a ver.', 30],
   sumar: ['Recuperar', 'Pasá el pincel por la parte del perfume que falta.', 30],
 };
@@ -40,6 +40,7 @@ export async function retocar(foto, silueta, archivo) {
       $('.r-previa figcaption', d).textContent = lupa ? 'De cerca' : hayCorte ? 'Así va a quedar' : 'Tu foto';
     };
     let hayCorte = hay(); encuadrar();
+    const adelantar = () => import('./sam.js').then(m => m.preparar(img)).catch(e => console.warn('Recorte de precisión:', e.message)); // va mirando la foto mientras se elige el pincel
     const botones = () => { listo.disabled = ocupado || !hayCorte; $('[data-atras]', d).disabled = !pasos.length; };
     const elegir = m => { modo = m; $$('[data-m]', d).forEach(b => { const si = b.dataset.m === m; b.setAttribute('aria-pressed', si); b.classList.toggle('claro', !si); }); $('#r-ayuda', d).textContent = MODOS[m][1]; $('#r-tam', d).value = MODOS[m][2]; ver(); };
     // solo la transparencia de cada capa: ocupa cuatro veces menos memoria en el celular
@@ -48,10 +49,10 @@ export async function retocar(foto, silueta, archivo) {
     const anotar = () => { pasos.push({ s: alfa(sx), m: alfa(mx), aMano }); if (pasos.length > 10) pasos.shift(); };
     const frenar = () => { vez++; clearTimeout(reloj); ocupado = false; };
     const recortar = async () => {
-      const yo = ++vez; ocupado = true; botones(); est('Recortando…'); ver(); await new Promise(r => setTimeout(r, 60)); let r = null;
-      try { r = await recortarMarcado(img.src, marca); } catch (e) { console.error(e); }
+      const yo = ++vez; ocupado = true; botones(); est('Recortando… La primera vez puede tardar un minuto.'); ver(); await new Promise(r => setTimeout(r, 60)); let r = null;
+      try { r = await recortarMarcado(img.src, marca, t => yo === vez && est(t)); } catch (e) { console.error(e); }
       const im = r && await cargar(r); if (yo !== vez) return; ocupado = false;
-      if (im) { sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, w, h); sx.drawImage(im, 0, 0, w, h); hayCorte = true; aMano = false; encuadrar(); est('Listo. Si faltó algo, pintalo también.'); }
+      if (im) { sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, w, h); sx.drawImage(im, 0, 0, w, h); hayCorte = true; aMano = false; encuadrar(); est('Listo. Si faltó una parte, pasale el pincel también.'); }
       else est('No pude recortar eso. Pintá una parte más grande del perfume.');
       ver(); botones();
     };
@@ -70,13 +71,13 @@ export async function retocar(foto, silueta, archivo) {
       else if ('cero' in t) { frenar(); anotar(); sx.clearRect(0, 0, w, h); mx.clearRect(0, 0, w, h); hayCorte = aMano = false; est(''); elegir('marcar'); botones(); }
       else if ('entera' in t) {
         frenar(); b.disabled = true;
-        try { const { achicar } = await import('./util.js'); await abrir(await achicar(archivo, 1600, 800000, .93)); entera = true; aMano = hayCorte = false; pasos.length = 0; medir(); b.remove(); elegir('marcar'); est('Esta es la foto completa. Pintá el perfume que querés.'); botones(); } catch (e) { console.error(e); b.disabled = false; est('No pude abrir la foto original.'); }
+        try { const { achicar } = await import('./util.js'); await abrir(await achicar(archivo, 1600, 800000, .93)); entera = true; aMano = hayCorte = false; pasos.length = 0; medir(); b.remove(); elegir('marcar'); adelantar(); est('Esta es la foto completa. Pintá el perfume que querés.'); botones(); } catch (e) { console.error(e); b.disabled = false; est('No pude abrir la foto original.'); }
       } else if ('ok' in t) {
         listo.disabled = true; const sil = s.toDataURL('image/png');
         try { if (entera) { est('Acercando el perfume en alta definición…'); await new Promise(r => setTimeout(r, 60)); const { acercar } = await import('./estudio.js'); res = await acercar(archivo, sil, aMano); } else res = { sil }; } catch (e) { console.error(e); res = { sil, src: img.src }; }
         d.close();
       }
     });
-    d.addEventListener('close', () => { frenar(); ok(res); }); medir(); elegir('marcar'); est(hayCorte ? 'Este es el recorte actual.' : ''); botones();
+    d.addEventListener('close', () => { frenar(); ok(res); }); medir(); elegir('marcar'); adelantar(); est(hayCorte ? 'Este es el recorte actual.' : ''); botones();
   });
 }

@@ -115,7 +115,7 @@ function fProducto(id) {
   if (p.foto) armar();
   vol.onchange = armar;
   const elegir = (c, el) => async e => { const f = e.target.files[0]; if (!f) return; try {
-    ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. Tarda unos segundos…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
+    ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. La primera vez puede tardar un minuto…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
     try { r = await import('./estudio.js').then(m => m.estudio(f)).catch(async x => { console.error(x); return { src: await achicar(f, 1600, 800000, .93), sil: null }; }); } finally { bt.disabled = false; }
     Object.assign(c, { src: r.src, sil: r.sil, nueva: true, archivo: f }); vol.checked = true;
     if (r.sil) est(r.chica ? 'Listo, pero el perfume sale chico en esta foto y puede verse borroso. Sacala más de cerca o subí la original de la cámara.' : 'Listo. Movelo con el dedo y tocalo para rociar. Si el recorte no quedó bien, tocá Recortar con pincel.'); if (el) { const i = new Image(); i.src = c.src; i.alt = ''; $('#e-prev .foto', d).replaceChildren(i); }
