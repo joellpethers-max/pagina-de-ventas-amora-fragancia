@@ -14,8 +14,21 @@ service cloud.firestore {
     match /publico/tienda { allow read: if true; allow write: if admin(); }
     match /fotos/{id} { allow get: if true; allow list, write: if admin(); }
 
-    // Clave de Google Vision: nunca la ve un cliente.
-    match /privado/{id} { allow read, write: if admin(); }
+    // Seguimiento: quien tiene el código ve estado, productos y notas. No se puede listar ni lleva datos personales.
+    match /seguimiento/{codigo} {
+      allow get: if true;
+      allow list, update, delete: if admin();
+      allow create: if admin() || segValido(request.resource.data);
+      function segValido(s) { // nace junto con su pedido, en el mismo momento
+        return codigo.matches('^[A-Z0-9]{6,12}$')
+          && s.keys().hasOnly(['pedido','estado','items','pasos','fecha'])
+          && s.estado == 'nuevo' && s.pasos == [] && s.fecha == request.time
+          && s.items is list && s.items.size() > 0 && s.items.size() <= 60
+          && texto(s.pedido, 40)
+          && !exists(/databases/$(db)/documents/pedidos/$(s.pedido))
+          && getAfter(/databases/$(db)/documents/pedidos/$(s.pedido)).data.codigo == codigo;
+      }
+    }
 
     // Pedidos: el cliente solo puede crear. Nadie más que el administrador los lee.
     match /pedidos/{id} {

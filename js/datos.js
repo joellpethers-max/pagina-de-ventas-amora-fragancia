@@ -3,6 +3,9 @@ import { CONFIG } from './config.js';
 import { TIENDA_VACIA, nuevoId } from './util.js';
 import { EJEMPLO } from './ejemplo.js';
 
+// Copia pública del pedido: sin nombre, teléfono, dirección ni montos.
+const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.items.map(i => `${i.cant} x ${i.nombre}`.slice(0, 160)), pasos: [] });
+
 const completar = t => {
   const v = TIENDA_VACIA();
   const ajustes = { ...v.ajustes, ...t?.ajustes };
@@ -18,6 +21,7 @@ function motorDemo() {
   const fotos = async (modo, fn) => { const tx = (await caja).transaction('fotos', modo), r = fn(tx.objectStore('fotos')); return new Promise((ok, mal) => { tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => mal(new Error('El navegador no tiene más espacio para la demostración.')); }); };
   const leerFoto = id => fotos('readonly', s => s.get(id)).catch(() => null);
   let t = completar(leer('tienda', null) || EJEMPLO()), admin = false, alTienda, alAdmin, alPedidos;
+  const oyentes = new Set(), cambiarSeg = (cod, fn, base) => { const t = leer('seg', {}); t[cod] ||= base; fn(t[cod]); poner('seg', t); oyentes.forEach(o => o.f(o.cod ? t[o.cod] || null : t)); };
   return {
     demo: true,
     async iniciar(fT, fA) { alTienda = fT; alAdmin = fA; fT(t); fA(false); },
@@ -32,10 +36,14 @@ function motorDemo() {
       const id = nuevoId(20), ps = leer('pedidos', []);
       poner('comp.' + id, comp);
       ps.unshift({ ...p, id, estado: 'nuevo', fecha: Date.now() }); poner('pedidos', ps); alPedidos?.(ps);
+      cambiarSeg(p.codigo, () => {}, { ...publica(p, id), fecha: Date.now() });
       return id;
     },
     verPedidos(f) { alPedidos = f; f(leer('pedidos', [])); return () => { alPedidos = null; }; },
-    async estadoPedido(id, estado) { const ps = leer('pedidos', []); ps.find(p => p.id === id).estado = estado; poner('pedidos', ps); alPedidos?.(ps); },
+    async estadoPedido(p, estado) { const ps = leer('pedidos', []); ps.find(x => x.id === p.id).estado = estado; poner('pedidos', ps); alPedidos?.(ps); cambiarSeg(p.codigo, s => { s.estado = estado; s.pasos.push({ estado, fecha: Date.now() }); }, { ...publica(p, p.id), fecha: p.fecha }); return true; },
+    async anotar(p, fn) { cambiarSeg(p.codigo, fn, { ...publica(p, p.id), fecha: p.fecha }); },
+    seguir(cod, f) { const x = { cod, f }; oyentes.add(x); f(leer('seg', {})[cod] || null); return () => oyentes.delete(x); },
+    verSeguimientos(f) { const x = { f }; oyentes.add(x); f(leer('seg', {})); return () => oyentes.delete(x); },
     async comprobante(id) { return leer('comp.' + id, null); },
   };
 }
@@ -73,16 +81,24 @@ async function motorFirebase() {
     async silueta(id) { return (await leerFoto(id))?.silueta ?? null; },
     borrarFoto: id => F.deleteDoc(F.doc(db, 'fotos', id)),
     crearPedido(p, comp) {
-      const id = nuevoId(20);
-      return F.runTransaction(db, async tx => {
+      const id = nuevoId(20), guardar = conSeg => F.runTransaction(db, async tx => {
         tx.set(F.doc(db, 'pedidos', id), { ...p, estado: 'nuevo', fecha: F.serverTimestamp() });
         tx.set(F.doc(db, 'comprobantes', id), { data: comp });
+        if (conSeg) tx.set(F.doc(db, 'seguimiento', p.codigo), { ...publica(p, id), fecha: F.serverTimestamp() });
         return id;
       });
+      // si las reglas publicadas todavía no conocen el seguimiento, el pedido se guarda igual
+      return guardar(true).catch(e => { if (e.code !== 'permission-denied') throw e; console.warn('Pedido sin seguimiento: faltan publicar las reglas.'); return guardar(false); });
     },
     verPedidos: (f, fE) => F.onSnapshot(F.query(F.collection(db, 'pedidos'), F.orderBy('fecha', 'desc'), F.limit(200)),
       s => f(s.docs.map(d => ({ ...d.data(), id: d.id, fecha: d.data().fecha?.toMillis?.() ?? Date.now() }))), fE),
-    estadoPedido: (id, estado) => F.updateDoc(F.doc(db, 'pedidos', id), { estado }),
+    async estadoPedido(p, estado) { // devuelve false si el estado cambió pero el cliente no lo puede ver
+      await F.updateDoc(F.doc(db, 'pedidos', p.id), { estado });
+      return this.anotar(p, s => { s.estado = estado; s.pasos.push({ estado, fecha: Date.now() }); }).then(() => true, e => { console.error(e); return false; });
+    },
+    anotar: (p, fn) => F.runTransaction(db, async tx => { const r = F.doc(db, 'seguimiento', p.codigo), s = (await tx.get(r)).data() || { ...publica(p, p.id), fecha: F.Timestamp ? F.Timestamp.fromMillis(p.fecha) : new Date(p.fecha) }; fn(s); s.pasos = s.pasos.slice(-60); tx.set(r, s); }),
+    seguir: (cod, f, fE) => F.onSnapshot(F.doc(db, 'seguimiento', cod), s => { const d = s.data({ serverTimestamps: 'estimate' }); if (d || !s.metadata.fromCache) f(d ? { ...d, fecha: d.fecha?.toMillis?.() ?? Date.now() } : null); }, fE),
+    verSeguimientos: (f, fE) => F.onSnapshot(F.query(F.collection(db, 'seguimiento'), F.orderBy('fecha', 'desc'), F.limit(200)), s => f(Object.fromEntries(s.docs.map(d => [d.id, d.data()]))), fE),
     async comprobante(id) { return (await F.getDoc(F.doc(db, 'comprobantes', id))).data()?.data ?? null; },
   };
 }

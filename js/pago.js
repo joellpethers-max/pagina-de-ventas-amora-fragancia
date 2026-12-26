@@ -1,6 +1,7 @@
 import { E, lineas, guardarCarrito } from './app.js';
 import { CONTORNO, CIUDADES } from './paraguay.js';
-import { $, $$, DEPARTAMENTOS, esc, gs, opciones, ventana, aviso, copiar, achicar, nuevoId, telefono, telefonoValido, enlaceWa, enlaceMapa } from './util.js';
+import { $, $$, DEPARTAMENTOS, esc, gs, opciones, ventana, aviso, copiar, achicar, nuevoId, telefono, telefonoValido, enlaceWa, enlaceMapa, enlaceSeguir } from './util.js';
+import { recordar } from './seguir.js';
 
 // Rectángulo que contiene al Paraguay (incluye algo de los países vecinos; el departamento lo elige el cliente).
 const enParaguay = u => u.lat > -27.7 && u.lat < -19.2 && u.lng > -62.7 && u.lng < -54.2;
@@ -117,7 +118,7 @@ export function abrirPago() {
     const bt = $('[type=submit]', d); bt.disabled = true; bt.textContent = 'Enviando…'; error('');
     let id;
     try { id = await E.motor.crearPedido(p, comp); } catch (x) { console.error(x); bt.disabled = false; bt.textContent = 'Enviar pedido'; return error('No se pudo enviar el pedido. Revisá tu conexión y probá de nuevo; no hace falta que transfieras otra vez.'); }
-    E.carrito = []; guardarCarrito(); d.close(); listo(p, id);
+    E.carrito = []; guardarCarrito(); recordar(p.codigo); d.close(); listo(p, id);
   };
   modo();
 }
@@ -128,9 +129,11 @@ function listo(p, id) {
     `Envío: ${p.envio == null ? 'a coordinar' : p.envio ? gs(p.envio) : 'gratis'}`, `*Total transferido: ${gs(p.total)}*`, '',
     `Nombre: ${p.nombre} ${p.apellido}`, `WhatsApp: +${p.telefono}`, p.documento && `CI o RUC: ${p.documento}`, '',
     m ? 'Entrega: en mi ubicación' : `Entrega: por transportadora ${p.transportadora}`, `${p.ciudad}, ${p.departamento}`, p.referencia && `Referencia: ${p.referencia}`, m && `Mapa: ${enlaceMapa(p.ubicacion)}`, '',
-    p.operacion && `Operación: ${p.operacion}`, E.motor.demo ? 'Comprobante: cargado en la página' : `Comprobante (para la tienda): ${location.origin}${location.pathname}#pedido-${id}`].filter(x => x || x === '').join('\n').replace(/\n{3,}/g, '\n\n');
+    p.operacion && `Operación: ${p.operacion}`, E.motor.demo ? 'Comprobante: cargado en la página' : `Comprobante (para la tienda): ${location.origin}${location.pathname}#pedido-${id}`, E.motor.demo ? '' : `Seguimiento: ${enlaceSeguir(p.codigo)}`].filter(x => x || x === '').join('\n').replace(/\n{3,}/g, '\n\n');
   const url = enlaceWa(E.t.ajustes.whatsapp, txt);
-  ventana(`<h2>Falta un paso: enviá el mensaje</h2><p>Guardamos tu pedido <b class="precio">${p.codigo}</b> con el comprobante. Se abre WhatsApp con todos los datos escritos; tocá enviar para avisarle a la tienda.</p>
-  <p style="margin-top:16px"><a class="btn ancho" href="${esc(url)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></p>`);
+  const v = ventana(`<h2>Falta un paso: enviá el mensaje</h2><p>Guardamos tu pedido <b class="precio">${p.codigo}</b> con el comprobante. Se abre WhatsApp con todos los datos escritos; tocá enviar para avisarle a la tienda.</p>
+  <p style="margin-top:16px"><a class="btn ancho" href="${esc(url)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></p>
+  <div class="tu-codigo"><span>Tu código de seguimiento</span><b>${p.codigo}</b><div class="fila"><button class="btn chico claro" type="button" data-cop>Copiar código</button><a class="btn chico claro" href="#seguimiento-${p.codigo}" data-ir>Ver mi pedido</a></div></div>`);
+  $('[data-cop]', v).onclick = () => copiar(p.codigo); $('[data-ir]', v).onclick = () => v.close();
   if (!enMarco) location.href = url;
 }

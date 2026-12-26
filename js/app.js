@@ -2,10 +2,11 @@ import { crearMotor } from './datos.js';
 import { estante, sinFoto, semilla, TONOS } from './dibujos.js';
 import { abrirPago } from './pago.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
+import { verSeguimiento, dejarDeSeguir } from './seguir.js';
 import { $, $$, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
 
 export const E = { t: null, motor: null, admin: false, carrito: [] };
-const vista = Object.fromEntries(SECCIONES.map(s => [s.id, { genero: '', orden: '', todo: false, q: '' }]));
+const vista = Object.fromEntries(SECCIONES.map(s => [s.id, { genero: '', orden: '', todo: false, q: '', fav: false }]));
 const leerCarrito = () => { try { return JSON.parse(localStorage.getItem('amora.carrito')) || []; } catch { return []; } };
 E.carrito = leerCarrito();
 export function guardarCarrito() {
@@ -49,13 +50,16 @@ function tarjetaPack(pk) {
   return `<article class="pack ${pk.nivel}"><h3>${esc(pk.nombre)}</h3><p>${ps.map(p => esc(p.nombre)).join(', ')}</p>
   <span class="precio">${gs(pk.precio)}${total > pk.precio ? ` <s>${gs(total)}</s>` : ''}</span><button class="btn chico" type="button" data-pack="${esc(pk.id)}" aria-label="Agregar ${esc(pk.nombre)}">Agregar</button></article>`;
 }
+const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('amora.fav')) || []; } catch { return []; } })());
+const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" aria-pressed="${fav.has(p.id)}" aria-label="Guardar ${esc(p.nombre)} en favoritos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.500C5 15.300 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.500-9 11.700z"/></svg></button>`;
+const tarjeta = p => `<article class="prod">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${corazon(p)}<h3>${esc(p.nombre)}</h3><small>${esc([p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><span class="precio">${gs(p.precio)}</span><button class="btn chico" type="button" data-prod="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al carrito">Agregar</button></article>`;
 function grilla(s) {
   const v = vista[s.id], q = plano((actual() ? v.q : $('#buscar').value).trim());
-  let ps = E.t.productos.filter(p => p.seccion === s.id && visible(p) && (!v.genero || p.genero === v.genero) && (!q || plano(p.nombre + ' ' + (p.descripcion || '')).includes(q)));
+  let ps = E.t.productos.filter(p => p.seccion === s.id && visible(p) && (!v.genero || p.genero === v.genero) && (!v.fav || fav.has(p.id)) && (!q || plano(p.nombre + ' ' + (p.descripcion || '')).includes(q)));
   if (v.orden) ps.sort((a, b) => v.orden === 'menor' ? a.precio - b.precio : b.precio - a.precio);
   const n = v.todo || q ? ps.length : 12;
-  return (ps.length ? `<div class="grilla">${ps.slice(0, n).map(p => `<article class="prod">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}<h3>${esc(p.nombre)}</h3><small>${esc([p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><span class="precio">${gs(p.precio)}</span><button class="btn chico" type="button" data-prod="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al carrito">Agregar</button></article>`).join('')}</div>`
-    : `<p class="nada">${q || v.genero ? 'No hay perfumes que coincidan en esta sección.' : 'Pronto vas a encontrar perfumes acá.'}</p>`)
+  return (ps.length ? `<div class="grilla">${ps.slice(0, n).map(tarjeta).join('')}</div>`
+    : `<p class="nada">${v.fav ? 'Todavía no guardaste favoritos en esta sección. Tocá el corazón de un perfume.' : q || v.genero ? 'No hay perfumes que coincidan en esta sección.' : 'Pronto vas a encontrar perfumes acá.'}</p>`)
     + (ps.length > n ? `<p class="mas"><button class="btn claro" type="button" data-todo="${s.id}">Ver los ${ps.length} perfumes</button></p>` : '');
 }
 function pintarVitrina() {
@@ -71,8 +75,10 @@ function pintarVitrina() {
   $('#titulo').textContent = sec ? sec.nombre : 'Tu perfume, a cualquier punto del Paraguay';
   $('#bajada').textContent = sec ? sec.texto : 'Elegí uno, llevá un pack o armá el tuyo. Pagás por transferencia y recibís en tu casa o por transportadora.';
   escena?.enfocar(sec?.id ?? null);
-  $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === sec?.id));
-  $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio();
+  $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === (sec?.id || (/^#seguimiento/.test(location.hash) ? 'seguimiento' : ''))));
+  $('#inicio').style.background = sec ? FONDOS[SECCIONES.indexOf(sec) + 1] : '';
+  $('#wa').hidden = !telefono(a.whatsapp); $('#wa').href = enlaceWa(a.whatsapp, 'Hola, tengo una consulta.');
+  $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio(); pintarMas();
   activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido();
 }
 // ---------- recorrido: al bajar por la portada, la cámara viaja de un frasco al otro ----------
@@ -91,6 +97,22 @@ function recorrido() {
 }
 let pedido = 0; const alBajar = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; recorrido(); }); };
 addEventListener('scroll', alBajar, { passive: true }); addEventListener('resize', alBajar);
+// ---------- debajo del recorrido: ayuda para elegir y últimos perfumes ----------
+let guia = { quien: '', tipo: '', monto: '' };
+function vGuia() {
+  const ps = E.t.productos.filter(visible), pasa = p => (!guia.quien || p.genero === guia.quien || p.genero === 'Unisex') && (!guia.tipo || p.seccion === guia.tipo);
+  const quedan = ps.filter(pasa).sort((a, b) => a.precio - b.precio), corte = f => quedan[Math.min(quedan.length - 1, Math.floor(quedan.length * f))]?.precio || 0, m1 = corte(1 / 3), m2 = corte(2 / 3);
+  const paso = !guia.quien ? ['quien', '¿Para quién es?', [['Mujer', 'Para ella'], ['Hombre', 'Para él'], ['Unisex', 'Unisex']]] : !guia.tipo ? ['tipo', '¿Qué estás buscando?', SECCIONES.filter(s => ps.some(p => p.seccion === s.id && (p.genero === guia.quien || p.genero === 'Unisex'))).map(s => [s.id, s.nombre])] : !guia.monto && quedan.length > 3 && m1 < m2 ? ['monto', '¿Cuánto querés gastar?', [['1', 'Hasta ' + gs(m1)], ['2', `Hasta ${gs(m2)}`], ['3', 'Lo mejor, sin límite']]] : null;
+  const atras = guia.quien ? '<button class="enlace" type="button" data-guia="otra">Empezar de nuevo</button>' : '';
+  if (paso) return `<div class="guia-p"><h2>${paso[1]}</h2><div class="guia-o">${paso[2].map(([v, t]) => `<button type="button" data-guia="${paso[0]}" data-v="${esc(v)}">${esc(t)}</button>`).join('') || '<p>Todavía no hay perfumes para esa opción.</p>'}</div>${atras}</div>`;
+  const tope = guia.monto === '1' ? m1 : guia.monto === '2' ? m2 : Infinity, van = quedan.filter(p => p.precio <= tope).reverse().slice(0, 3);
+  return `<div class="guia-p"><h2>${van.length ? 'Te recomendamos' : 'No encontramos uno así'}</h2>${van.length ? `<div class="guia-r">${van.map(tarjeta).join('')}</div>` : ''}${atras}</div>`;
+}
+function pintarMas() {
+  const c = $('#mas'), ps = E.t.productos.filter(visible); c.hidden = !!actual() || !ps.length || !!$('#buscar').value.trim(); if (c.hidden) { c.innerHTML = ''; return; }
+  c.innerHTML = `<section class="guia" id="guia" aria-live="polite">${vGuia()}</section><section class="nuevos"><h2>Recién llegados</h2><div class="tira" tabindex="0" role="region" aria-label="Recién llegados">${ps.slice(0, 10).map(tarjeta).join('')}</div></section>`;
+  activarFotos(c); animarTarjetas(c);
+}
 const igValido = u => /^[\w.]+$/.test(u);
 // Cada sección es un panel propio, elegido por la dirección (#originales, #replicas, #only-you).
 const actual = () => SECCIONES.find(s => '#' + s.id === location.hash);
@@ -105,7 +127,7 @@ function vSeccion(s) {
   const v = vista[s.id], c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && visible(p)).length;
   const packs = NIVELES.flatMap(n => E.t.packs.filter(p => p.seccion === s.id && p.nivel === n.id && packListo(E.t, p)));
   return `<section class="sec"><div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
-    <div class="filtros"><input type="search" id="q-${s.id}" data-q="${s.id}" placeholder="Buscar en ${s.nombre}" aria-label="Buscar en ${s.nombre}" value="${esc(v.q)}">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}
+    <div class="filtros"><input type="search" id="q-${s.id}" data-q="${s.id}" placeholder="Buscar en ${s.nombre}" aria-label="Buscar en ${s.nombre}" value="${esc(v.q)}">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}<button type="button" class="f-fav" data-favs="${s.id}" aria-pressed="${v.fav}">Favoritos</button>
     <select data-orden="${s.id}" id="orden-${s.id}" aria-label="Ordenar ${s.nombre}">${opciones([['', 'Orden de la tienda'], ['menor', 'Menor precio'], ['mayor', 'Mayor precio']], v.orden)}</select></div>
     <div data-grilla="${s.id}">${grilla(s)}</div></section>`;
 }
@@ -172,7 +194,8 @@ function verCarrito() {
 
 // ---------- panel ----------
 export function mostrarPanel(si) {
-  $('#panel').hidden = !si; $('#vitrina').hidden = si;
+  const cod = !si && location.hash.match(/^#seguimiento(?:-(\w+))?$/), antes = $('#seguir').hidden; $('#panel').hidden = !si; $('#seguir').hidden = !cod; $('#vitrina').hidden = si || !!cod; document.body.classList.toggle('en-panel', si);
+  if (cod && E.motor && E.t) verSeguimiento(cod[1]); else if (!cod && !antes) dejarDeSeguir();
   $('#btn-admin').textContent = si ? 'Ver la tienda' : E.admin ? 'Panel' : 'Administrador';
   if (si) { pintarPanel(); scrollTo(0, 0); }
 }
@@ -183,19 +206,23 @@ $('#btn-admin').onclick = async () => {
   catch (e) { if (!/popup-closed|cancelled-popup/.test(e.code || '')) aviso(e.code ? 'No se pudo ingresar. Revisá la conexión y que el navegador permita ventanas emergentes.' : e.message); }
 };
 $('#btn-carrito').onclick = verCarrito;
-$$('header nav a, #logo').forEach(a => a.addEventListener('click', () => mostrarPanel(false)));
-$('#secciones').addEventListener('click', e => {
+$$('header nav a, #logo').forEach(a => a.addEventListener('click', () => { if (a.hash === location.hash || !location.hash && a.id === 'logo') mostrarPanel(false); }));
+const alTocar = e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
   if (d.prod) { const i = e.target.closest('.prod')?.querySelector('.cara.del>img'); agregar({ tipo: 'producto', id: d.prod }, i && { src: i.src, r: i.getBoundingClientRect() }); }
   else if (d.pack) agregar({ tipo: 'pack', id: d.pack });
   else if (d.perso) armarPack(d.perso);
   else if (d.ver) verProducto(d.ver);
   else if (d.todo) { vista[d.todo].todo = true; repintar(d.todo); }
+  else if (d.fav) { const si = !fav.has(d.fav); si ? fav.add(d.fav) : fav.delete(d.fav); try { localStorage.setItem('amora.fav', JSON.stringify([...fav])); } catch {} $$('[data-fav]').forEach(x => { if (x.dataset.fav === d.fav) x.setAttribute('aria-pressed', si); }); if (si) { b.classList.remove('late'); void b.offsetWidth; b.classList.add('late'); } }
+  else if (d.favs) { vista[d.favs].fav = !vista[d.favs].fav; b.setAttribute('aria-pressed', vista[d.favs].fav); repintar(d.favs); }
+  else if (d.guia) { if (d.guia === 'otra') guia = { quien: '', tipo: '', monto: '' }; else guia[d.guia] = d.v; const g = $('#guia'); g.innerHTML = vGuia(); activarFotos(g); animarTarjetas(g); $('button', g)?.focus({ preventScroll: true }); }
   else if ('genero' in d) { vista[d.sec].genero = d.genero; $$(`[data-sec="${d.sec}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); repintar(d.sec); }
-});
+};
+$('#secciones').addEventListener('click', alTocar); $('#mas').addEventListener('click', alTocar);
 $('#secciones').addEventListener('change', e => { const s = e.target.dataset.orden; if (s) { vista[s].orden = e.target.value; repintar(s); } });
 $('#secciones').addEventListener('input', e => { const q = e.target.dataset.q; if (q) { vista[q].q = e.target.value; repintar(q); } });
-$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido(); } });
+$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); pintarMas(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); recorrido(); } });
 $('#buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $('#secciones').scrollIntoView(); });
 // Enlace que llega en el mensaje de WhatsApp: abre ese pedido, solo para el administrador.
 function abrirEnlace() {
@@ -237,8 +264,8 @@ try {
   E.motor = await crearMotor();
   $('#demo').hidden = !E.motor.demo;
   await E.motor.iniciar(
-    t => { const primera = !E.t; E.t = t; pintarVitrina(); alVerTienda(); if (primera && E.admin) abrirEnlace(); },
-    a => { E.admin = a; if (!a) mostrarPanel(false); else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; if (E.t || !a) abrirEnlace(); },
+    t => { const primera = !E.t; E.t = t; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera && E.admin) abrirEnlace(); },
+    a => { E.admin = a; if (!a && !$('#panel').hidden) mostrarPanel(false); if (!a) $('#btn-admin').textContent = 'Administrador'; else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }
 iniciar3d(); // al final: la tienda ya se puede usar mientras carga el 3D

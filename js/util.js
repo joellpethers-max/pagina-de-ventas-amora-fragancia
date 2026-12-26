@@ -7,7 +7,14 @@ export const NIVELES = [
   { id: 'bronce', nombre: 'Bronce' }, { id: 'plata', nombre: 'Plata' }, { id: 'oro', nombre: 'Oro' },
 ];
 export const GENEROS = ['Mujer', 'Hombre', 'Unisex'];
-export const ESTADOS = ['nuevo', 'pagado', 'enviado', 'entregado', 'cancelado'];
+export const PASOS = ['nuevo', 'pagado', 'preparando', 'enviado', 'entregado'];
+export const ESTADOS = [...PASOS, 'cancelado'];
+export const ESTADO_CLIENTE = { // lo que lee el cliente en el seguimiento
+  nuevo: ['Pedido recibido', 'Ya tenemos tu pedido. Estamos revisando el comprobante.'], pagado: ['Pago confirmado', 'Recibimos tu transferencia.'],
+  preparando: ['En preparación', 'Estamos preparando tus perfumes.'], enviado: ['En camino', 'Tu pedido ya salió.'],
+  entregado: ['Entregado', 'Gracias por tu compra. Ojalá los disfrutes.'], cancelado: ['Pedido cancelado', 'Escribinos si tenés alguna duda.'],
+};
+export const enlaceSeguir = codigo => `${location.origin}${location.pathname}#seguimiento-${codigo}`;
 export const DEPARTAMENTOS = ['Asunción', 'Alto Paraguay', 'Alto Paraná', 'Amambay', 'Boquerón', 'Caaguazú', 'Caazapá', 'Canindeyú', 'Central', 'Concepción', 'Cordillera', 'Guairá', 'Itapúa', 'Misiones', 'Ñeembucú', 'Paraguarí', 'Presidente Hayes', 'San Pedro'];
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
