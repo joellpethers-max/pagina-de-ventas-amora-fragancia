@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amora Fragancia</title>
+<meta name="description" content="Perfumes originales, réplicas y Only You con envío a todo el Paraguay. Precios en guaraníes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<p id="demo" hidden>Demostración: los productos y precios son inventados, y lo que cambies queda solo en este navegador.</p>
+<header>
+  <a class="logo" href="#inicio" id="logo">Amora Fragancia</a>
+  <nav aria-label="Secciones"><a href="#originales">Originales</a><a href="#replicas">Réplicas</a><a href="#only-you">Only You</a></nav>
+  <button class="btn chico" id="btn-carrito" type="button">Carrito <b id="cuenta">0</b></button>
+  <button class="btn chico linea" id="btn-admin" type="button">Administrador</button>
+</header>
+<main id="vitrina">
+  <section class="portada" id="inicio">
+    <div class="dicho">
+      <h1>Tu perfume, a cualquier punto del Paraguay</h1>
+      <p>Elegí uno, llevá un pack o armá el tuyo. Pagás por transferencia y recibís en tu casa o por transportadora.</p>
+      <label class="busca" for="buscar"><span>Buscar un perfume</span><input id="buscar" type="search" placeholder="Nombre del perfume" autocomplete="off"></label>
+    </div>
+    <div id="estante"></div>
+  </section>
+  <div id="secciones"><p class="cargando">Cargando los perfumes…</p></div>
+</main>
+<main id="panel" hidden></main>
+<footer>
+  <div><h2 id="pie-nombre">Amora Fragancia</h2><p>Envíos dentro del Paraguay. Todos los precios están en guaraníes.</p></div>
+  <div id="pie-links"></div>
+</footer>
+<div id="aviso" role="status" popover="manual" hidden></div>
+<script src="lib/leaflet.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

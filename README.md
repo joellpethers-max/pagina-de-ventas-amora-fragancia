@@ -1,1 +1,27 @@
-# pagina-de-ventas-amora-fragancia
+# Tienda Amora Fragancia
+
+Página estática (sin compilar) con Firebase para datos e ingreso del administrador.
+
+## Puesta en marcha
+1. En https://console.firebase.google.com crear un proyecto.
+2. Authentication: activar **Google**. En "Dominios autorizados" agregar el dominio donde se publica la página.
+3. Firestore Database: crear la base en modo producción. En **Reglas**, pegar el contenido de `firestore.rules` y publicar.
+4. Configuración del proyecto, "Tus apps", Web: copiar los datos en `js/config.js` (reemplaza `firebase: null`).
+5. Subir la carpeta a un hosting con HTTPS (sin HTTPS el navegador no da la ubicación).
+6. Entrar con "Administrador" y completar "Pagos y envíos".
+
+Sin el paso 4 la página queda en modo demostración: productos inventados y panel abierto, con datos que solo existen en ese navegador.
+
+## Cómo funciona
+- El correo del administrador está en `js/config.js` y en `firestore.rules`. El que protege de verdad es el de las reglas.
+- Las fotos se achican y se guardan en Firestore, sin usar Storage.
+- El cliente calcula el total en su navegador; el panel lo recalcula y avisa si no coincide.
+- El pago es por transferencia con comprobante. La página no verifica que el dinero haya llegado: hay que mirarlo en el banco.
+
+## Pruebas (solo para desarrollo)
+En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas:
+- `python3 -m http.server 8123`
+- `pruebas/node_modules/.bin/firebase emulators:start --project demo-amora --only auth,firestore` (necesita Java)
+- `node pruebas/reglas.mjs` prueba las reglas; `node pruebas/compra.mjs demo` y `node pruebas/compra.mjs fb` hacen una compra completa.
+
+`npm run firebase` vuelve a generar `lib/firebase.js`.

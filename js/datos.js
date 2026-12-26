@@ -1,0 +1,79 @@
+// Guarda y lee los datos. Dos motores con la misma forma: demostración (navegador) y Firebase.
+import { CONFIG } from './config.js';
+import { TIENDA_VACIA, nuevoId } from './util.js';
+import { EJEMPLO } from './ejemplo.js';
+
+const completar = t => {
+  const v = TIENDA_VACIA();
+  return { ...v, ...t, perso: { ...v.perso, ...t?.perso }, ajustes: { ...v.ajustes, ...t?.ajustes } };
+};
+
+function motorDemo() {
+  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem('amora.' + k)) ?? d; } catch { return d; } };
+  const poner = (k, v) => { try { localStorage.setItem('amora.' + k, JSON.stringify(v)); } catch { throw new Error('El navegador no tiene más espacio para la demostración.'); } };
+  let t = completar(leer('tienda', null) || EJEMPLO()), admin = false, alTienda, alAdmin, alPedidos;
+  return {
+    demo: true,
+    async iniciar(fT, fA) { alTienda = fT; alAdmin = fA; fT(t); fA(false); },
+    async entrar() { admin = true; alAdmin(true); },
+    async salir() { admin = false; alAdmin(false); },
+    async cambiar(fn) { const c = structuredClone(t); fn(c); poner('tienda', c); t = c; alTienda(t); },
+    async subirFoto(data) { const id = nuevoId(); poner('foto.' + id, data); return id; },
+    async foto(id) { return leer('foto.' + id, null); },
+    async borrarFoto(id) { try { localStorage.removeItem('amora.foto.' + id); } catch {} },
+    async crearPedido(p, comp) {
+      const id = nuevoId(20), ps = leer('pedidos', []);
+      if (comp) poner('comp.' + id, comp);
+      ps.unshift({ ...p, id, estado: 'nuevo', fecha: Date.now() }); poner('pedidos', ps); alPedidos?.(ps);
+    },
+    verPedidos(f) { alPedidos = f; f(leer('pedidos', [])); return () => { alPedidos = null; }; },
+    async estadoPedido(id, estado) { const ps = leer('pedidos', []); ps.find(p => p.id === id).estado = estado; poner('pedidos', ps); alPedidos?.(ps); },
+    async comprobante(id) { return leer('comp.' + id, null); },
+  };
+}
+
+async function motorFirebase() {
+  const F = await import('../lib/firebase.js');
+  const app = F.initializeApp(CONFIG.firebase), auth = F.getAuth(app);
+  const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  const emulador = CONFIG.emulador && location.hostname === 'localhost'; // solo para pruebas en la compu
+  if (emulador) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
+  const ref = F.doc(db, 'publico', 'tienda');
+  const esAdmin = u => !!u && u.emailVerified && u.email?.toLowerCase() === CONFIG.admin;
+  return {
+    demo: false,
+    async iniciar(fT, fA, fE) {
+      F.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) fT(completar(s.data())); }, fE);
+      F.onAuthStateChanged(auth, u => fA(esAdmin(u)));
+    },
+    async entrar() {
+      const prov = new F.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+      const r = emulador
+        ? await F.signInWithCredential(auth, F.GoogleAuthProvider.credential(JSON.stringify({ sub: window.correoPrueba || 'admin', email: window.correoPrueba || CONFIG.admin, email_verified: true })))
+        : await F.signInWithPopup(auth, prov);
+      if (!esAdmin(r.user)) { await F.signOut(auth); throw new Error('Esa cuenta no tiene acceso al panel.'); }
+    },
+    salir: () => F.signOut(auth),
+    // Transacción: dos pestañas abiertas del panel no se pisan los cambios.
+    cambiar: fn => F.runTransaction(db, async tx => { const t = completar((await tx.get(ref)).data()); fn(t); tx.set(ref, JSON.parse(JSON.stringify(t))); }),
+    async subirFoto(data) { const id = nuevoId(); await F.setDoc(F.doc(db, 'fotos', id), { data }); return id; },
+    async foto(id) { // una foto nunca cambia de contenido: si ya está guardada en el equipo no se vuelve a bajar
+      const r = F.doc(db, 'fotos', id);
+      const s = await F.getDocFromCache(r).catch(() => null);
+      return (s?.exists() ? s : await F.getDoc(r)).data()?.data ?? null;
+    },
+    borrarFoto: id => F.deleteDoc(F.doc(db, 'fotos', id)),
+    crearPedido(p, comp) {
+      const id = nuevoId(20);
+      return F.runTransaction(db, async tx => {
+        tx.set(F.doc(db, 'pedidos', id), { ...p, estado: 'nuevo', fecha: F.serverTimestamp() });
+        if (comp) tx.set(F.doc(db, 'comprobantes', id), { data: comp });
+      });
+    },
+    verPedidos: (f, fE) => F.onSnapshot(F.query(F.collection(db, 'pedidos'), F.orderBy('fecha', 'desc'), F.limit(200)),
+      s => f(s.docs.map(d => ({ ...d.data(), id: d.id, fecha: d.data().fecha?.toMillis?.() ?? Date.now() }))), fE),
+    estadoPedido: (id, estado) => F.updateDoc(F.doc(db, 'pedidos', id), { estado }),
+    async comprobante(id) { return (await F.getDoc(F.doc(db, 'comprobantes', id))).data()?.data ?? null; },
+  };
+}
+export const crearMotor = () => CONFIG.firebase ? motorFirebase() : motorDemo();

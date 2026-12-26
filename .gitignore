@@ -1,0 +1,6 @@
+node_modules/
+shots/
+*-debug.log
+.firebase/
+.env*
+*.zip
