@@ -29,6 +29,12 @@ export function ambiente(r, s) {
   const sol = s.userData.sol = new T.DirectionalLight(0xffffff, 1.1); sol.position.set(-3.5, 6, 4.5);
   s.add(new T.HemisphereLight(0xffffff, 0xf6c3d2, .35), sol);
 }
+// Separa el perfume en piezas que se mueven solas. De abajo hacia arriba: cada una empuja a las de encima.
+// lista: [nombre, objetos, cuánto sube] o [nombre, objetos, 0, cuánto sale hacia adelante, dentro de qué pieza]
+export function separar(g, lista) {
+  const ps = []; for (const [nombre, objs, sep, z = 0, padre] of lista) { const o = new T.Group(), en = objs.filter(Boolean); if (!en.length) continue; o.add(...en); (ps.find(p => p.nombre === padre)?.o || g).add(o); o.userData.pieza = ps.length; ps.push({ nombre, o, sep, z, e: 0, meta: 0 }); }
+  g.userData.partes = ps;
+}
 // forma: 'ancho' (originales), 'redondo' (réplicas), 'mini' (Only You)
 export function frasco({ forma, color, tapa, arriba, abajo }) {
   const g = new T.Group(), [w, h, d] = { ancho: [1.5, 1.8, .72], redondo: [1.16, 1.62, 1.16], mini: [.62, .9, .4] }[forma];
@@ -39,14 +45,14 @@ export function frasco({ forma, color, tapa, arriba, abajo }) {
   const vidrio = poner(caja(w, h, d, .13), new T.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .24, roughness: .03, clearcoat: 1, envMapIntensity: 2.2, depthWrite: false }), h / 2, false);
   vidrio.renderOrder = 2; liquido.renderOrder = 1;
   const oro = new T.MeshStandardMaterial({ color: 0xe0b45a, metalness: 1, roughness: .22 }), k = w * .2;
-  poner(new T.CylinderGeometry(k, k, h * .09, 40), oro, h * 1.045);
-  poner(new T.CylinderGeometry(k * .72, k * .72, h * .07, 40), oro, h * 1.12);
+  const c1 = poner(new T.CylinderGeometry(k, k, h * .09, 40), oro, h * 1.045), c2 = poner(new T.CylinderGeometry(k * .72, k * .72, h * .07, 40), oro, h * 1.12);
   const lt = h * .24, tapaMat = new T.MeshPhysicalMaterial({ color: tapa, roughness: .18, clearcoat: 1 });
   const cap = poner(forma === 'redondo' ? new T.SphereGeometry(w * .27, 40, 28) : new T.RoundedBoxGeometry(w * .46, lt, Math.min(d * .8, w * .46), 5, .05), tapaMat, h * 1.13 + (forma === 'redondo' ? w * .22 : lt / 2));
-  const et = new T.MeshStandardMaterial({ map: textoEtiqueta(arriba, abajo), roughness: .7 }), aw = w * .66, ah = aw * .75;
-  if (forma === 'redondo') { const a = aw / (w / 2); const m = poner(new T.CylinderGeometry(w / 2 + .006, w / 2 + .006, ah, 40, 1, true, -a / 2, a), et, h * .44, false); m.renderOrder = 3; }
-  else { const m = poner(new T.PlaneGeometry(aw, ah), et, h * .44, false); m.position.z = d / 2 + .006; m.renderOrder = 3; }
+  const et = new T.MeshStandardMaterial({ map: textoEtiqueta(arriba, abajo), roughness: .7 }), aw = w * .66, ah = aw * .75; let eti;
+  if (forma === 'redondo') { const a = aw / (w / 2); const m = eti = poner(new T.CylinderGeometry(w / 2 + .006, w / 2 + .006, ah, 40, 1, true, -a / 2, a), et, h * .44, false); m.renderOrder = 3; }
+  else { const m = eti = poner(new T.PlaneGeometry(aw, ah), et, h * .44, false); m.position.z = d / 2 + .006; m.renderOrder = 3; }
   g.userData = { alto: h * 1.4, ancho: w, boca: h * 1.12, tapa: cap, tapaY: cap.position.y, tapaAlto: lt + h * .16, giro: 0, vel: 0, sube: 0, abre: 0 };
+  separar(g, [['Líquido', [liquido], 0], ['Frasco de vidrio', [vidrio], h * .76 + e + .14], ['Etiqueta', [eti], 0, .42, 'Frasco de vidrio'], ['Cuello', [c1], h * .2], ['Atomizador', [c2], h * .13], ['Tapa', [cap], h * .16]]);
   return g;
 }
 function moras(r) {
@@ -56,7 +62,7 @@ function moras(r) {
 }
 
 // frascos: [{id, forma, color, tapa, arriba, abajo, x}]
-export function crear(caja, { frascos, base = true, alTocar, alMover }) {
+export function crear(caja, { frascos, base = true, alTocar, alMover, piezas = false, alPieza }) {
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   r.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2.5)); r.shadowMap.enabled = true;
   const lienzo = r.domElement; lienzo.setAttribute('aria-hidden', 'true'); caja.append(lienzo);
@@ -83,18 +89,18 @@ export function crear(caja, { frascos, base = true, alTocar, alMover }) {
   function rociar(g) {
     if (quieto) return;
     const a = g.userData; a.abre = 1; a.vel += 2.2; niebla.opacity = .95;
-    for (let i = 0; i < N; i++) { pos.set([g.position.x, g.position.y + a.boca, .05], i * 3); vel[i].set((Math.random() - .5) * 1.5, .7 + Math.random() * 1.5, .5 + Math.random() * 1.5); }
+    for (let i = 0; i < N; i++) { pos.set([g.position.x, g.position.y + a.boca + (a.sepBoca || 0), .05], i * 3); vel[i].set((Math.random() - .5) * 1.5, .7 + Math.random() * 1.5, .5 + Math.random() * 1.5); }
   }
 
   // cámara: null = todos los frascos; un id = primer plano de ese frasco
-  let foco = null, W = 1, H = 1; const ojo = new T.Vector3(), mira = new T.Vector3(), ojoF = new T.Vector3(), miraF = new T.Vector3();
+  let foco = null, W = 1, H = 1, zoom = 1, incl = .13; const ojo = new T.Vector3(), mira = new T.Vector3(), ojoF = new T.Vector3(), miraF = new T.Vector3();
   function encuadrar(ya) {
     const g = gs.find(x => x.userData.id === foco), t = Math.tan(cam.fov * Math.PI / 360);
-    let alto, ancho, x, y;
-    if (g) { alto = g.userData.alto * 1.2; ancho = g.userData.ancho * 1.9; x = g.position.x; y = g.userData.piso + g.userData.alto * .46; }
+    let alto, ancho, x, y; const extra = g?.userData.partes?.reduce((s, p) => s + p.sep * p.meta, 0) || 0;
+    if (g) { alto = (g.userData.alto + extra) * (piezas ? 1.42 : 1.2); ancho = g.userData.ancho * 1.9; x = g.position.x; y = g.userData.piso + (g.userData.alto + extra) * (piezas ? .44 : .47); }
     else { const iz = Math.min(...gs.map(q => q.position.x - q.userData.ancho * .75)), de = Math.max(...gs.map(q => q.position.x + q.userData.ancho * .8)); ancho = de - iz + .3; x = (iz + de) / 2; alto = Math.max(...gs.map(q => q.userData.piso + q.userData.alto)) * 1.16; y = alto * .43; }
     const z = Math.max(alto / 2 / t, ancho / 2 / t / cam.aspect) + .6;
-    miraF.set(x, y, 0); ojoF.set(x, y + z * .13, z);
+    const zz = z / zoom; miraF.set(x, y, 0); ojoF.set(x, y + zz * Math.sin(incl), zz * Math.cos(incl));
     if (ya || quieto) { ojo.copy(ojoF); mira.copy(miraF); }
   }
   function medir() { W = caja.clientWidth; H = caja.clientHeight; if (!W || !H) return; r.setSize(W, H); cam.aspect = W / H; cam.updateProjectionMatrix(); encuadrar(true); pedir(); }
@@ -102,13 +108,26 @@ export function crear(caja, { frascos, base = true, alTocar, alMover }) {
   // gestos
   const rayo = new T.Raycaster(), pt = new T.Vector2(); let encima = null, agarra = null, x0 = 0, xA = 0, puntero = 0;
   const cual = e => { const b = lienzo.getBoundingClientRect(); pt.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); rayo.setFromCamera(pt, cam); let o = rayo.intersectObjects(gs, true)[0]?.object; while (o && !gs.includes(o)) o = o.parent; return o || null; };
+  const pieza = e => { cual(e); const o = rayo.intersectObjects(gs, true).map(i => { let q = i.object; while (q && q.userData.pieza === undefined) q = q.parent; return q; }).find(Boolean); return o ? gs[0].userData.partes[o.userData.pieza] : null; };
+  const mover = (p, v) => { p.meta = v; encuadrar(); pedir(); }, dedos = new Map(); let pellizco = 0, yA = 0, arrastro = 0;
+  const acercar = q => { zoom = Math.max(.8, Math.min(3.2, zoom * q)); encuadrar(); pedir(); };
+  if (piezas) {
+    lienzo.style.touchAction = 'none'; lienzo.addEventListener('wheel', e => { e.preventDefault(); acercar(Math.exp(-e.deltaY * .0015)); }, { passive: false });
+    lienzo.addEventListener('pointerdown', e => { dedos.set(e.pointerId, e); yA = e.clientY; if (dedos.size === 1) arrastro = 0; else pellizco = 0; });
+    lienzo.addEventListener('pointermove', e => {
+      if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, e); arrastro += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
+      if (dedos.size === 2) { const [a, b] = [...dedos.values()], l = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pellizco) acercar(l / pellizco); pellizco = l; agarra = null; arrastro = 99; }
+      else { incl = Math.max(-.1, Math.min(1.1, incl + (e.clientY - yA) * .006)); yA = e.clientY; encuadrar(); }
+    });
+    for (const n of ['pointerup', 'pointercancel']) lienzo.addEventListener(n, e => { dedos.delete(e.pointerId); pellizco = 0; yA = [...dedos.values()][0]?.clientY ?? 0; });
+  }
   lienzo.addEventListener('pointerdown', e => { agarra = cual(e) || (foco || gs.length === 1 ? gs.find(g => g.userData.id === foco) || gs[0] : null); x0 = xA = e.clientX; if (agarra) lienzo.setPointerCapture(e.pointerId); pedir(); });
   lienzo.addEventListener('pointermove', e => {
     if (agarra) { const d = (e.clientX - xA) * .011; agarra.userData.giro += d; agarra.userData.vel = d * 40; xA = e.clientX; }
     else { encima = cual(e); lienzo.style.cursor = encima ? 'grab' : ''; }
     const b = lienzo.getBoundingClientRect(); puntero = (e.clientX - b.left) / b.width - .5; pedir();
   });
-  lienzo.addEventListener('pointerup', e => { const g = agarra; agarra = null; if (g && Math.abs(e.clientX - x0) < 7 && cual(e) === g) { rociar(g); alTocar?.(g.userData.id); } pedir(); });
+  lienzo.addEventListener('pointerup', e => { const g = agarra; agarra = null; if (g && Math.abs(e.clientX - x0) < 7 && cual(e) === g && arrastro < 9) { const p = piezas && g.userData.partes && pieza(e); if (p) { mover(p, p.meta ? 0 : 1); alPieza?.(p.nombre, !!p.meta); } else rociar(g); alTocar?.(g.userData.id); } pedir(); });
   lienzo.addEventListener('pointercancel', () => { agarra = null; });
   lienzo.addEventListener('pointerleave', () => { encima = null; puntero = 0; });
 
@@ -123,6 +142,7 @@ export function crear(caja, { frascos, base = true, alTocar, alMover }) {
       a.sube += ((encima === g || agarra === g ? .13 : 0) - a.sube) * k; a.abre *= Math.exp(-dt * 1.3);
       g.position.y = a.piso + a.sube; g.rotation.y = a.giro + (quieto ? 0 : Math.sin(t / 1700 + i * 1.3) * .24 + puntero * .5);
       a.tapa.position.y = a.tapaY + Math.min(1, a.abre * 1.6) * a.tapaAlto;
+      if (a.partes) { let s = 0; for (const p of a.partes) { p.e = quieto ? p.meta : p.e + (p.meta - p.e) * k * .9; if (p.z) p.o.position.z = p.z * p.e; else { s += p.sep * p.e; p.o.position.y = s; if (p.nombre !== 'Tapa') a.sepBoca = s; } } }
     });
     // en una sección queda solo su frasco
     gs.forEach(g => { const f = !foco || g.userData.id === foco ? 1 : 0, e = quieto ? f : g.scale.x + (f - g.scale.x) * k; g.scale.setScalar(Math.max(e, .0001)); g.visible = e > .02; const p = g.userData.pedestal; if (p) { p.scale.copy(g.scale); p.visible = g.visible; } });
@@ -138,6 +158,9 @@ export function crear(caja, { frascos, base = true, alTocar, alMover }) {
   medir();
   return {
     enfocar(id) { if (id === foco) return; foco = id; encuadrar(); pedir(); },
+    desarmar(v, solo) { const ps = gs[0].userData.partes || []; ps.filter(p => !solo || p.nombre === solo).forEach(p => { p.meta = v ? 1 : 0; }); if (!v && !solo) { zoom = 1; incl = .13; } encuadrar(); pedir(); },
+    suelta: n => !!gs[0].userData.partes?.some(p => p.meta && (!n || p.nombre === n)),
+    rociar() { rociar(gs[0]); pedir(); }, acercar,
     destruir() { vivo = false; cancelAnimationFrame(cuadro); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', pedir); s.traverse(o => { o.geometry?.dispose(); for (const t of ['map', 'emissiveMap', 'alphaMap']) o.material?.[t]?.dispose(); o.material?.dispose(); }); s.environment.dispose(); r.dispose(); r.forceContextLoss(); lienzo.remove(); },
   };
 }

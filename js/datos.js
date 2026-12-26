@@ -28,6 +28,8 @@ function motorDemo() {
     async silueta(id) { return (await leerFoto(id))?.silueta ?? leer('sil.' + id, null); },
     async foto(id) { return (await leerFoto(id))?.data ?? leer('foto.' + id, null); },
     async borrarFoto(id) { await fotos('readwrite', s => s.delete(id)); try { localStorage.removeItem('amora.foto.' + id); localStorage.removeItem('amora.sil.' + id); } catch {} },
+    async privado() { return leer('privado', {}); },
+    async guardarPrivado(v) { poner('privado', v); },
     async crearPedido(p, comp) {
       const id = nuevoId(20), ps = leer('pedidos', []);
       poner('comp.' + id, comp);
@@ -72,6 +74,8 @@ async function motorFirebase() {
     async foto(id) { return (await leerFoto(id))?.data ?? null; },
     async silueta(id) { return (await leerFoto(id))?.silueta ?? null; },
     borrarFoto: id => F.deleteDoc(F.doc(db, 'fotos', id)),
+    async privado() { return (await F.getDoc(F.doc(db, 'privado', 'claves'))).data() || {}; }, // solo lo lee el administrador
+    guardarPrivado: v => F.setDoc(F.doc(db, 'privado', 'claves'), v),
     crearPedido(p, comp) {
       const id = nuevoId(20);
       return F.runTransaction(db, async tx => {

@@ -10,8 +10,8 @@ let ok=0,bad=0;const t=async(n,p)=>{try{await p;ok++}catch(x){bad++;console.log(
 const P=(o={})=>({codigo:'ABC234',nombre:'Ana',apellido:'B',documento:'',telefono:'595981123456',departamento:'Central',ciudad:'Luque',referencia:'',entrega:'ubicacion',transportadora:'',ubicacion:{lat:-25.3,lng:-57.5},items:[{id:'x'}],total:1000,envio:null,operacion:'',conComprobante:true,estado:'nuevo',fecha:ts(),...o});
 const mk=(db,id,p,c)=>{const b=writeBatch(db);b.set(doc(db,'pedidos',id),p);if(c)b.set(doc(db,'comprobantes',id),{data:c});return b.commit()};
 const T={entrega:'transportadora',transportadora:'X',ubicacion:null};
-await t('admin escribe',S(setDoc(doc(ad,'publico/tienda'),{a:1})));await t('anon lee',S(getDoc(doc(an,'publico/tienda'))));
-for(const[n,d]of[['anon',an],['otro',ot],['sinverif',nv],['clave',pw]]){await t(n+' escribe tienda',F(setDoc(doc(d,'publico/tienda'),{a:2})));await t(n+' escribe foto',F(setDoc(doc(d,'fotos/z'),{data:'a'})));await t(n+' lista pedidos',F(getDocs(collection(d,'pedidos'))));}
+await t('admin escribe',S(setDoc(doc(ad,'publico/tienda'),{a:1})));await t('admin clave',S(setDoc(doc(ad,'privado/claves'),{vision:'x'})));await t('admin lee clave',S(getDoc(doc(ad,'privado/claves'))));await t('anon lee',S(getDoc(doc(an,'publico/tienda'))));
+for(const[n,d]of[['anon',an],['otro',ot],['sinverif',nv],['clave',pw]]){await t(n+' escribe tienda',F(setDoc(doc(d,'publico/tienda'),{a:2})));await t(n+' escribe foto',F(setDoc(doc(d,'fotos/z'),{data:'a'})));await t(n+' lee clave',F(getDoc(doc(d,'privado/claves'))));await t(n+' escribe clave',F(setDoc(doc(d,'privado/claves'),{vision:'x'})));await t(n+' lista pedidos',F(getDocs(collection(d,'pedidos'))));}
 await t('pedido ubicacion',S(mk(an,'p1',P(),'data:image/jpeg;base64,'+'A'.repeat(900000))));
 await t('pedido transp',S(mk(an,'p2',P(T),'data:x')));
 await t('transp con comp',S(mk(an,'p3',P(T),'data:x')));

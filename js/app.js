@@ -104,14 +104,19 @@ function agregar(l) {
 function verProducto(id) {
   const p = buscar(E.t, id); if (!p) return;
   const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}${p.real || p.dorsoAuto ? `<p class="nota">${p.real ? 'El 3D es una recreación ilustrativa del perfume.' : 'El dorso del 3D es ilustrativo.'}</p>` : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
-  activarFotos(d); girar(d, $('.giro', d), p); $('.btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
+  activarFotos(d); girar(d, $('.giro', d), p); $('.ficha .btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
 }
 // Muestra un perfume en 3D dentro de una ventana. Devuelve cómo cerrarlo, o null si el equipo no puede.
 export async function girar(d, caja, p, hecho) {
   try {
     const [{ crear }, g] = await Promise.all([import('./escena.js'), hecho || objeto3d(p)]); if (!d.open) return null;
-    const v = crear(caja, { base: false, frascos: [{ id: 'uno', modelo: g }] }); v.enfocar('uno'); caja.classList.add('lista3d');
-    const fin = () => { v.destruir(); caja.classList.remove('lista3d'); d.removeEventListener('close', fin); }; d.addEventListener('close', fin); return fin;
+    const v = crear(caja, { base: false, frascos: [{ id: 'uno', modelo: g }], piezas: true, alPieza: (n, fuera) => { cartel.textContent = fuera ? n : ''; ver(); } }); v.enfocar('uno'); caja.classList.add('lista3d');
+    const cartel = document.createElement('p'), barra = document.createElement('div'); cartel.className = 'cartel'; cartel.setAttribute('role', 'status'); barra.className = 'mandos';
+    const partes = g.userData.partes || [], hayTapa = partes.some(p => p.nombre === 'Tapa'); if (partes.length) cartel.textContent = 'Tocá una pieza para separarla';
+    const mandos = { desarmar: partes.length && [() => v.desarmar(!v.suelta()), () => v.suelta() ? 'Armar' : 'Desarmar'], tapa: hayTapa && [() => v.desarmar(!v.suelta('Tapa'), 'Tapa'), () => v.suelta('Tapa') ? 'Tapar' : 'Destapar'], rociar: partes.length && [() => v.rociar(), () => 'Rociar'], mas: [() => v.acercar(1.3), () => '+', 'Acercar'], menos: [() => v.acercar(1 / 1.3), () => '−', 'Alejar'] };
+    barra.innerHTML = Object.entries(mandos).filter(([, m]) => m).map(([k, m]) => `<button type="button" data-m3="${k}" ${m[2] ? `aria-label="${m[2]}"` : ''}></button>`).join(''); const ver = () => $$('button', barra).forEach(b => { b.textContent = mandos[b.dataset.m3][1](); }); ver(); caja.append(cartel, barra);
+    barra.onclick = e => { const k = e.target.dataset.m3; if (!k) return; mandos[k][0](); if (k !== 'mas' && k !== 'menos') cartel.textContent = ''; ver(); };
+    const fin = () => { v.destruir(); cartel.remove(); barra.remove(); caja.classList.remove('lista3d'); d.removeEventListener('close', fin); }; d.addEventListener('close', fin); return fin;
   } catch (e) { console.warn('Sin 3D:', e.message); return null; }
 }
 function armarPack(sec) {

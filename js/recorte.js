@@ -87,6 +87,11 @@ function simetria(a, W, H) {
   if (y / o < .84) return a;
   return a.map((v, i) => { const X = i % W, e = eje - X; return e >= 0 && e < W ? Math.max(v, a[i - X + e]) : v; });
 }
+// Silueta rápida de 320 x 320, para comparar formas sin gastar tiempo.
+export async function silueta320(src) {
+  const [m, img] = await Promise.all([abrir(), cargar(src)]); let a = await mirar(m, img, { x: 0, y: 0, w: img.width, h: img.height }); if (!a) return null;
+  a = a.map(v => v > .3 ? Math.max(.51, v) : 0); const area = limpiar(a, N, N); return area < .01 || area > .9 ? null : { a, N, w: img.width, h: img.height };
+}
 // Dónde está el perfume dentro de la foto (0 a 1), con aire alrededor. null = no se distingue.
 export async function ubicar(src) {
   const [m, img] = await Promise.all([abrir(), cargar(src)]); let a = await mirar(m, img, { x: 0, y: 0, w: img.width, h: img.height }); if (!a) return null;

@@ -1,6 +1,7 @@
 // Perfume 3D por piezas: mide la foto, la separa en tapa, cuello, vidrio, líquido y etiqueta,
 // y vuelve a construir cada pieza con su forma y su material. No es la foto inflada: es un objeto nuevo.
 import * as T from '../lib/three.js';
+import { separar } from './escena.js';
 import { cargar, lienzo } from './recorte.js';
 import { deducirDorso } from './estudio.js';
 const ALTO = 2.3, med = v => { const s = [...v].sort((a, b) => a - b); return s[s.length >> 1] || 0; }, lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
@@ -113,21 +114,23 @@ function vidrio(lado, fuerza) {
 export async function construir(texto, etiqueta, etiqueta2, hd = true) {
   const s = JSON.parse(texto), g = new T.Group(), n = s.redondo ? 2 : 9, poner = (geo, mat, orden = 0, sombra = true) => { const m = new T.Mesh(geo, mat); m.castShadow = sombra; m.renderOrder = orden; g.add(m); return m; };
   const R = Math.max(...s.r), cuerpo = anillos(s.r, 0, s.h, s.d, R * .07), enY = y => { let q = cuerpo[0]; for (const c of cuerpo) if (Math.abs(c.y - y) < Math.abs(q.y - y)) q = c; return q; };
+  const cuello = [], frascoV = []; let liq = null, etF = null, etB = null;
   if (s.claro) {
     if (s.liq) {
       const l = s.liq, e = l.ins * R, rs = Array.from({ length: 24 }, (_, i) => Math.max(.02, enY(l.y + l.h * (1 - i / 23)).a - e)), a = anillos(rs, l.y, l.h, Math.max(.03, s.d - e), R * .05);
-      poner(solido(a, n, l.c), new T.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .06, clearcoat: 1, clearcoatRoughness: .03, ior: 1.36, envMapIntensity: .8 }), 1);
+      liq = poner(solido(a, n, l.c), new T.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .06, clearcoat: 1, clearcoatRoughness: .03, ior: 1.36, envMapIntensity: .8 }), 1);
     }
     // el vidrio casi no se ve de frente y se marca en los cantos y los reflejos, como el de verdad
-    const geo = solido(cuerpo, n); for (const [lado, orden, fuerza] of [[1, 0, .5], [0, 3, 1]]) poner(geo, vidrio(lado, fuerza), orden, !s.liq && !lado);
-    if (s.liq && hd) { const t = new T.Mesh(new T.CylinderGeometry(R * .022, R * .022, s.h - s.liq.y - .05, 16), vidrio(0, .8)); t.position.y = (s.h + s.liq.y) / 2; t.renderOrder = 2; g.add(t); }
-  } else poner(solido(cuerpo, n, s.c), new T.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .16, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: .9 }));
+    const geo = solido(cuerpo, n); for (const [lado, orden, fuerza] of [[1, 0, .5], [0, 3, 1]]) frascoV.push(poner(geo, vidrio(lado, fuerza), orden, !lado && !s.liq));
+    if (s.liq && hd) { const t = new T.Mesh(new T.CylinderGeometry(R * .022, R * .022, s.h - s.liq.y - .05, 16), vidrio(0, .8)); t.position.y = (s.h + s.liq.y) / 2; t.renderOrder = 2; cuello.push(t); }
+  } else frascoV.push(poner(solido(cuerpo, n, s.c), new T.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: .16, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: .9 })));
   const tapa = new T.Group(); g.add(tapa);
   s.partes.forEach((p, i) => {
     const m = Math.max(...p.r), a = anillos(p.r, p.y - (i === s.partes.length - 1 ? .015 : .004), p.h + (i === s.partes.length - 1 ? .015 : .004), p.redonda ? m : p.d, Math.min(.045, m * .14)); if (p.redonda) a.forEach(q => { q.b = q.a; });
-    const pieza = poner(solido(a, p.redonda ? 2 : 9), p.metal ? new T.MeshPhysicalMaterial({ color: lin(p.c).multiplyScalar(1.15), metalness: 1, roughness: .2, envMapIntensity: 1.15 }) : new T.MeshPhysicalMaterial({ color: lin(p.c), roughness: .2, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .85 })); if (i === 0) tapa.add(pieza);
+    const pieza = poner(solido(a, p.redonda ? 2 : 9), p.metal ? new T.MeshPhysicalMaterial({ color: lin(p.c).multiplyScalar(1.15), metalness: 1, roughness: .2, envMapIntensity: 1.15 }) : new T.MeshPhysicalMaterial({ color: lin(p.c), roughness: .2, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .85 })); if (i === 0) tapa.add(pieza); else cuello.push(pieza);
   });
-  const forma = y => ({ ...enY(y), n }); if (etiqueta && s.et) g.add(await calco(etiqueta, s.et, forma)); if (etiqueta2 && s.et2) g.add(await calco(etiqueta2, s.et2, forma, true));
-  const p0 = s.partes[0]; g.userData = { alto: ALTO, ancho: R * 2, boca: s.h + .1, tapa, tapaY: 0, tapaAlto: p0 ? p0.h * 1.1 : 0, giro: 0, vel: 0, sube: 0, abre: 0 };
+  const forma = y => ({ ...enY(y), n }); if (etiqueta && s.et) etF = await calco(etiqueta, s.et, forma); if (etiqueta2 && s.et2) etB = await calco(etiqueta2, s.et2, forma, true);
+  const F = s.claro ? 'Frasco de vidrio' : 'Frasco'; separar(g, [['Líquido', [liq], 0], [F, frascoV, liq ? s.liq.y + s.liq.h + .12 : 0], ['Etiqueta', [etF], 0, .45, F], ['Etiqueta de atrás', [etB], 0, -.45, F], ['Cuello y atomizador', cuello, .34], ['Tapa', s.partes.length ? [tapa] : [], .26]]);
+  const p0 = s.partes[0]; Object.assign(g.userData, { alto: ALTO, ancho: R * 2, boca: s.h + .1, tapa, tapaY: 0, tapaAlto: p0 ? p0.h * 1.1 : 0, giro: 0, vel: 0, sube: 0, abre: 0 });
   return g;
 }
