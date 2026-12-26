@@ -160,10 +160,12 @@ function agregar(l, desde) {
   guardarCarrito(); aviso('Agregado al carrito'); if (desde) import('./viva.js').then(V => V.volar(desde, $('#btn-carrito')));
   const b = $('#btn-carrito'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
 }
-function verProducto(id) {
+async function verProducto(id) {
   const p = buscar(E.t, id); if (!p) return;
-  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn compra" type="button">Agregar al carrito</button></div></div>`, 'ancha');
-  activarFotos(d); girar(d, $('.giro', d), p); $('.ficha .compra', d).onclick = async () => { const i = $('.cara.del>img', d), a = i && { src: i.src, r: i.getBoundingClientRect() }; d.close(); agregar({ tipo: 'producto', id }, a); };
+  const F = await import('./ficha.js'), d = ventana(F.htmlFicha(p, E.t, cajaFoto(p, 'div')), 'ancha ficha-d'), hecho = caras(p, true);
+  activarFotos(d); hecho.then(c => girar(d, $('.giro', d), p, c)).catch(e => console.warn('Sin animación:', e.message));
+  F.activarFicha(d, { caras: hecho, alCambiar: otro => { d.close(); verProducto(otro); } });
+  $('.compra', d).onclick = () => { const i = $('.cara.del>img', d), r = i?.getBoundingClientRect(), a = i && r.right > 0 && r.left < innerWidth && $('.lams', d).scrollLeft < 40 && { src: i.src, r }; d.close(); agregar({ tipo: 'producto', id }, a || undefined); };
 }
 // Muestra el perfume en grande dentro de una ventana. Devuelve cómo cerrarlo, o null si no se pudo.
 export async function girar(d, caja, p, hecho) {

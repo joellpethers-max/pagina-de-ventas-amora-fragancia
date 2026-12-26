@@ -47,11 +47,11 @@ function unirTapa(a, W, H) {
   }
 }
 // Deja solo el objeto más grande y rellena los huecos (el vidrio transparente suele dejar agujeros).
-function limpiar(a, W, H) {
-  unirTapa(a, W, H); const n = W * H, grupo = new Int32Array(n), pila = new Int32Array(n); let mejor = 0, tam = 0, id = 0;
+function limpiar(a, W, H, sueltas) { // sueltas: conserva también las piezas separadas (una tapa apenas despegada del cuerpo)
+  unirTapa(a, W, H); const n = W * H, grupo = new Int32Array(n), pila = new Int32Array(n); let mejor = 0, tam = 0, id = 0; const tams = [0];
   const pintar = (i0, vale) => { let p = 0, q = 0; pila[p++] = i0; grupo[i0] = id; while (p) { const i = pila[--p], x = i % W; q++; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !grupo[j] && vale(j)) { grupo[j] = id; pila[p++] = j; } } return q; };
-  for (let i = 0; i < n; i++) if (a[i] > .5 && !grupo[i]) { id++; const q = pintar(i, j => a[j] > .5); if (q > tam) { tam = q; mejor = id; } }
-  const obj = new Uint8Array(n); for (let i = 0; i < n; i++) obj[i] = grupo[i] === mejor && mejor ? 1 : 0;
+  for (let i = 0; i < n; i++) if (a[i] > .5 && !grupo[i]) { id++; const q = pintar(i, j => a[j] > .5); tams[id] = q; if (q > tam) { tam = q; mejor = id; } }
+  const obj = new Uint8Array(n); for (let i = 0; i < n; i++) obj[i] = mejor && (grupo[i] === mejor || sueltas && tams[grupo[i]] > tam * .015) ? 1 : 0;
   grupo.fill(0); id = 1; const orilla = j => { if (!obj[j] && !grupo[j]) pintar(j, k => !obj[k]); };
   for (let x = 0; x < W; x++) { orilla(x); orilla(n - 1 - x); } for (let y = 0; y < H; y++) { orilla(y * W); orilla(y * W + W - 1); }
   for (let i = 0; i < n; i++) if (!grupo[i]) a[i] = Math.max(a[i], obj[i] ? a[i] : 1); else if (a[i] > .5) a[i] = 0;
@@ -93,12 +93,6 @@ export async function silueta320(src) {
   const [m, img] = await Promise.all([abrir(), cargar(src)]); let a = await mirar(m, img, { x: 0, y: 0, w: img.width, h: img.height }); if (!a) return null;
   a = a.map(v => v > .3 ? Math.max(.51, v) : 0); const area = limpiar(a, N, N); return area < .01 || area > .9 ? null : { a, N, w: img.width, h: img.height };
 }
-// Dónde está el perfume dentro de la foto (0 a 1), con aire alrededor. null = no se distingue.
-export async function ubicar(src) {
-  const [m, img] = await Promise.all([abrir(), cargar(src)]); let a = await mirar(m, img, { x: 0, y: 0, w: img.width, h: img.height }); if (!a) return null;
-  a = a.map(v => v > .25 ? Math.max(.51, v) : 0); const area = limpiar(a, N, N); if (area < .004 || area > .93) return null;
-  const b = marco(a, N, N), ax = Math.max(b.w * .14, b.h * .05), ay = b.h * .1, x = Math.max(0, b.x - ax), y = Math.max(0, b.y - ay); return { x, y, w: Math.min(1, b.x + b.w + ax) - x, h: Math.min(1, b.y + b.h + ay) - y };
-}
 // Lleva una máscara de N x N, que ocupa el rectángulo r, al tamaño final.
 function subir(a, r, W, H) {
   const N = Math.round(Math.sqrt(a.length));
@@ -107,7 +101,7 @@ function subir(a, r, W, H) {
 }
 // Pega el contorno al borde real de la foto, lo alisa y lo entrega como PNG transparente. zona limita hasta dónde puede llegar.
 function terminar(s, img, W, H, zona, seguro) {
-  const cerrar = () => { limpiar(s, W, H); if (!seguro) s = simetria(s, W, H); if (zona) s = s.map((v, i) => zona[i] > .5 ? v : 0); };
+  const cerrar = () => { limpiar(s, W, H, seguro); if (!seguro) s = simetria(s, W, H); if (zona) s = s.map((v, i) => zona[i] > .5 ? v : 0); };
   cerrar(); s = ajustar(s, img, W, H); cerrar();
   s = caja(caja(s.map(v => v > .5 ? 1 : 0), W, H, 2), W, H, 1); // contorno liso, sin escalones
   const o = pintor(W, H), im = o.createImageData(W, H); for (let i = 0; i < s.length; i++) im.data[i * 4 + 3] = Math.max(0, Math.min(1, (s[i] - .5) * 1.8 + .5)) * 255;
@@ -134,17 +128,18 @@ async function completar(ia, img, m) {
   return null;
 }
 // Con SAM 2: pista (256 x 256) dice más o menos dónde está el perfume y el modelo encuentra su contorno exacto.
-async function fino(img, pista, pintada, avisar) {
+async function fino(img, pista, pintada, avisar, unaSola, partes) {
   const { precisar } = await import('./sam.js');
-  if (pintada) { const lleno = rellenar(pista, 256), t = m => m.reduce((q, v) => q + v, 0); if (t(pista) < t(lleno) * .5) { const linea = caja(pista, 256, 256, 2); pista = lleno.map((v, i) => v && linea[i] < .01 ? 1 : 0); } } // lo rodeó: vale lo de adentro
-  const q = await precisar(img, pista, pintada, avisar); if (!q) return null;
-  const e = Math.min(1, HD / Math.max(img.width, img.height)), W = Math.round(img.width * e), H = Math.round(img.height * e); return terminar(subir(q.m, q.r, W, H), img, W, H, null, true);
+  if (pintada === true) { const lleno = rellenar(pista, 256), t = m => m.reduce((q, v) => q + v, 0); if (t(pista) < t(lleno) * .5) { const linea = caja(pista, 256, 256, 2); pista = lleno.map((v, i) => v && linea[i] < .01 ? 1 : 0); } } // lo rodeó: vale lo de adentro
+  const q = await precisar(img, pista, pintada, avisar, unaSola, partes); if (!q) return null;
+  const e = Math.min(1, HD / Math.max(img.width, img.height)), W = Math.round(img.width * e), H = Math.round(img.height * e); if (unaSola) { const o = pintor(W, H), s = subir(q.m, q.r, W, H), im = o.createImageData(W, H); s.forEach((v, i) => { im.data[i * 4 + 3] = v * 255; }); o.putImageData(im, 0, 0); return o.canvas.toDataURL('image/png'); }
+  return terminar(subir(q.m, q.r, W, H), img, W, H, null, true);
 }
 // Recorte guiado: marca es un lienzo donde lo pintado dice, más o menos, qué objeto se quiere.
 // Suma tres pistas: lo pintado, lo que la IA ve como objeto y los colores de adentro contra los de afuera.
-export async function recortarMarcado(src, marca, avisar) {
+export async function recortarMarcado(src, marca, avisar, firme) {
   const img = await cargar(src), iw = img.width, ih = img.height;
-  try { const x = pintor(256, 256); x.drawImage(marca, 0, 0, 256, 256); const d = x.getImageData(0, 0, 256, 256).data, p = new Float32Array(65536); for (let i = 0; i < p.length; i++) p[i] = d[i * 4 + 3] > 100 ? 1 : 0; const q = await fino(img, p, true, avisar); if (q) return q; } catch (e) { console.warn('Recorte de precisión:', e.message); }
+  try { const x = pintor(256, 256); x.drawImage(marca, 0, 0, 256, 256); const d = x.getImageData(0, 0, 256, 256).data, p = new Float32Array(65536); for (let i = 0; i < p.length; i++) p[i] = d[i * 4 + 3] > 100 ? 1 : 0; const q = await fino(img, p, firme ? 'firme' : true, avisar); if (q) return q; } catch (e) { console.warn('Recorte de precisión:', e.message); }
   let ia = null; try { ia = await abrir(); } catch (e) { console.warn('Recorte sin IA:', e.message); }
   const leer = r => { const x = pintor(N, N); x.drawImage(marca, r.x * marca.width, r.y * marca.height, r.w * marca.width, r.h * marca.height, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, m = new Float32Array(N * N); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 100 ? 1 : 0; return m; };
   let todo = leer({ x: 0, y: 0, w: 1, h: 1 }); if (!todo.some(Boolean)) return null; const extra = ia && await completar(ia, img, todo); if (extra) todo = todo.map((v, i) => v || extra[i]);
@@ -174,11 +169,13 @@ export async function recortarMarcado(src, marca, avisar) {
   return terminar(subir(q, rec, W, H), img, W, H, subir(zona, rec, W, H));
 }
 // Devuelve la silueta HD como PNG transparente, o null si no distingue un objeto claro.
-export async function recortar(src, avisar, umbral = .3) {
+export async function recortar(src, avisar, unaSola, umbral = .3) {
   const [m, img] = await Promise.all([abrir(), cargar(src)]), iw = img.width, ih = img.height;
   // umbral bajo: el vidrio transparente da valores dudosos y también es parte del frasco
   const subirDudas = a => a.map(v => v < umbral ? v * .5 / umbral : .5 + (v - umbral) * .5 / (1 - umbral));
-  let a1 = await mirar(m, img, { x: 0, y: 0, w: iw, h: ih }); if (!a1) return null; a1 = subirDudas(a1);
+  let a1 = await mirar(m, img, { x: 0, y: 0, w: iw, h: ih }); if (!a1) return null;
+  try { const { buscarFrasco } = await import('./sam.js'), f = await buscarFrasco(img, subir(a1, { x: 0, y: 0, w: 1, h: 1 }, 256, 256), avisar), q = f && await fino(img, Float32Array.from(f.f), 'solo', avisar, unaSola, f.partes); if (q) return q; } catch (e) { console.warn('Buscar el frasco:', e.message); }
+  a1 = subirDudas(a1);
   const area = limpiar(a1, N, N); if (area < .02 || area > .93) return null;
   try { const x = subir(a1, { x: 0, y: 0, w: 1, h: 1 }, 256, 256), q = await fino(img, x.map(v => v > .5 ? 1 : 0), false, avisar); if (q) return q; } catch (e) { console.warn('Recorte de precisión:', e.message); }
   const b = marco(a1, N, N), mx = b.w * .1 + .01, my = b.h * .07 + .01, x0 = Math.max(0, b.x - mx), y0 = Math.max(0, b.y - my), x1 = Math.min(1, b.x + b.w + mx), y1 = Math.min(1, b.y + b.h + my);

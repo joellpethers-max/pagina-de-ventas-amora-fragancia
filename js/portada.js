@@ -1,6 +1,7 @@
 // Portada: los perfumes marcados como estrella se presentan solos a medida que se baja.
 import { $, $$, esc, gs, SECCIONES, visible } from './util.js';
-import { separar, dibujo } from './notas.js';
+import { separar, dibujo, fotoNota } from './notas.js';
+const verNota = n => { const f = fotoNota(n); return f ? `<img src="${f}" alt="" decoding="async">` : dibujo(n); };
 import { CONTORNO, CIUDADES } from './paraguay.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t), tramo = (v, a, b) => suave(lim((v - a) / (b - a))), mez = (a, b, t) => a + (b - a) * t;
@@ -18,7 +19,7 @@ const LUGAR_PC = [[31, 22, .7, .8], [90, 14, 1, 1], [6, 50, 1.4, 1.2], [68, 12, 
 const renglones = n => n.split(' ').slice(0, 5).reduce((r, w) => { r.length && r.at(-1).length < 4 ? r[r.length - 1] += ' ' + w : r.push(w); return r; }, []).slice(0, 3);
 export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   const N = ps.length; caja.innerHTML = `<div class="escenario"><div class="cielo"></div>${ps.map((p, i) => `<div class="gigante" aria-hidden="true" data-i="${i}">${renglones(p.nombre).map(w => `<b>${esc(w)}</b>`).join('')}</div>`).join('')}
-  ${ps.map((p, i) => { const ns = notasDe(p).flatMap(x => x[2]); return `<div class="flotan" aria-hidden="true" data-i="${i}">${ns.length ? LUGAR.map((_, k) => `<i>${dibujo(ns[k % ns.length])}</i>`).join('') : ''}</div>`; }).join('')}
+  ${ps.map((p, i) => { const ns = notasDe(p).flatMap(x => x[2]); return `<div class="flotan" aria-hidden="true" data-i="${i}">${ns.length ? LUGAR.map((_, k) => `<i>${verNota(ns[k % ns.length])}</i>`).join('') : ''}</div>`; }).join('')}
   ${ps.map((p, i) => `<div class="botella" data-i="${i}"></div>`).join('')}
   ${ps.map((p, i) => `<article class="ficha-e" data-i="${i}"><div class="f1"><h2>${esc(p.nombre)}</h2><p>${esc(datosDe(p))}</p>${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : ''}</div>
     <dl class="f2">${notasDe(p).map(([n, q, l]) => `<div><dt>${n} <small>${q}</small></dt><dd>${esc(l.join(', '))}</dd></div>`).join('')}</dl>

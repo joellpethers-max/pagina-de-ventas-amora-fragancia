@@ -90,7 +90,8 @@ function fProducto(id) {
   <div class="todo giro" id="e-prev">${cajaFoto({ ...p, nombre: p.nombre || 'Perfume' }, 'div')}</div>
   <p class="nota todo" id="e-est" role="status">Para el mejor resultado: el perfume entero, de frente, con buena luz y fondo blanco. Subí la foto original de la cámara, no la que llegó por WhatsApp.</p>
   <div class="todo" id="e-3d" ${p.foto ? '' : 'hidden'}><label for="e-vol"><input type="checkbox" id="e-vol" ${p.volumen ? 'checked' : ''}>Recortar el fondo</label><div class="fila" style="margin-top:12px"><button class="btn chico claro" type="button" data-ret="del">Recortar con pincel</button><button class="btn chico claro" type="button" data-ret="det">Recortar la de atrás</button><button class="enlace" type="button" data-sacar>Quitar foto de atrás</button></div></div>
-  <label class="todo" for="e-nom"><span>Nombre</span><input id="e-nom" maxlength="80" required value="${esc(p.nombre)}"></label>
+  <label class="todo" for="e-nom"><span>Nombre</span><input id="e-nom" maxlength="80" required list="e-lista" autocomplete="off" value="${esc(p.nombre)}"><datalist id="e-lista"></datalist></label>
+  <div class="todo" id="e-auto" role="status" hidden></div>
   <label for="e-sec"><span>Sección</span><select id="e-sec">${opciones(secs, p.seccion)}</select></label><label for="e-pre"><span>Precio en guaraníes</span><input id="e-pre" inputmode="numeric" required value="${p.precio || ''}"></label>
   <label for="e-gen"><span>Para</span><select id="e-gen">${opciones(GENEROS, p.genero)}</select></label><label for="e-ml"><span>Mililitros <small>(opcional)</small></span><input id="e-ml" inputmode="numeric" value="${p.ml || ''}"></label>
   <label class="todo" for="e-des"><span>Descripción <small>(opcional)</small></span><textarea id="e-des" maxlength="600">${esc(p.descripcion)}</textarea></label>
@@ -107,6 +108,20 @@ function fProducto(id) {
     try { const { recortar } = await import('./recorte.js'), r = await recortar(c.src); if (yo !== vez) return; c.sil = r; c.nueva = true; est(r ? 'Listo. Movelo con el dedo y tocalo para rociar. Si el recorte no quedó bien, tocá Recortar con pincel.' : `No distinguí el perfume en la foto de ${cual}. Marcalo con Recortar con pincel o probá con un fondo liso.`); return !!r; }
     catch (x) { console.error(x); if (yo === vez) est('No se pudo recortar solo. Podés marcarlo con Recortar con pincel.'); return false; }
   };
+  // Completa las notas solo: por el nombre, o leyendo la etiqueta en la foto. Lo que ya escribió el administrador no se toca.
+  let familia = p.familia || '', puesto = {}; const auto = $('#e-auto', d), CAMPOS = { 'e-sal': 'salida', 'e-cor': 'corazon', 'e-fon': 'fondo', 'e-sie': 'siente', 'e-mom': 'momento' };
+  const completar = (c, C, porFoto) => {
+    const poner = (i, v) => { const el = $('#' + i, d); if (!el.value.trim() || el.value === puesto[i]) { el.value = puesto[i] = v; } };
+    if (porFoto) poner('e-nom', c.nombre); for (const [i, k] of Object.entries(CAMPOS)) poner(i, c[k]); poner('e-des', C.describir(c, $('#e-sec', d).value !== 'originales')); if (!id) $('#e-gen', d).value = c.genero; familia = c.familia;
+    auto.hidden = false; auto.innerHTML = `<b>${porFoto ? 'Leí la etiqueta: ' : 'Lo conozco: '}${esc(c.nombre)}, de ${esc(c.marca)}.</b> Completé las notas y la descripción. Revisalas antes de guardar. <button class="enlace" type="button">Vaciar</button>`;
+    $('button', auto).onclick = () => { for (const [i, v] of Object.entries(puesto)) if ($('#' + i, d).value === v) $('#' + i, d).value = ''; puesto = {}; familia = ''; auto.hidden = true; };
+  };
+  import('./catalogo.js').then(C => {
+    $('#e-lista', d).innerHTML = C.NOMBRES.map(n => `<option value="${esc(n)}">`).join(''); let ultimo = null;
+    $('#e-nom', d).addEventListener('input', e => { const c = C.porNombre(e.target.value); if (c && c !== ultimo && (c.clave.length > 4 || C.NOMBRES.includes(e.target.value))) completar(c, C); ultimo = c; });
+    if (id && p.nombre && !p.salida && !p.corazon && !p.fondo) { const c = C.porNombre(p.nombre); if (c) completar(c, C); }
+  }).catch(e => console.warn('Catálogo:', e.message));
+  const leerEtiqueta = async f => { const n = $('#e-nom', d); if (n.value.trim() && !/^img[ _]?\d+/i.test(n.value.trim())) return; try { const [C, L] = await Promise.all([import('./catalogo.js'), import('./leer.js')]), c = await L.reconocer(f); if (!d.open) return; if (c && (!n.value.trim() || /^img[ _]?\d+/i.test(n.value.trim()))) { if (n.value) n.value = ''; completar(c, C, true); } else if (!c && !n.value.trim()) { auto.hidden = false; auto.textContent = 'No alcancé a leer el nombre en la foto. Escribilo y completo las notas solo.'; } } catch (e) { console.warn('Etiqueta:', e.message); } };
   // Lo muestra tal como lo va a ver el cliente.
   const previa = async () => {
     const yo = ++vez; await traer(del, [p.hd, p.foto]); if (!sacarDet) await traer(det, [p.atrasHd, p.atras]); if (yo !== vez || !del.src) return;
@@ -116,14 +131,14 @@ function fProducto(id) {
     fin3d?.(); fin3d = await girar(d, $('#e-prev', d), null, { frente, atras });
   };
   const armar = () => { listo = previa().catch(x => console.error(x)); };
-  if (p.foto) armar();
+  if (p.foto) { armar(); if (/^img[ _]?\d+/i.test(p.nombre)) listo.then(() => del.src && leerEtiqueta(del.src)); }
   vol.onchange = armar;
   const elegir = (c, el) => async e => { const f = e.target.files[0]; if (!f) return; try {
     ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. La primera vez puede tardar un minuto…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
-    try { r = await import('./estudio.js').then(m => m.estudio(f)).catch(async x => { console.error(x); return { src: await achicar(f, 1600, 800000, .93), sil: null }; }); } finally { bt.disabled = false; }
+    try { r = await import('./estudio.js').then(m => m.estudio(f, est)).catch(async x => { console.error(x); return { src: await achicar(f, 1600, 800000, .93), sil: null }; }); } finally { bt.disabled = false; }
     Object.assign(c, { src: r.src, sil: r.sil, nueva: true, archivo: f }); vol.checked = true;
     if (r.sil) est(r.chica ? 'Listo, pero el perfume sale chico en esta foto y puede verse borroso. Sacala más de cerca o subí la original de la cámara.' : 'Listo. Movelo con el dedo y tocalo para rociar. Si el recorte no quedó bien, tocá Recortar con pincel.'); if (el) { const i = new Image(); i.src = c.src; i.alt = ''; $('#e-prev .foto', d).replaceChildren(i); }
-    if (!el) sacarDet = false; armar(); } catch (x) { error(x.message); } };
+    if (!el) sacarDet = false; armar(); if (el) leerEtiqueta(f); } catch (x) { error(x.message); } };
   $('#e-foto', d).onchange = elegir(del, true); $('#e-det', d).onchange = elegir(det, false);
   $('[data-sacar]', d).onclick = () => { Object.assign(det, cara()); sacarDet = true; $('#e-det', d).value = ''; armar(); };
   $$('[data-ret]', d).forEach(b => { b.onclick = async () => { const c = b.dataset.ret === 'del' ? del : det; await listo; if (!c.src) return; const { retocar } = await import('./retoque.js'), r = await retocar(c.src, c.sil, c.archivo); if (r) { c.sil = r.sil; if (r.src) c.src = r.src; c.nueva = true; vol.checked = true; armar(); } }; });
@@ -132,7 +147,7 @@ function fProducto(id) {
     if (!v('e-nom')) return; if (!entero(v('e-pre'))) return error('Escribí el precio.');
     bt.disabled = true; bt.textContent = 'Guardando…'; await listo;
     try {
-      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false, estrella: $('#e-est2', d).checked, salida: v('e-sal'), corazon: v('e-cor'), fondo: v('e-fon'), dura: v('e-dur'), siente: v('e-sie'), momento: v('e-mom') };
+      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false, estrella: $('#e-est2', d).checked, salida: v('e-sal'), corazon: v('e-cor'), fondo: v('e-fon'), dura: v('e-dur'), siente: v('e-sie'), momento: v('e-mom'), familia };
       IDS.forEach(k => { nuevo[k] = p[k] || ''; }); if (sacarDet) nuevo.atras = nuevo.atrasHd = '';
       if (del.nueva && del.src) [nuevo.foto, nuevo.hd] = await subirCara(del.src, del.sil);
       if (det.nueva && det.src) [nuevo.atras, nuevo.atrasHd] = await subirCara(det.src, det.sil);
