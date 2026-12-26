@@ -10,6 +10,8 @@ let ok=0,bad=0;const t=async(n,p)=>{try{await p;ok++}catch(x){bad++;console.log(
 const P=(o={})=>({codigo:'ABC234',nombre:'Ana',apellido:'B',documento:'',telefono:'595981123456',departamento:'Central',ciudad:'Luque',referencia:'',entrega:'ubicacion',transportadora:'',ubicacion:{lat:-25.3,lng:-57.5},items:[{id:'x'}],total:1000,envio:null,operacion:'',conComprobante:true,estado:'nuevo',fecha:ts(),...o});
 const mk=(db,id,p,c)=>{const b=writeBatch(db);b.set(doc(db,'pedidos',id),p);if(c)b.set(doc(db,'comprobantes',id),{data:c});return b.commit()};
 const T={entrega:'transportadora',transportadora:'X',ubicacion:null};
+const a2=e.authenticatedContext('b',tok('angelesramirez09.fleitas@gmail.com')).firestore(),a2p=e.authenticatedContext('c',tok('angelesramirez09.fleitas@gmail.com',true,'password')).firestore();
+await t('admin 2 escribe',S(setDoc(doc(a2,'publico/tienda'),{a:1})));await t('admin 2 lista pedidos',S(getDocs(collection(a2,'pedidos'))));await t('admin 2 sin google',F(setDoc(doc(a2p,'publico/tienda'),{a:1})));
 await t('admin escribe',S(setDoc(doc(ad,'publico/tienda'),{a:1})));await t('anon lee',S(getDoc(doc(an,'publico/tienda'))));
 for(const[n,d]of[['anon',an],['otro',ot],['sinverif',nv],['clave',pw]]){await t(n+' escribe tienda',F(setDoc(doc(d,'publico/tienda'),{a:2})));await t(n+' escribe foto',F(setDoc(doc(d,'fotos/z'),{data:'a'})));await t(n+' lista pedidos',F(getDocs(collection(d,'pedidos'))));}
 await t('pedido ubicacion',S(mk(an,'p1',P(),'data:image/jpeg;base64,'+'A'.repeat(900000))));

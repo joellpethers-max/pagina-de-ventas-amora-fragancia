@@ -13,7 +13,7 @@ Página estática (sin compilar) con Firebase para datos e ingreso del administr
 Sin el paso 4 la página queda en modo demostración: productos inventados y panel abierto, con datos que solo existen en ese navegador.
 
 ## Cómo funciona
-- El correo del administrador está en `js/config.js` y en `firestore.rules`. El que protege de verdad es el de las reglas.
+- Los correos de los administradores están en `js/config.js` y en `firestore.rules`. Los que protegen de verdad son los de las reglas, que se publican a mano en Firebase.
 - Las fotos se achican y se guardan en Firestore, sin usar Storage.
 - El cliente calcula el total en su navegador; el panel lo recalcula y avisa si no coincide.
 - El pedido se guarda y se abre WhatsApp con todos los datos escritos hacia el número de la tienda; el cliente tiene que tocar enviar. El mensaje trae un enlace que abre el comprobante solo para el administrador.

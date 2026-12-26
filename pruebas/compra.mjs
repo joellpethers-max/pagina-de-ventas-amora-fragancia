@@ -4,8 +4,8 @@ const fb=process.argv[2]==='fb';const b=await chromium.launch();
 const o={reducedMotion:'reduce',geolocation:{latitude:-25.2867,longitude:-57.647},permissions:['geolocation','clipboard-write']};
 const errs=[],mk=async(v,m)=>{const c=await b.newContext({...o,viewport:v,isMobile:!!m,hasTouch:!!m});const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/ERR_|Failed to load/.test(m.text())&&errs.push(m.text()));
  await p.route(/openstreetmap|fonts\./,r=>r.abort());
- if(!fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:null,admin:'joellpethers@gmail.com'}"}));
- if(fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:{apiKey:'x',projectId:'demo-amora',appId:'a',authDomain:'x'},emulador:true,admin:'joellpethers@gmail.com'}"}));
+ if(!fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:null,admins:['joellpethers@gmail.com','angelesramirez09.fleitas@gmail.com']}"}));
+ if(fb)await p.route('**/js/config.js',r=>r.fulfill({contentType:'text/javascript',body:"export const CONFIG={firebase:{apiKey:'x',projectId:'demo-amora',appId:'a',authDomain:'x'},emulador:true,admins:['joellpethers@gmail.com','angelesramirez09.fleitas@gmail.com']}"}));
  await p.route('https://wa.me/**',r=>r.fulfill({status:204}));await p.goto('http://localhost:8123/');return p};
 const nav=async(q,x)=>{if(await q.isVisible('#btn-menu'))await q.click('#btn-menu');await q.click(x)}; // en el celular los enlaces están en el menú
 const ck=(n,c)=>{console.log(c?'ok   ':'FALLA',n);if(!c)process.exitCode=1};
@@ -14,6 +14,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 const p=await mk({width:1280,height:850});
 if(fb){await p.waitForSelector('.puerta');
  await p.evaluate(()=>{window.correoPrueba='otro@gmail.com'});await p.click('#btn-admin');await p.waitForFunction(()=>/no tiene acceso/.test(document.querySelector('#aviso').textContent));ck('otra cuenta rechazada',await p.isHidden('#panel'));
+ await p.evaluate(()=>{window.correoPrueba='angelesramirez09.fleitas@gmail.com'});await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');ck('segunda administradora entra',true);await p.click('[data-salir]');await p.waitForSelector('#panel',{state:'hidden'});
  await p.evaluate(()=>{window.correoPrueba=''});}
 else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await nav(p,'nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('#titulo')==='Réplicas'&&await p.isHidden('#buscar'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
 await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');

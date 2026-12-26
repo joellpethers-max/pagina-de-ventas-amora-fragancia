@@ -1,10 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // Único administrador. Debe coincidir con js/config.js
+    // Administradores. Debe coincidir con js/config.js
     function admin() {
       return request.auth != null
-        && request.auth.token.email == 'joellpethers@gmail.com'
+        && request.auth.token.email in ['joellpethers@gmail.com', 'angelesramirez09.fleitas@gmail.com']
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }

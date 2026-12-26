@@ -63,7 +63,7 @@ async function motorFirebase() {
     const r = F.doc(db, 'fotos', id), s = await F.getDocFromCache(r).catch(() => null);
     return (s?.exists() ? s : await F.getDoc(r)).data();
   };
-  const esAdmin = u => !!u && u.emailVerified && u.email?.toLowerCase() === CONFIG.admin;
+  const esAdmin = u => !!u && u.emailVerified && CONFIG.admins.includes(u.email?.toLowerCase());
   return {
     demo: false,
     async iniciar(fT, fA, fE) {
@@ -73,7 +73,7 @@ async function motorFirebase() {
     async entrar() {
       const prov = new F.GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
       const r = emulador
-        ? await F.signInWithCredential(auth, F.GoogleAuthProvider.credential(JSON.stringify({ sub: window.correoPrueba || 'admin', email: window.correoPrueba || CONFIG.admin, email_verified: true })))
+        ? await F.signInWithCredential(auth, F.GoogleAuthProvider.credential(JSON.stringify({ sub: window.correoPrueba || 'admin', email: window.correoPrueba || CONFIG.admins[0], email_verified: true })))
         : await F.signInWithPopup(auth, prov);
       if (!esAdmin(r.user)) { await F.signOut(auth); throw new Error('Esa cuenta no tiene acceso al panel.'); }
     },

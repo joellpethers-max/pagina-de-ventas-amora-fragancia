@@ -6,5 +6,5 @@ export const CONFIG = {
     apiKey: 'AIzaSyBbubShyVQUqbQmgl7Yf3ChyEUZwRDsY74', authDomain: 'amora-fragancia.firebaseapp.com', projectId: 'amora-fragancia',
     storageBucket: 'amora-fragancia.firebasestorage.app', messagingSenderId: '873579450655', appId: '1:873579450655:web:b646fca9e00dc5ce0de02a',
   },
-  admin: 'joellpethers@gmail.com', // si cambia, cambiarlo también en firestore.rules
+  admins: ['joellpethers@gmail.com', 'angelesramirez09.fleitas@gmail.com'], // en minúsculas; si cambia, cambiarlo también en firestore.rules
 };
