@@ -6,7 +6,12 @@ import { CONTORNO, CIUDADES } from './paraguay.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t), tramo = (v, a, b) => suave(lim((v - a) / (b - a))), mez = (a, b, t) => a + (b - a) * t;
 const INTRO = .75, CAP = 2.5; // pantallas que dura el principio y cada perfume
-export const estrellas = t => t.productos.filter(p => p.estrella && p.foto && visible(p)).slice(0, 4);
+// Si el administrador marcó dos o más, van esos. Si no, se completa hasta cuatro con los que mejor se ven: recortados y con notas.
+const puntos = p => (/gaultier divine/i.test(p.nombre) ? 8 : 0) + (p.corte >= 2 ? 4 : 0) + (p.seccion === 'originales' ? 2 : 0) + (p.descripcion ? 1 : 0);
+export const estrellas = t => {
+  const ps = t.productos.filter(p => p.foto && visible(p)), si = ps.filter(p => p.estrella); if (si.length > 1) return si.slice(0, 4);
+  return [...si, ...ps.filter(p => !p.estrella && p.volumen && (p.salida || p.corazon || p.fondo)).sort((a, b) => puntos(b) - puntos(a))].slice(0, 4);
+};
 const tipo = p => p.seccion === 'originales' ? 'Original' : 'Réplica';
 export const datosDe = p => [tipo(p), p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', ');
 const notasDe = p => [['Salida', 'lo primero que se siente', p.salida], ['Corazón', 'lo que queda al rato', p.corazon], ['Fondo', 'lo que dura en la piel', p.fondo]].map(([n, q, s]) => [n, q, separar(s)]).filter(x => x[2].length);
@@ -39,7 +44,7 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   // Dónde va el frasco i cuando el recorrido está en la pantalla p
   const lugar = (i, p) => {
     const cel = W < 860, t = (p - INTRO - i * CAP) / CAP, alto = bot[0].offsetHeight, k = i - (N - 1) / 2;
-    const fila = cel ? { x: W * (.5 + k * .27), y: H * .4 - alto + Math.abs(k) * -6, s: N > 3 ? .5 : .62, r: k * 4 } : { x: W * (.72 + k * .17), y: H * .86 - alto, s: N > 3 ? .5 : .64, r: k * 4 };
+    const fila = cel ? { x: W * (.5 + k * (N > 3 ? .235 : .27)), y: H * .4 - alto + Math.abs(k) * -6, s: N > 3 ? .41 : .62, r: k * 4 } : { x: W * (.72 + k * (N > 3 ? .133 : .17)), y: H * .86 - alto, s: N > 3 ? .43 : .64, r: k * 4 };
     const a = cel ? { x: W / 2, y: H * .56 - alto, s: 1, r: 0 } : { x: W * .5, y: H * .93 - alto, s: 1, r: 0 }, b = { ...a, s: cel ? .8 : .84, y: a.y - (cel ? H * .03 : H * .05), r: -7 }, c = cel ? { ...a, s: .96, r: 5 } : { x: W * .36, y: a.y, s: 1.04, r: 5 };
     const sale = { x: W * -.25, y: a.y - H * .5, s: .8, r: -34 }, espera = { x: W * 1.3, y: a.y + H * .1, s: .8, r: 30 };
     const m = (u, v, q) => ({ x: mez(u.x, v.x, q), y: mez(u.y, v.y, q), s: mez(u.s, v.s, q), r: mez(u.r, v.r, q) });
