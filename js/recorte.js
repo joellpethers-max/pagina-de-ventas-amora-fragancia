@@ -28,9 +28,26 @@ async function mirar({ ort, s }, img, r, espejo) {
   const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = (sal[espejo ? i - i % N + N - 1 - i % N : i] - lo) / (hi - lo);
   return a;
 }
+// El vidrio transparente puede separar la tapa del cuerpo: si hay una pieza alineada justo arriba, las une.
+function unirTapa(a, W, H) {
+  const n = W * H, g = new Int32Array(n), pila = new Int32Array(n), P = [];
+  for (let i0 = 0; i0 < n; i0++) if (a[i0] > .5 && !g[i0]) {
+    const c = { id: P.length + 1, t: 0, x0: W, x1: 0, y0: H, y1: 0 }; let p = 0; pila[p++] = i0; g[i0] = c.id;
+    while (p) { const i = pila[--p], x = i % W, y = (i / W) | 0; c.t++; c.x0 = Math.min(c.x0, x); c.x1 = Math.max(c.x1, x); c.y0 = Math.min(c.y0, y); c.y1 = Math.max(c.y1, y); for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !g[j] && a[j] > .5) { g[j] = c.id; pila[p++] = j; } }
+    P.push(c);
+  }
+  if (P.length < 2) return; let m = P.reduce((q, c) => c.t > q.t ? c : q);
+  const fila = (c, y) => { let x0 = W, x1 = -1; for (let x = c.x0; x <= c.x1; x++) if (g[y * W + x] === c.id) { x0 = Math.min(x0, x); x1 = x; } return [x0, x1]; };
+  for (const c of P.filter(c => c !== m && c.t > m.t * .03 && c.y1 < m.y0 + (m.y1 - m.y0) * .1).sort((p, q) => q.y1 - p.y1)) {
+    const an = m.x1 - m.x0, al = m.y1 - m.y0; if (Math.abs(c.x0 + c.x1 - m.x0 - m.x1) / 2 > an * .15 || m.y0 - c.y1 > al * .35) continue;
+    const A = fila(c, c.y1 - Math.min(2, c.y1 - c.y0)), y2 = Math.min(H - 1, m.y0 + Math.round(al * .03));
+    for (let y = c.y1 - 2; y <= y2; y++) { if (y < 0) continue; const [x0, x1] = A; for (let x = x0; x <= x1; x++) a[y * W + x] = Math.max(a[y * W + x], .9); }
+    m = { ...m, y0: c.y0, id: c.id, x0: Math.min(m.x0, c.x0), x1: Math.max(m.x1, c.x1) };
+  }
+}
 // Deja solo el objeto más grande y rellena los huecos (el vidrio transparente suele dejar agujeros).
 function limpiar(a, W, H) {
-  const n = W * H, grupo = new Int32Array(n), pila = new Int32Array(n); let mejor = 0, tam = 0, id = 0;
+  unirTapa(a, W, H); const n = W * H, grupo = new Int32Array(n), pila = new Int32Array(n); let mejor = 0, tam = 0, id = 0;
   const pintar = (i0, vale) => { let p = 0, q = 0; pila[p++] = i0; grupo[i0] = id; while (p) { const i = pila[--p], x = i % W; q++; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !grupo[j] && vale(j)) { grupo[j] = id; pila[p++] = j; } } return q; };
   for (let i = 0; i < n; i++) if (a[i] > .5 && !grupo[i]) { id++; const q = pintar(i, j => a[j] > .5); if (q > tam) { tam = q; mejor = id; } }
   const obj = new Uint8Array(n); for (let i = 0; i < n; i++) obj[i] = grupo[i] === mejor && mejor ? 1 : 0;
@@ -62,10 +79,19 @@ function ajustar(a, img, W, H) {
 }
 // Los frascos son casi siempre simétricos: si la silueta ya lo es, un lado completa el vidrio que faltó en el otro.
 function simetria(a, W, H) {
-  const m = marco(a, W, H), x0 = Math.round(m.x * W), x1 = Math.round((m.x + m.w) * W) - 1, on = i => a[i] > .5; let mejor = 0, eje = 0;
-  for (let c = x0 + x1 - Math.round(W * .02); c <= x0 + x1 + W * .02; c++) { let y = 0, o = 0; for (let Y = 0; Y < H; Y += 4) for (let X = x0; X <= x1; X += 2) { const e = c - X, p = on(Y * W + X), q = e >= 0 && e < W && on(Y * W + e); y += p && q; o += p || q; } if (y / o > mejor) { mejor = y / o; eje = c; } }
-  if (mejor < .84) return a;
+  const m = marco(a, W, H), x0 = Math.round(m.x * W), x1 = Math.round((m.x + m.w) * W) - 1, y0 = Math.round(m.y * H), al = Math.round(m.h * H), on = i => a[i] > .5, med = [];
+  // el eje sale de la tapa, que es opaca y se recorta bien; el vidrio puede faltar de un lado
+  for (let Y = y0 + Math.round(al * .03); Y < y0 + al * .2; Y++) { let l = -1, r = -1; for (let X = x0; X <= x1; X++) if (on(Y * W + X)) { if (l < 0) l = X; r = X; } if (l >= 0) med.push(l + r); }
+  if (med.length < 4) return a; med.sort((p, q) => p - q); const eje = med[med.length >> 1]; if (Math.abs(eje - x0 - x1) > (x1 - x0) * .2) return a;
+  let y = 0, o = 0; for (let Y = y0; Y < y0 + al && Y < H; Y += 2) for (let X = Math.max(0, Math.min(x0, eje - x1)); X <= Math.min(W - 1, Math.max(x1, eje - x0)); X++) { const e = eje - X, p = on(Y * W + X), q = e >= 0 && e < W && on(Y * W + e); y += p && q; o += p || q; }
+  if (y / o < .84) return a;
   return a.map((v, i) => { const X = i % W, e = eje - X; return e >= 0 && e < W ? Math.max(v, a[i - X + e]) : v; });
+}
+// Dónde está el perfume dentro de la foto (0 a 1), con aire alrededor. null = no se distingue.
+export async function ubicar(src) {
+  const [m, img] = await Promise.all([abrir(), cargar(src)]); let a = await mirar(m, img, { x: 0, y: 0, w: img.width, h: img.height }); if (!a) return null;
+  a = a.map(v => v > .25 ? Math.max(.51, v) : 0); const area = limpiar(a, N, N); if (area < .004 || area > .93) return null;
+  const b = marco(a, N, N), ax = Math.max(b.w * .14, b.h * .05), ay = b.h * .1, x = Math.max(0, b.x - ax), y = Math.max(0, b.y - ay); return { x, y, w: Math.min(1, b.x + b.w + ax) - x, h: Math.min(1, b.y + b.h + ay) - y };
 }
 // Devuelve la silueta HD como PNG transparente, o null si no distingue un objeto claro.
 export async function recortar(src, umbral = .3) {

@@ -64,7 +64,6 @@ function pintarLista() {
 }
 const IDS = ['foto', 'hd', 'atras', 'atrasHd'];
 const borrarFotos = (p, menos = {}) => IDS.forEach(k => { if (p[k] && p[k] !== menos[k]) E.motor.borrarFoto(p[k]).catch(() => {}); });
-const enHD = f => achicar(f, 1600, 800000, .93);
 // Guarda dos versiones: liviana para la vitrina y HD para el detalle.
 async function subirCara(src, sil) {
   const { achicarSilueta } = await import('./recorte.js');
@@ -74,11 +73,11 @@ async function subirCara(src, sil) {
 }
 function fProducto(id) {
   const p = id ? buscar(E.t, id) : { nombre: '', seccion: filtro.sec || 'originales', genero: 'Mujer', ml: '', precio: '', descripcion: '', foto: '', disponible: true };
-  const cara = () => ({ src: null, sil: null, nueva: false }), del = cara(), det = cara(); let listo = Promise.resolve(), fin3d = null, vez = 0, sacarDet = false;
+  const cara = () => ({ src: null, sil: null, nueva: false }), del = cara(), det = cara(); let listo = Promise.resolve(), fin3d = null, vez = 0, sacarDet = false, ded = !p.atras || !!p.dorsoAuto; // ded: el dorso es deducido, no una foto
   const d = ventana(`<h2>${id ? 'Editar perfume' : 'Agregar perfume'}</h2><form class="campos">
-  <label for="e-foto"><span>Foto de adelante</span><input id="e-foto" type="file" accept="image/*"></label><label for="e-det"><span>Foto de atrás <small>(para que el dorso sea real)</small></span><input id="e-det" type="file" accept="image/*"></label>
+  <label for="e-foto"><span>Foto de adelante</span><input id="e-foto" type="file" accept="image/*"></label><label for="e-det"><span>Foto de atrás <small>(opcional: si no la subís, el dorso se deduce solo)</small></span><input id="e-det" type="file" accept="image/*"></label>
   <div class="todo giro" id="e-prev">${cajaFoto({ ...p, nombre: p.nombre || 'Perfume' }, 'div')}</div>
-  <p class="nota todo" id="e-est" role="status">Para el mejor resultado: el perfume entero, de frente, con buena luz y fondo liso.</p>
+  <p class="nota todo" id="e-est" role="status">Para el mejor resultado: el perfume entero, de frente, con buena luz y fondo blanco. Subí la foto original de la cámara, no la que llegó por WhatsApp.</p>
   <div class="todo" id="e-3d" ${p.foto ? '' : 'hidden'}><label for="e-vol"><input type="checkbox" id="e-vol" ${p.volumen ? 'checked' : ''}>Recortar el fondo y darle volumen</label><div class="fila" style="margin-top:12px"><label for="e-cue"><span>Forma del frasco</span><select id="e-cue">${opciones([['plano', 'Plano o cuadrado'], ['redondo', 'Redondo o cilíndrico']], p.cuerpo)}</select></label><button class="btn chico claro" type="button" data-ret="del">Retocar adelante</button><button class="btn chico claro" type="button" data-ret="det">Retocar atrás</button><button class="enlace" type="button" data-sacar>Quitar foto de atrás</button></div></div>
   <label class="todo" for="e-nom"><span>Nombre</span><input id="e-nom" maxlength="80" required value="${esc(p.nombre)}"></label>
   <label for="e-sec"><span>Sección</span><select id="e-sec">${opciones(secs, p.seccion)}</select></label><label for="e-pre"><span>Precio en guaraníes</span><input id="e-pre" inputmode="numeric" required value="${p.precio || ''}"></label>
@@ -96,18 +95,25 @@ function fProducto(id) {
   // Arma el 3D y lo muestra tal como lo va a ver el cliente.
   const previa = async () => {
     const yo = ++vez; await traer(del, [p.hd, p.foto]); if (!sacarDet) await traer(det, [p.atrasHd, p.atras]); if (yo !== vez || !del.src) return;
-    $('#e-3d', d).hidden = false; $('[data-ret=det]', d).hidden = $('[data-sacar]', d).hidden = !det.src;
+    $('#e-3d', d).hidden = false; $('[data-ret=det]', d).hidden = $('[data-sacar]', d).hidden = !det.src || ded;
     if (vol.checked) { if (!del.sil && !await cortar(del, 'adelante', yo)) { if (yo !== vez) return; vol.checked = false; } if (vol.checked && det.src && !det.sil) await cortar(det, 'atrás', yo); if (yo !== vez) return; }
+    if (ded && vol.checked && del.sil && !det.src) { const { deducirDorso } = await import('./estudio.js'), r = await deducirDorso(del.src, del.sil); if (yo !== vez) return; Object.assign(det, r, { nueva: true }); sacarDet = false; }
     const { modelo } = await import('./foto3d.js'), g = await modelo({ foto: del.src, foto2: det.src, sil: vol.checked ? del.sil : null, sil2: det.sil, cuerpo: cue.value }); if (yo !== vez) return;
     fin3d?.(); fin3d = await girar(d, $('#e-prev', d), null, g);
   };
   const armar = () => { listo = previa().catch(x => console.error(x)); };
   if (p.foto) armar();
   vol.onchange = cue.onchange = armar;
-  const elegir = (c, el) => async e => { const f = e.target.files[0]; if (!f) return; try { Object.assign(c, { src: await enHD(f), sil: null, nueva: true }); vol.checked = true; error(''); if (el) { const i = new Image(); i.src = c.src; i.alt = ''; $('#e-prev .foto', d).replaceChildren(i); } else sacarDet = false; armar(); } catch (x) { error(x.message); } };
+  const elegir = (c, el) => async e => { const f = e.target.files[0]; if (!f) return; try {
+    ++vez; error(''); est('Buscando el perfume y recortándolo en alta definición. Tarda unos segundos…'); const bt = $('[type=submit]', d); bt.disabled = true; let r;
+    try { r = await import('./estudio.js').then(m => m.estudio(f)).catch(async x => { console.error(x); return { src: await achicar(f, 1600, 800000, .93), sil: null }; }); } finally { bt.disabled = false; }
+    Object.assign(c, { src: r.src, sil: r.sil, nueva: true }); vol.checked = true;
+    if (el) { if (ded) { Object.assign(det, cara()); sacarDet = true; } } else ded = false;
+    if (r.sil) est(r.chica ? 'Listo, pero el perfume sale chico en esta foto y puede verse borroso. Sacala más de cerca o subí la original de la cámara.' : 'Listo. Arrastrá para girarlo. Si algo del borde no quedó bien, usá Retocar.'); if (el) { const i = new Image(); i.src = c.src; i.alt = ''; $('#e-prev .foto', d).replaceChildren(i); }
+    if (!el) sacarDet = false; armar(); } catch (x) { error(x.message); } };
   $('#e-foto', d).onchange = elegir(del, true); $('#e-det', d).onchange = elegir(det, false);
-  $('[data-sacar]', d).onclick = () => { Object.assign(det, cara()); sacarDet = true; $('#e-det', d).value = ''; armar(); };
-  $$('[data-ret]', d).forEach(b => { b.onclick = async () => { const c = b.dataset.ret === 'del' ? del : det; await listo; if (!c.src) return; const { retocar } = await import('./retoque.js'), r = await retocar(c.src, c.sil); if (r) { c.sil = r; c.nueva = true; vol.checked = true; armar(); } }; });
+  $('[data-sacar]', d).onclick = () => { Object.assign(det, cara()); sacarDet = ded = true; $('#e-det', d).value = ''; armar(); };
+  $$('[data-ret]', d).forEach(b => { b.onclick = async () => { const c = b.dataset.ret === 'del' ? del : det; await listo; if (!c.src) return; const { retocar } = await import('./retoque.js'), r = await retocar(c.src, c.sil); if (r) { c.sil = r; c.nueva = true; if (c === del && ded) { Object.assign(det, cara()); sacarDet = true; } vol.checked = true; armar(); } }; });
   $('form', d).onsubmit = async e => {
     e.preventDefault(); const bt = $('[type=submit]', d), v = i => $('#' + i, d).value.trim();
     if (!v('e-nom')) return; if (!entero(v('e-pre'))) return error('Escribí el precio.');
@@ -117,6 +123,7 @@ function fProducto(id) {
       IDS.forEach(k => { nuevo[k] = p[k] || ''; }); if (sacarDet) nuevo.atras = nuevo.atrasHd = '';
       if (del.nueva && del.src) [nuevo.foto, nuevo.hd] = await subirCara(del.src, del.sil);
       if (det.nueva && det.src) [nuevo.atras, nuevo.atrasHd] = await subirCara(det.src, det.sil);
+      nuevo.dorsoAuto = ded && !!nuevo.atras;
       const viejas = Object.fromEntries(IDS.map(k => [k, p[k]]));
       if (await guardar(t => { const y = buscar(t, nuevo.id); if (y) Object.assign(y, nuevo); else t.productos.unshift({ ...nuevo, disponible: true }); })) { borrarFotos(viejas, nuevo); d.close(); }
     } catch (x) { console.error(x); error('No se pudo subir la foto.'); }
@@ -135,9 +142,9 @@ async function subirVarias(files) {
     for (const [i, f] of files.entries()) {
       $('#v-est', d).textContent = `Convirtiendo a 3D ${i + 1} de ${files.length}…`;
       try {
-        const src = await enHD(f), sil = await import('./recorte.js').then(m => m.recortar(src)).catch(x => { console.error(x); return null; }); if (!sil) sinCorte++;
-        const [foto, hd] = await subirCara(src, sil);
-        ps.push({ id: nuevoId(), nombre: f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 80) || 'Perfume', seccion: sec, genero: 'Unisex', ml: 0, precio: 0, descripcion: '', foto, hd, volumen: !!sil, cuerpo: 'plano', disponible: true });
+        const M = await import('./estudio.js'), { src, sil } = await M.estudio(f); if (!sil) sinCorte++;
+        const [foto, hd] = await subirCara(src, sil), dor = sil && await M.deducirDorso(src, sil), [atras, atrasHd] = dor ? await subirCara(dor.src, dor.sil) : ['', ''];
+        ps.push({ id: nuevoId(), nombre: f.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ').slice(0, 80) || 'Perfume', seccion: sec, genero: 'Unisex', ml: 0, precio: 0, descripcion: '', foto, hd, atras, atrasHd, dorsoAuto: !!dor, volumen: !!sil, cuerpo: 'plano', disponible: true });
       } catch { mal++; }
     }
     if (ps.length) await guardar(t => t.productos.unshift(...ps), `${ps.length} perfumes creados${sinCorte ? `, ${sinCorte} sin recortar` : ''}${mal ? `, ${mal} no se pudieron leer` : ''}`); else aviso('No se pudo subir ninguna foto.');

@@ -100,7 +100,7 @@ function agregar(l) {
 }
 function verProducto(id) {
   const p = buscar(E.t, id); if (!p) return;
-  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
+  const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}${p.dorsoAuto ? '<p class="nota">El dorso del 3D es ilustrativo.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
   activarFotos(d); girar(d, $('.giro', d), p); $('.btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
 }
 // Muestra un perfume en 3D dentro de una ventana. Devuelve cómo cerrarlo, o null si el equipo no puede.

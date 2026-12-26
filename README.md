@@ -20,7 +20,7 @@ Sin el paso 4 la página queda en modo demostración: productos inventados y pan
 - El comprobante es obligatorio: también lo exigen las reglas de Firestore.
 - El pago es por transferencia con comprobante. La página no verifica que el dinero haya llegado: hay que mirarlo en el banco.
 - La portada y el detalle de los perfumes sin foto son 3D (`js/escena.js`, con Three.js en `lib/three.js`). Si el equipo no tiene WebGL se ven los dibujos; si pide menos movimiento, el 3D queda quieto.
-- **Fotos a 3D automático:** al subir una foto, `js/recorte.js` separa el perfume del fondo en el navegador del administrador (modelo U²-Netp, Apache 2.0, en `lib/ia/`), ajusta el borde en HD y `js/foto3d.js` arma el objeto con los colores exactos de la foto. El dorso usa la foto de atrás; si falta, solo los colores del frasco. `js/retoque.js` es el pincel para corregir. Cada cara se guarda en dos tamaños: liviana para la vitrina y HD (1600 px) para el detalle.
+- **Fotos a 3D automático:** al subir una foto, `js/recorte.js` separa el perfume del fondo en el navegador del administrador (modelo U²-Netp, Apache 2.0, en `lib/ia/`), ajusta el borde en HD y `js/foto3d.js` arma el objeto con los colores exactos de la foto. `js/estudio.js` busca el perfume en la foto original, recorta alrededor para no perder definición, corrige la luz si el fondo es blanco y, si no hay foto de atrás, deduce el dorso (mismo frasco sin etiqueta, marcado como ilustrativo). Todo es gratis y local. `js/retoque.js` es el pincel para corregir. Cada cara se guarda en dos tamaños: liviana para la vitrina y HD (1600 px) para el detalle.
 
 ## Pruebas (solo para desarrollo)
 En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas:
