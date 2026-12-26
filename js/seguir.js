@@ -4,7 +4,8 @@ import { $, $$, PASOS, ESTADO_CLIENTE, esc, enlaceWa, telefono, copiar } from '.
 const CORTO = ['Recibido', 'Pagado', 'Preparando', 'En camino', 'Entregado'], caja = $('#seguir'); let cortar = null, viendo = '';
 const guardados = () => { try { return JSON.parse(localStorage.getItem('amora.mios')) || []; } catch { return []; } };
 export function recordar(codigo) { try { localStorage.setItem('amora.mios', JSON.stringify([{ codigo, fecha: Date.now() }, ...guardados().filter(x => x.codigo !== codigo)].slice(0, 8))); } catch {} }
-const limpio = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+// Acepta el código solo, con espacios, el enlace o la línea entera del mensaje ("*Pedido ABC234*").
+const limpio = s => { const t = String(s).toUpperCase(), m = t.match(/(?:SEGUIMIENTO-|PEDIDO:?\s+)([A-Z0-9]{6,12})(?![A-Z0-9])/); return (m ? m[1] : t.replace(/[^A-Z0-9]/g, '')).slice(0, 12); };
 const cuando = f => new Date(f).toLocaleString('es-PY', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 // El frasco se llena a medida que avanza el pedido.
@@ -16,13 +17,13 @@ const frasco = n => `<svg class="llenado" viewBox="0 0 200 290" role="img" aria-
 export function verSeguimiento(cod = '') {
   cortar?.(); cortar = null; const c = viendo = limpio(cod), mios = guardados();
   caja.innerHTML = `<div class="seg-cab"><h1>Seguí tu pedido</h1><p>Escribí el código que te dimos al comprar. También está en el mensaje de WhatsApp.</p>
-  <form class="seg-busca"><label for="s-cod"><span>Código del pedido</span><input id="s-cod" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" required value="${esc(c)}"></label><button class="btn" type="submit">Ver mi pedido</button></form>
+  <form class="seg-busca"><label for="s-cod"><span>Código del pedido</span><input id="s-cod" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" required value="${esc(c)}"></label><button class="btn" type="submit">Ver mi pedido</button></form>
   ${mios.length ? `<p class="fila mios"><span>Tus pedidos en este equipo:</span>${mios.map(x => `<a class="btn chico claro" href="#seguimiento-${esc(x.codigo)}">${esc(x.codigo)}</a>`).join('')}</p>` : ''}</div><div id="seg-res" role="status"></div>`;
   $('form', caja).onsubmit = e => { e.preventDefault(); const v = limpio($('#s-cod').value); if (!v) return; if (location.hash === '#seguimiento-' + v) verSeguimiento(v); else location.hash = 'seguimiento-' + v; };
   if (!c) return;
   const res = $('#seg-res'); res.innerHTML = '<p class="cargando">Buscando tu pedido…</p>';
   const wa = t => telefono(E.t?.ajustes.whatsapp) ? `<a class="btn claro" href="${esc(enlaceWa(E.t.ajustes.whatsapp, t))}" target="_blank" rel="noopener">Consultar por WhatsApp</a>` : '';
-  const no = t => { if (viendo === c) res.innerHTML = `<div class="seg-no"><h2>${t}</h2><p>Revisá que el código esté bien escrito. Si recién compraste, puede tardar un rato en aparecer.</p>${wa(`Hola, quiero saber cómo va mi pedido ${c}.`)}</div>`; };
+  const no = t => { if (viendo === c) res.innerHTML = `<div class="seg-no"><h2>${t}</h2><p>Revisá que el código esté bien escrito: son 6 letras y números. Si está bien, escribinos y te contamos cómo va.</p>${wa(`Hola, quiero saber cómo va mi pedido ${c}.`)}</div>`; };
   if (c.length < 6) return no('Ese código está incompleto');
   let primera = true;
   cortar = E.motor.seguir(c, s => {

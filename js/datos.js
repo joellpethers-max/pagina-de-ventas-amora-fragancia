@@ -45,6 +45,10 @@ function motorDemo() {
     seguir(cod, f) { const x = { cod, f }; oyentes.add(x); f(leer('seg', {})[cod] || null); return () => oyentes.delete(x); },
     verSeguimientos(f) { const x = { f }; oyentes.add(x); f(leer('seg', {})); return () => oyentes.delete(x); },
     async comprobante(id) { return leer('comp.' + id, null); },
+    async borrarPedido(p) {
+      const t = leer('seg', {}); delete t[p.codigo]; poner('seg', t); localStorage.removeItem(Object.keys(localStorage).find(k => k.endsWith('comp.' + p.id)) || '');
+      const ps = leer('pedidos', []).filter(x => x.id !== p.id); poner('pedidos', ps); alPedidos?.(ps); oyentes.forEach(o => o.f(o.cod ? t[o.cod] || null : t));
+    },
   };
 }
 
@@ -96,7 +100,9 @@ async function motorFirebase() {
       await F.updateDoc(F.doc(db, 'pedidos', p.id), { estado });
       return this.anotar(p, s => { s.estado = estado; s.pasos.push({ estado, fecha: Date.now() }); }).then(() => true, e => { console.error(e); return false; });
     },
-    anotar: (p, fn) => F.runTransaction(db, async tx => { const r = F.doc(db, 'seguimiento', p.codigo), s = (await tx.get(r)).data() || { ...publica(p, p.id), fecha: F.Timestamp ? F.Timestamp.fromMillis(p.fecha) : new Date(p.fecha) }; fn(s); s.pasos = s.pasos.slice(-60); tx.set(r, s); }),
+    // el pedido, su comprobante y su seguimiento se van juntos
+    borrarPedido: p => F.runTransaction(db, async tx => { tx.delete(F.doc(db, 'pedidos', p.id)); tx.delete(F.doc(db, 'comprobantes', p.id)); tx.delete(F.doc(db, 'seguimiento', p.codigo)); }),
+    anotar: (p, fn) => F.runTransaction(db, async tx => { if (!(await tx.get(F.doc(db, 'pedidos', p.id))).exists()) throw new Error('Ese pedido ya no existe.'); const r = F.doc(db, 'seguimiento', p.codigo), s = (await tx.get(r)).data() || { ...publica(p, p.id), fecha: F.Timestamp ? F.Timestamp.fromMillis(p.fecha) : new Date(p.fecha) }; fn(s); s.pasos = s.pasos.slice(-60); tx.set(r, s); }),
     seguir: (cod, f, fE) => F.onSnapshot(F.doc(db, 'seguimiento', cod), s => { const d = s.data({ serverTimestamps: 'estimate' }); if (d || !s.metadata.fromCache) f(d ? { ...d, fecha: d.fecha?.toMillis?.() ?? Date.now() } : null); }, fE),
     verSeguimientos: (f, fE) => F.onSnapshot(F.query(F.collection(db, 'seguimiento'), F.orderBy('fecha', 'desc'), F.limit(200)), s => f(Object.fromEntries(s.docs.map(d => [d.id, d.data()]))), fE),
     async comprobante(id) { return (await F.getDoc(F.doc(db, 'comprobantes', id))).data()?.data ?? null; },

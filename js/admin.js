@@ -1,6 +1,12 @@
 import { E, cajaFoto, activarFotos, girar } from './app.js';
 import { $, $$, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
+let segListo = false; const intentados = new Set();
+// Los pedidos que entraron sin seguimiento (antes de publicar las reglas) lo reciben al abrir el panel.
+function completarSeg() {
+  if (!segListo || !pedidos) return;
+  for (const p of pedidos) if (!segs[p.codigo] && !intentados.has(p.id)) { intentados.add(p.id); E.motor.anotar(p, () => {}).catch(e => console.error('Seguimiento de', p.codigo, e)); }
+}
 let tab = 'pedidos', pedidos = null, cortar = null, cortarSeg = null, segs = {}, sinSeg = false, buscaPed = '', filtro = { sec: '', q: '' };
 const panel = $('#panel'), secs = SECCIONES.map(s => [s.id, s.nombre]);
 const guardar = async (fn, ok = 'Guardado') => {
@@ -11,8 +17,8 @@ export function alVerTienda() { if (E.admin && !panel.hidden && tab !== 'ajustes
 export function pintarPanel() {
   panel.innerHTML = `<div class="fila" style="justify-content:space-between"><h2>Panel</h2><button class="enlace" type="button" data-salir>Cerrar sesión</button></div><div class="tabs" role="tablist"></div><div id="cuerpo"></div>`;
   tabs(); cuerpo();
-  if (!cortar) cortar = E.motor.verPedidos(ps => { pedidos = ps; if (!panel.hidden) { tabs(); if (tab === 'pedidos') cuerpo(); } }, e => { console.error(e); aviso('No se pudieron leer los pedidos.'); });
-  if (!cortarSeg) cortarSeg = E.motor.verSeguimientos(s => { segs = s; sinSeg = false; if (tab === 'pedidos' && pedidos && !panel.hidden) $$('[data-notas]', panel).forEach(x => { x.innerHTML = listaNotas(x.dataset.notas); }); }, e => { console.error(e); sinSeg = true; cortarSeg = null; if (tab === 'pedidos' && !panel.hidden) cuerpo(); });
+  if (!cortar) cortar = E.motor.verPedidos(ps => { pedidos = ps; completarSeg(); if (!panel.hidden) { tabs(); if (tab === 'pedidos') cuerpo(); } }, e => { console.error(e); aviso('No se pudieron leer los pedidos.'); });
+  if (!cortarSeg) cortarSeg = E.motor.verSeguimientos(s => { segs = s; sinSeg = false; segListo = true; completarSeg(); if (tab === 'pedidos' && pedidos && !panel.hidden) $$('[data-notas]', panel).forEach(x => { x.innerHTML = listaNotas(x.dataset.notas); }); }, e => { console.error(e); sinSeg = true; cortarSeg = null; if (tab === 'pedidos' && !panel.hidden) cuerpo(); });
 }
 function tabs() {
   const n = pedidos?.filter(p => p.estado === 'nuevo').length;
@@ -37,7 +43,7 @@ function vPedidos() {
     ${real === p.total ? '' : `<p class="alerta">${Number.isNaN(real) ? 'Algún artículo cambió o ya no está en la tienda. Revisá el precio antes de aceptar.' : `Con los precios actuales el total sería ${gs(real)}. Revisalo antes de aceptar.`}</p>`}
     <div>${items.map(i => `<p>${esc(i.cant)} x ${esc(i.nombre)} <small>${esc(i.detalle)}</small></p>`).join('')}${p.entrega === 'ubicacion' ? `<p>Envío: ${p.envio == null ? 'a coordinar' : gs(p.envio)}</p>` : ''}</div>
     <div><p>${p.entrega === 'ubicacion' ? `Entrega en su ubicación. <a href="${esc(enlaceMapa(p.ubicacion))}" target="_blank" rel="noopener">Abrir en el mapa</a>` : `Transportadora: <b>${esc(p.transportadora)}</b>`}</p><p>${esc(p.ciudad)}, ${esc(p.departamento)}${p.referencia ? '. ' + esc(p.referencia) : ''}</p>${p.documento ? `<p>CI o RUC: ${esc(p.documento)}</p>` : ''}${p.operacion ? `<p>Operación: ${esc(p.operacion)}</p>` : ''}
-    <p class="fila" style="margin-top:10px"><a class="btn chico" href="${esc(enlaceWa(p.telefono, `Hola ${p.nombre}, te escribo por tu pedido ${p.codigo}.`))}" target="_blank" rel="noopener">WhatsApp</a>${p.conComprobante ? `<button class="btn chico claro" type="button" data-comp="${esc(p.id)}">Ver comprobante</button>` : 'Sin comprobante'}</p></div>${vNotas(p)}</article>`;
+    <p class="fila" style="margin-top:10px"><a class="btn chico" href="${esc(enlaceWa(p.telefono, `Hola ${p.nombre}, te escribo por tu pedido ${p.codigo}.`))}" target="_blank" rel="noopener">WhatsApp</a>${p.conComprobante ? `<button class="btn chico claro" type="button" data-comp="${esc(p.id)}">Ver comprobante</button>` : 'Sin comprobante'}</p></div>${vNotas(p)}<p class="todo"><button class="enlace" type="button" data-qped="${esc(p.id)}">Borrar pedido</button></p></article>`;
   }).join('') || '<p class="nada">Ningún pedido coincide.</p>') + '</div>';
 }
 export async function verPedido(id) {
@@ -202,8 +208,14 @@ panel.addEventListener('click', async e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
   if (d.tab) { tab = d.tab; tabs(); cuerpo(); }
   else if (d.rap) { const x = $('textarea', b.closest('form')); x.value = d.rap; x.focus(); }
+  else if (d.qped) {
+    const p = pedidos.find(x => x.id === d.qped), listo = ['entregado', 'cancelado'].includes(p.estado);
+    if (!await confirmar(`${listo ? '' : 'Este pedido todavía no está entregado. '}¿Borrar el pedido ${p.codigo} de ${p.nombre} ${p.apellido}? Se borran también el comprobante y el seguimiento, y no se puede recuperar.`, 'Borrar pedido')) return;
+    b.disabled = true; intentados.add(p.id);
+    try { await E.motor.borrarPedido(p); aviso('Pedido borrado'); } catch (x) { console.error(x); b.disabled = false; aviso('No se pudo borrar el pedido. Revisá la conexión.'); }
+  }
   else if (d.qnota) { const p = pedidos.find(x => x.codigo === d.cod); b.disabled = true; try { await E.motor.anotar(p, s => { s.pasos.splice(+d.qnota, 1); }); aviso('Nota borrada'); } catch (x) { console.error(x); b.disabled = false; aviso('No se pudo borrar.'); } }
-  else if ('salir' in d) { cortar?.(); cortarSeg?.(); cortar = cortarSeg = null; segs = {}; pedidos = null; await E.motor.salir(); }
+  else if ('salir' in d) { cortar?.(); cortarSeg?.(); cortar = cortarSeg = null; segs = {}; segListo = false; intentados.clear(); pedidos = null; await E.motor.salir(); }
   else if (d.comp) verComprobante(d.comp);
   else if ('nuevo' in d) fProducto(); else if (d.editar) fProducto(d.editar);
   else if (d.npack) fPack(d.npack); else if (d.epack) fPack(E.t.packs.find(k => k.id === d.epack).seccion, d.epack);

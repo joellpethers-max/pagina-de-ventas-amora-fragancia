@@ -231,6 +231,8 @@ function abrirEnlace() {
   if (E.admin && E.t) { history.replaceState(null, '', location.pathname); mostrarPanel(true); verPedido(id); }
   else aviso('Tocá “Administrador” e ingresá para ver el pedido.');
 }
+// tocar un enlace de seguimiento que ya está en la dirección no dispara hashchange
+addEventListener('click', e => { const a = e.target.closest?.('a[href^="#seguimiento"]'); if (a && a.hash === location.hash && $('#seguir').hidden) { mostrarPanel(false); pintarVitrina(); scrollTo({ top: 0, behavior: 'instant' }); } });
 addEventListener('hashchange', () => { if (/^#pedido-/.test(location.hash)) return abrirEnlace(); mostrarPanel(false); pintarVitrina(); scrollTo({ top: 0, behavior: 'instant' }); });
 addEventListener('storage', e => { if (e.key === 'amora.carrito') { E.carrito = leerCarrito(); guardarCarrito(); } });
 
