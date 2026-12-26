@@ -20,9 +20,10 @@ function motorDemo() {
     async entrar() { admin = true; alAdmin(true); },
     async salir() { admin = false; alAdmin(false); },
     async cambiar(fn) { const c = structuredClone(t); fn(c); poner('tienda', c); t = c; alTienda(t); },
-    async subirFoto(data) { const id = nuevoId(); poner('foto.' + id, data); return id; },
+    async subirFoto(data, silueta) { const id = nuevoId(); poner('foto.' + id, data); if (silueta) poner('sil.' + id, silueta); return id; },
+    async silueta(id) { return leer('sil.' + id, null); },
     async foto(id) { return leer('foto.' + id, null); },
-    async borrarFoto(id) { try { localStorage.removeItem('amora.foto.' + id); } catch {} },
+    async borrarFoto(id) { try { localStorage.removeItem('amora.foto.' + id); localStorage.removeItem('amora.sil.' + id); } catch {} },
     async crearPedido(p, comp) {
       const id = nuevoId(20), ps = leer('pedidos', []);
       poner('comp.' + id, comp);
@@ -42,6 +43,10 @@ async function motorFirebase() {
   const emulador = CONFIG.emulador && location.hostname === 'localhost'; // solo para pruebas en la compu
   if (emulador) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
   const ref = F.doc(db, 'publico', 'tienda');
+  const leerFoto = async id => { // una foto nunca cambia de contenido: si ya está guardada en el equipo no se vuelve a bajar
+    const r = F.doc(db, 'fotos', id), s = await F.getDocFromCache(r).catch(() => null);
+    return (s?.exists() ? s : await F.getDoc(r)).data();
+  };
   const esAdmin = u => !!u && u.emailVerified && u.email?.toLowerCase() === CONFIG.admin;
   return {
     demo: false,
@@ -59,12 +64,9 @@ async function motorFirebase() {
     salir: () => F.signOut(auth),
     // Transacción: dos pestañas abiertas del panel no se pisan los cambios.
     cambiar: fn => F.runTransaction(db, async tx => { const t = completar((await tx.get(ref)).data()); fn(t); tx.set(ref, JSON.parse(JSON.stringify(t))); }),
-    async subirFoto(data) { const id = nuevoId(); await F.setDoc(F.doc(db, 'fotos', id), { data }); return id; },
-    async foto(id) { // una foto nunca cambia de contenido: si ya está guardada en el equipo no se vuelve a bajar
-      const r = F.doc(db, 'fotos', id);
-      const s = await F.getDocFromCache(r).catch(() => null);
-      return (s?.exists() ? s : await F.getDoc(r)).data()?.data ?? null;
-    },
+    async subirFoto(data, silueta) { const id = nuevoId(); await F.setDoc(F.doc(db, 'fotos', id), { data, silueta: silueta || null }); return id; },
+    async foto(id) { return (await leerFoto(id))?.data ?? null; },
+    async silueta(id) { return (await leerFoto(id))?.silueta ?? null; },
     borrarFoto: id => F.deleteDoc(F.doc(db, 'fotos', id)),
     crearPedido(p, comp) {
       const id = nuevoId(20);

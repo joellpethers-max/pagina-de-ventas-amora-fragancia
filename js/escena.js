@@ -16,8 +16,14 @@ function textoEtiqueta(arriba, abajo) {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
+export function ambiente(r, s) {
+  r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .95;
+  const pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; s.environmentIntensity = .42; pm.dispose();
+  const sol = s.userData.sol = new T.DirectionalLight(0xffffff, 1.7); sol.position.set(-3.5, 6, 4.5);
+  s.add(new T.HemisphereLight(0xffffff, 0xf6c3d2, .35), sol);
+}
 // forma: 'ancho' (originales), 'redondo' (réplicas), 'mini' (Only You)
-function frasco({ forma, color, tapa, arriba, abajo }) {
+export function frasco({ forma, color, tapa, arriba, abajo }) {
   const g = new T.Group(), [w, h, d] = { ancho: [1.5, 1.8, .72], redondo: [1.16, 1.62, 1.16], mini: [.62, .9, .4] }[forma];
   const caja = (a, b, c, r) => forma === 'redondo' ? new T.CylinderGeometry(a / 2, a / 2, b, 56) : new T.RoundedBoxGeometry(a, b, c, 6, r);
   const poner = (geo, mat, y, sombra = true) => { const m = new T.Mesh(geo, mat); m.position.y = y; m.castShadow = sombra; g.add(m); return m; };
@@ -45,17 +51,16 @@ function moras(r) {
 // frascos: [{id, forma, color, tapa, arriba, abajo, x}]
 export function crear(caja, { frascos, base = true, alTocar, alMover }) {
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .95; r.shadowMap.enabled = true;
+  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true;
   const lienzo = r.domElement; lienzo.setAttribute('aria-hidden', 'true'); caja.append(lienzo);
-  const s = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 60), pm = new T.PMREMGenerator(r);
-  s.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; s.environmentIntensity = .42; pm.dispose();
-  s.add(new T.HemisphereLight(0xffffff, 0xf6c3d2, .35));
-  const sol = new T.DirectionalLight(0xffffff, 1.7); sol.position.set(-3.5, 6, 4.5); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.radius = 5;
-  Object.assign(sol.shadow.camera, { left: -5, right: 5, top: 5, bottom: -3 }); s.add(sol);
+  const s = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 60);
+  ambiente(r, s);
+  const sol = s.userData.sol; sol.shadow.mapSize.set(1024, 1024); sol.shadow.radius = 5;
+  sol.castShadow = true; Object.assign(sol.shadow.camera, { left: -5, right: 5, top: 5, bottom: -3 });
   const piso = new T.Mesh(new T.CircleGeometry(12, 40), new T.ShadowMaterial({ opacity: .2 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; s.add(piso);
 
   const gs = frascos.map(f => {
-    const g = frasco(f); g.position.x = f.x || 0; g.userData.id = f.id; g.userData.piso = 0;
+    const g = f.modelo || frasco(f); g.position.x = f.x || 0; g.userData.id = f.id; g.userData.piso = 0;
     if (base) {
       const alto = f.pedestal ?? .3, p = new T.Mesh(new T.CylinderGeometry(g.userData.ancho * .78, g.userData.ancho * .78, alto, 64), new T.MeshPhysicalMaterial({ color: MORA, roughness: .35, clearcoat: .6 }));
       p.position.set(g.position.x, alto / 2, 0); p.receiveShadow = p.castShadow = true; s.add(p); g.userData.piso = alto; g.userData.pedestal = p;

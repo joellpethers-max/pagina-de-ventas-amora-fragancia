@@ -26,6 +26,15 @@ const mirar = new IntersectionObserver(es => es.forEach(async e => {
 }), { rootMargin: '300px' });
 export const cajaFoto = (p, tag = 'button', extra = '') => `<${tag} class="foto" ${tag === 'button' ? `type="button" aria-label="Ver ${esc(p.nombre)}"` : ''} ${extra} ${p.foto ? `data-foto="${esc(p.foto)}" data-alt="${esc(p.nombre)}"` : ''}>${sinFoto(p)}</${tag}>`;
 export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => mirar.observe(e));
+// ---------- 3D de cada perfume ----------
+const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
+export async function objeto3d(p, lado) { // la foto convertida en objeto, o un frasco genérico si no hay foto
+  const M = await import('./foto3d.js'), foto = p.foto && await E.motor.foto(p.foto);
+  return foto ? M.modelo(foto, p.volumen ? await E.motor.silueta(p.foto) : null, lado) : M.frasco(forma(p));
+}
+function animarTarjetas(r) {
+  import('./foto3d.js').then(M => $$('.prod .foto', r).forEach(el => { const p = buscar(E.t, el.dataset.ver); if (p && el.isConnected && !el.crear3d) M.animar(el, () => objeto3d(p, 520)); })).catch(e => console.warn('Sin 3D:', e.message));
+}
 
 // ---------- vitrina ----------
 const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -58,7 +67,7 @@ function pintarVitrina() {
   escena?.enfocar(sec?.id ?? null);
   $$('header nav a').forEach(x => x.toggleAttribute('aria-current', x.hash.slice(1) === sec?.id));
   $('#secciones').innerHTML = sec ? vSeccion(sec) : vInicio();
-  activarFotos($('#secciones'));
+  activarFotos($('#secciones')); animarTarjetas($('#secciones'));
 }
 const igValido = u => /^[\w.]+$/.test(u);
 // Cada sección es un panel propio, elegido por la dirección (#originales, #replicas, #only-you).
@@ -78,7 +87,7 @@ function vSeccion(s) {
     <select data-orden="${s.id}" id="orden-${s.id}" aria-label="Ordenar ${s.nombre}">${opciones([['', 'Orden de la tienda'], ['menor', 'Menor precio'], ['mayor', 'Mayor precio']], v.orden)}</select></div>
     <div data-grilla="${s.id}">${grilla(s)}</div></section>`;
 }
-function repintar(id) { const c = $(`[data-grilla="${id}"]`); if (c) { c.innerHTML = grilla(SECCIONES.find(s => s.id === id)); activarFotos(c); } }
+function repintar(id) { const c = $(`[data-grilla="${id}"]`); if (c) { c.innerHTML = grilla(SECCIONES.find(s => s.id === id)); activarFotos(c); animarTarjetas(c); } }
 
 function agregar(l) {
   const k = x => x.tipo + x.id + (x.ids || []).join();
@@ -90,16 +99,15 @@ function agregar(l) {
 function verProducto(id) {
   const p = buscar(E.t, id); if (!p) return;
   const d = ventana(`<div class="ficha"><div class="giro">${cajaFoto(p, 'div')}</div><div><h2>${esc(p.nombre)}</h2><p>${esc([SECCIONES.find(s => s.id === p.seccion).nombre, p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</p>${p.seccion !== 'originales' ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}<p style="margin:12px 0;white-space:pre-line">${esc(p.descripcion)}</p><p class="precio" style="margin-bottom:14px">${gs(p.precio)}</p><button class="btn" type="button">Agregar al carrito</button></div></div>`, 'ancha');
-  activarFotos(d); if (!p.foto) girar(d, p); $('.btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
+  activarFotos(d); girar(d, $('.giro', d), p); $('.btn', d).onclick = () => { d.close(); agregar({ tipo: 'producto', id }); };
 }
-// Sin foto, el detalle muestra el frasco en 3D con el nombre del perfume.
-async function girar(d, p) {
+// Muestra un perfume en 3D dentro de una ventana. Devuelve cómo cerrarlo, o null si el equipo no puede.
+export async function girar(d, caja, p, hecho) {
   try {
-    const { crear } = await import('./escena.js'); if (!d.open) return;
-    const caja = $('.giro', d), n = semilla(p.nombre), forma = { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion];
-    const v = crear(caja, { base: false, frascos: [{ id: p.id, forma, color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }] });
-    v.enfocar(p.id); caja.classList.add('lista3d'); d.addEventListener('close', () => v.destruir());
-  } catch (e) { console.warn('Sin 3D:', e.message); }
+    const [{ crear }, g] = await Promise.all([import('./escena.js'), hecho || objeto3d(p)]); if (!d.open) return null;
+    const v = crear(caja, { base: false, frascos: [{ id: 'uno', modelo: g }] }); v.enfocar('uno'); caja.classList.add('lista3d');
+    const fin = () => { v.destruir(); caja.classList.remove('lista3d'); d.removeEventListener('close', fin); }; d.addEventListener('close', fin); return fin;
+  } catch (e) { console.warn('Sin 3D:', e.message); return null; }
 }
 function armarPack(sec) {
   const c = E.t.perso[sec], ps = E.t.productos.filter(p => p.seccion === sec && visible(p));
@@ -163,7 +171,7 @@ $('#secciones').addEventListener('click', e => {
 });
 $('#secciones').addEventListener('change', e => { const s = e.target.dataset.orden; if (s) { vista[s].orden = e.target.value; repintar(s); } });
 $('#secciones').addEventListener('input', e => { const q = e.target.dataset.q; if (q) { vista[q].q = e.target.value; repintar(q); } });
-$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); activarFotos($('#secciones')); } });
+$('#buscar').addEventListener('input', () => { if (E.t) { $('#secciones').innerHTML = vInicio(); activarFotos($('#secciones')); animarTarjetas($('#secciones')); } });
 $('#buscar').addEventListener('keydown', e => { if (e.key === 'Enter') $('#secciones').scrollIntoView(); });
 // Enlace que llega en el mensaje de WhatsApp: abre ese pedido, solo para el administrador.
 function abrirEnlace() {
@@ -193,8 +201,8 @@ async function iniciar3d() {
 if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
   let ult = null; const soltar = () => { ult?.style.removeProperty('--rx'); ult?.style.removeProperty('--ry'); ult = null; };
   document.addEventListener('pointermove', e => {
-    const c = e.target.closest?.('.prod .foto, .pack, .puerta'); if (c !== ult) soltar(); if (!c) return; ult = c;
-    const b = c.getBoundingClientRect(), f = c.classList.contains('foto') ? 16 : 8;
+    const c = e.target.closest?.('.pack, .puerta'); if (c !== ult) soltar(); if (!c) return; ult = c;
+    const b = c.getBoundingClientRect(), f = 8;
     c.style.setProperty('--ry', ((e.clientX - b.left) / b.width - .5) * f + 'deg'); c.style.setProperty('--rx', (.5 - (e.clientY - b.top) / b.height) * f + 'deg');
   });
   document.addEventListener('pointerleave', soltar);

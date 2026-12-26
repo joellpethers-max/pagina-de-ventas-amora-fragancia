@@ -16,10 +16,10 @@ if(fb){await p.waitForSelector('.puerta');
 else{await p.waitForSelector('.puerta');await p.screenshot({path:S('inicio')});await p.click('nav a[href="#replicas"]');await p.waitForSelector('.prod');ck('un panel por seccion',await p.locator('.sec').count()===1&&await p.textContent('#titulo')==='Réplicas'&&await p.isHidden('#buscar'));await p.screenshot({path:S('seccion')});await p.click('#logo');await p.fill('#buscar','mora');ck('busqueda general',await p.locator('.prod').count()===2);await p.fill('#buscar','');}
 await p.click('#btn-admin');await p.waitForSelector('#panel:not([hidden]) .tabs');
 await p.click('[data-tab=productos]');
-for(let i=1;i<=(fb?4:1);i++){await p.click('[data-nuevo]');await p.fill('#e-nom','<b>Prueba</b> '+i);await p.fill('#e-pre',String(i*100)+'.000');await p.setInputFiles('#e-foto',{name:'a.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#e-prev img');await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});}
+for(let i=1;i<=(fb?4:1);i++){await p.click('[data-nuevo]');await p.fill('#e-nom','<b>Prueba</b> '+i);await p.fill('#e-pre',String(i*100)+'.000');await p.setInputFiles('#e-foto',{name:'a.png',mimeType:'image/png',buffer:png});await p.waitForSelector('#e-prev img',{state:'attached'});await p.click('dialog [type=submit]');await p.waitForSelector('dialog',{state:'detached'});}
 ck('producto con foto y texto escapado',await p.locator('#regs b',{hasText:'<b>Prueba</b> 1'}).count()===1);
 await p.setInputFiles('#varias',[{name:'mi_perfume-uno.png',mimeType:'image/png',buffer:png},{name:'dos.png',mimeType:'image/png',buffer:png}]);await p.click('#v-ok');await p.waitForSelector('dialog',{state:'detached'});
-ck('fotos en lote',await p.locator('#regs b',{hasText:'mi perfume uno'}).count()===1);
+await p.waitForTimeout(300);ck('fotos en lote',await p.locator('#regs b',{hasText:'mi perfume uno'}).count()===1);
 await p.screenshot({path:S('panel')});
 await p.click('[data-tab=packs]');await p.click('[data-npack=originales]');await p.fill('#k-n','2');await p.click('#k-auto');await p.screenshot({path:S('pack')});
 const bar=await p.$$eval('.lista input:checked',x=>x.length),pr=await p.inputValue('#k-pre');ck('pack auto 2 baratos, precio '+pr,bar===2&&(!fb||pr==='270000'));
