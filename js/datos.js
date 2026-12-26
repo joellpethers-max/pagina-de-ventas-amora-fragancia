@@ -13,6 +13,10 @@ const completar = t => {
 function motorDemo() {
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem('amora.' + k)) ?? d; } catch { return d; } };
   const poner = (k, v) => { try { localStorage.setItem('amora.' + k, JSON.stringify(v)); } catch { throw new Error('El navegador no tiene más espacio para la demostración.'); } };
+  // Las fotos HD no entran en localStorage: van a IndexedDB.
+  const caja = new Promise((ok, mal) => { const r = indexedDB.open('amora', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); caja.catch(() => {});
+  const fotos = async (modo, fn) => { const tx = (await caja).transaction('fotos', modo), r = fn(tx.objectStore('fotos')); return new Promise((ok, mal) => { tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => mal(new Error('El navegador no tiene más espacio para la demostración.')); }); };
+  const leerFoto = id => fotos('readonly', s => s.get(id)).catch(() => null);
   let t = completar(leer('tienda', null) || EJEMPLO()), admin = false, alTienda, alAdmin, alPedidos;
   return {
     demo: true,
@@ -20,10 +24,10 @@ function motorDemo() {
     async entrar() { admin = true; alAdmin(true); },
     async salir() { admin = false; alAdmin(false); },
     async cambiar(fn) { const c = structuredClone(t); fn(c); poner('tienda', c); t = c; alTienda(t); },
-    async subirFoto(data, silueta) { const id = nuevoId(); poner('foto.' + id, data); if (silueta) poner('sil.' + id, silueta); return id; },
-    async silueta(id) { return leer('sil.' + id, null); },
-    async foto(id) { return leer('foto.' + id, null); },
-    async borrarFoto(id) { try { localStorage.removeItem('amora.foto.' + id); localStorage.removeItem('amora.sil.' + id); } catch {} },
+    async subirFoto(data, silueta) { const id = nuevoId(); await fotos('readwrite', s => s.put({ data, silueta }, id)); return id; },
+    async silueta(id) { return (await leerFoto(id))?.silueta ?? leer('sil.' + id, null); },
+    async foto(id) { return (await leerFoto(id))?.data ?? leer('foto.' + id, null); },
+    async borrarFoto(id) { await fotos('readwrite', s => s.delete(id)); try { localStorage.removeItem('amora.foto.' + id); localStorage.removeItem('amora.sil.' + id); } catch {} },
     async crearPedido(p, comp) {
       const id = nuevoId(20), ps = leer('pedidos', []);
       poner('comp.' + id, comp);

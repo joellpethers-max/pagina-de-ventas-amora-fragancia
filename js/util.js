@@ -72,20 +72,20 @@ export const enlaceWa = (num, txt) => `https://wa.me/${telefono(num)}?text=${enc
 export const enlaceMapa = u => `https://www.google.com/maps?q=${Number(u.lat)},${Number(u.lng)}`;
 
 // ---------- fotos ----------
-export function achicar(file, lado = 900, tope = 180000) {
+export function achicar(file, lado = 900, tope = 180000, calidad = .82) { // file: archivo o dirección data:
   return new Promise((ok, mal) => {
-    const url = URL.createObjectURL(file), img = new Image();
+    const url = typeof file === 'string' ? file : URL.createObjectURL(file), img = new Image();
     img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No pude leer esa imagen. Probá con una foto JPG o PNG.')); };
     img.onload = () => {
       URL.revokeObjectURL(url);
-      let e = Math.min(1, lado / Math.max(img.width, img.height)), q = .82, out;
+      let e = Math.min(1, lado / Math.max(img.width, img.height)), q = calidad, out;
       do {
         const c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(img.width * e)); c.height = Math.max(1, Math.round(img.height * e));
-        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
         x.drawImage(img, 0, 0, c.width, c.height);
-        out = c.toDataURL('image/jpeg', q); q -= .08; e *= .88;
-      } while (out.length > tope && q > .3);
+        out = c.toDataURL('image/jpeg', q); q -= .05; if (q < .7) e *= .9;
+      } while (out.length > tope && e > .05);
       ok(out);
     };
     img.src = url;

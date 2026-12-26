@@ -51,7 +51,7 @@ function moras(r) {
 // frascos: [{id, forma, color, tapa, arriba, abajo, x}]
 export function crear(caja, { frascos, base = true, alTocar, alMover }) {
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true;
+  r.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.5), 2.5)); r.shadowMap.enabled = true;
   const lienzo = r.domElement; lienzo.setAttribute('aria-hidden', 'true'); caja.append(lienzo);
   const s = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 60);
   ambiente(r, s);
@@ -131,6 +131,6 @@ export function crear(caja, { frascos, base = true, alTocar, alMover }) {
   medir();
   return {
     enfocar(id) { if (id === foco) return; foco = id; encuadrar(); pedir(); },
-    destruir() { vivo = false; cancelAnimationFrame(cuadro); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', pedir); s.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); s.environment.dispose(); r.dispose(); r.forceContextLoss(); lienzo.remove(); },
+    destruir() { vivo = false; cancelAnimationFrame(cuadro); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', pedir); s.traverse(o => { o.geometry?.dispose(); for (const t of ['map', 'emissiveMap', 'alphaMap']) o.material?.[t]?.dispose(); o.material?.dispose(); }); s.environment.dispose(); r.dispose(); r.forceContextLoss(); lienzo.remove(); },
   };
 }

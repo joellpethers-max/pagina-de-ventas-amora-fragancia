@@ -28,12 +28,14 @@ export const cajaFoto = (p, tag = 'button', extra = '') => `<${tag} class="foto"
 export const activarFotos = (r = document) => $$('[data-foto]', r).forEach(e => mirar.observe(e));
 // ---------- 3D de cada perfume ----------
 const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
-export async function objeto3d(p, lado) { // la foto convertida en objeto, o un frasco genérico si no hay foto
-  const M = await import('./foto3d.js'), foto = p.foto && await E.motor.foto(p.foto);
-  return foto ? M.modelo(foto, p.volumen ? await E.motor.silueta(p.foto) : null, lado) : M.frasco(forma(p));
+export async function objeto3d(p, lado = 1600) { // la foto convertida en objeto, o un frasco genérico si no hay foto
+  const M = await import('./foto3d.js'), m = E.motor, chico = lado < 700, a = chico ? p.foto : p.hd || p.foto, b = chico ? p.atras : p.atrasHd || p.atras;
+  const [foto, foto2] = await Promise.all([a && m.foto(a), b && m.foto(b)]); if (!foto) return M.frasco(forma(p));
+  const [sil, sil2] = p.volumen ? await Promise.all([m.silueta(a), b && m.silueta(b)]) : [];
+  return M.modelo({ foto, foto2, sil, sil2, cuerpo: p.cuerpo }, lado);
 }
 function animarTarjetas(r) {
-  import('./foto3d.js').then(M => $$('.prod .foto', r).forEach(el => { const p = buscar(E.t, el.dataset.ver); if (p && el.isConnected && !el.crear3d) M.animar(el, () => objeto3d(p, 520)); })).catch(e => console.warn('Sin 3D:', e.message));
+  import('./foto3d.js').then(M => $$('.prod .foto', r).forEach(el => { const p = buscar(E.t, el.dataset.ver); if (p && el.isConnected && !el.crear3d) M.animar(el, () => objeto3d(p, 640)); })).catch(e => console.warn('Sin 3D:', e.message));
 }
 
 // ---------- vitrina ----------
