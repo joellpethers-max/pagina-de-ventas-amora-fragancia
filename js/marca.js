@@ -2,6 +2,7 @@
 import { $, $$, esc, gs, verPrecio, enOferta, SECCIONES, ANIMOS, MOMENTOS, visible, comprable, precioDe, accion, ventana, aviso } from './util.js';
 import { separar, fotoNota, tonoNota } from './notas.js';
 import { mini, frasco, llenar, aromas } from './vitrina.js';
+import { ordenar, bloques, vBloques, vCasas } from './marcas.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const plano = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let X = null; export const usar = x => { X = x; };
@@ -41,14 +42,14 @@ export function vaho(caja) {
 }
 
 // ---------- buscador: por nombre, ingrediente o sensación ----------
-const texto = p => plano([p.nombre, p.descripcion, p.familia, ...notas(p), p.siente, p.momento, p.genero, SECCIONES.find(s => s.id === p.seccion)?.nombre].join(' '));
+const texto = p => plano([p.nombre, p.marca, p.descripcion, p.familia, ...notas(p), p.siente, p.momento, p.genero, SECCIONES.find(s => s.id === p.seccion)?.nombre].join(' '));
 export function buscador(q0 = '') {
   const d = $('#lupa'), i = $('#buscar'), r = $('#lupa-r');
   const ver = () => {
-    const q = plano(i.value).trim().split(/\s+/).filter(Boolean), ps = todos();
+    const q = plano(i.value).trim().split(/\s+/).filter(Boolean), ps = ordenar(todos());
     if (!q.length) { const a = aromas(X.tienda()).toSorted((x, y) => y.ps.length - x.ps.length).slice(0, 8), an = ANIMOS.filter(s => ps.some(p => p.siente === s)); r.innerHTML = `${a.length ? `<h3>Probá con un ingrediente</h3><div class="lu-a">${a.map(x => `<button type="button" data-q="${esc(x.n)}"><img src="${fotoNota(x.n)}" alt="" decoding="async"><b>${esc(may(x.n))}</b></button>`).join('')}</div>` : ''}${an.length ? `<h3>O con cómo te querés sentir</h3><div class="lu-s">${an.map(x => `<button type="button" data-q="${x}">${x}</button>`).join('')}</div>` : ''}`; return; }
     const van = ps.filter(p => { const t = texto(p); return q.every(w => t.includes(w)); }).sort((a, b) => plano(b.nombre).includes(q[0]) - plano(a.nombre).includes(q[0]));
-    r.innerHTML = van.length ? `<h3>${van.length === 1 ? '1 perfume' : van.length + ' perfumes'}</h3><div class="lu-r">${van.slice(0, 40).map(p => { const n = [...new Set(notas(p).filter(n => q.some(w => plano(n).includes(w))).map(n => n[0].toLowerCase() + n.slice(1)))]; return `<button type="button" class="lu-p" data-ver="${esc(p.id)}">${mini(p)}<span><b>${esc(p.nombre)}</b><small>${esc([tienda1(p), p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}${n.length ? `. Con ${esc(lista(n))}` : ''}</small><em>${verPrecio(p)}</em></span></button>`; }).join('')}</div>` : `<h3>No encontramos “${esc(i.value.trim())}”</h3><p>Probá con otra palabra, o contanos qué buscás y te ayudamos.</p>${X.wa() ? `<a class="btn" href="${esc(X.wa('Hola, busco este perfume: ' + i.value.trim()))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>` : ''}`; llenar(r);
+    r.innerHTML = van.length ? `<h3>${van.length === 1 ? '1 perfume' : van.length + ' perfumes'}</h3><div class="lu-r">${van.slice(0, 40).map(p => { const n = [...new Set(notas(p).filter(n => q.some(w => plano(n).includes(w))).map(n => n[0].toLowerCase() + n.slice(1)))]; return `<button type="button" class="lu-p" data-ver="${esc(p.id)}">${mini(p)}<span><b>${esc(p.nombre)}</b><small>${esc([p.marca || tienda1(p), p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}${n.length ? `. Con ${esc(lista(n))}` : ''}</small><em>${verPrecio(p)}</em></span></button>`; }).join('')}</div>` : `<h3>No encontramos “${esc(i.value.trim())}”</h3><p>Probá con otra palabra, o contanos qué buscás y te ayudamos.</p>${X.wa() ? `<a class="btn" href="${esc(X.wa('Hola, busco este perfume: ' + i.value.trim()))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>` : ''}`; llenar(r);
   };
   if (!d.dataset.ok) { d.dataset.ok = 1; i.addEventListener('input', ver); d.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === d || b?.classList.contains('cerrar')) return d.close(); if (!b) return; if (b.dataset.q) { i.value = b.dataset.q; ver(); i.focus(); } else if (b.dataset.ver) { d.close(); X.ver(b.dataset.ver); } }); $('form', d).onsubmit = e => { e.preventDefault(); i.blur(); }; }
   i.value = q0; ver(); d.showModal(); i.focus();
@@ -64,14 +65,15 @@ export const irA = s => { const e = $(s); if (e && !$('#vitrina').hidden) e.scro
 // ---------- colección completa, con filtros que reacomodan las tarjetas ----------
 const FILTROS = [['', 'Todos'], ...SECCIONES.map(s => ['s:' + s.id, s.nombre]), ['g:Mujer', 'Para ella'], ['g:Hombre', 'Para él'], ['g:Unisex', 'Unisex'], ['m:De noche', 'De noche']];
 const pasa = (p, f) => !f || (f[0] === 's' ? p.seccion === f.slice(2) : f[0] === 'g' ? p.genero === f.slice(2) : p.momento === f.slice(2) || p.momento === 'Día y noche');
-let filtro = '', todas = false; const TOPE = 16;
+let filtro = '', todas = false; const TOPE = 16, enOrden = () => bloques(todos()).flatMap(b => b.ps);
 export function vColeccion(tarjeta) {
   const ps = todos(); if (!ps.length) return ''; const hay = FILTROS.filter(([f]) => !f || (n => n && n < ps.length)(ps.filter(p => pasa(p, f)).length)); if (!hay.some(([f]) => f === filtro)) filtro = '';
-  return `<section class="colec" id="coleccion"><div class="col-t"><h2>La colección</h2><p aria-live="polite" id="col-n"></p></div>${hay.length > 1 ? `<div class="col-f" role="group" aria-label="Filtrar la colección">${hay.map(([f, t]) => `<button type="button" data-col="${esc(f)}" aria-pressed="${f === filtro}">${t}</button>`).join('')}</div>` : ''}<div class="grilla">${ps.map(tarjeta).join('')}</div><p class="mas" hidden><button class="btn claro" type="button" id="col-mas"></button></p></section>`;
+  return `<section class="colec" id="coleccion"><div class="col-t"><h2>La colección</h2><p aria-live="polite" id="col-n"></p></div>${(c => c ? `<div class="casas corrida" role="group" aria-label="Diseñadores">${c}</div>` : '')(vCasas(ps, mini))}${hay.length > 1 ? `<div class="col-f" role="group" aria-label="Filtrar la colección">${hay.map(([f, t]) => `<button type="button" data-col="${esc(f)}" aria-pressed="${f === filtro}">${t}</button>`).join('')}</div>` : ''}<div class="grilla">${vBloques(ps, tarjeta)}</div><p class="mas" hidden><button class="btn claro" type="button" id="col-mas"></button></p></section>`;
 }
 export function animarColeccion(raiz) {
-  const s = $('#coleccion', raiz); if (!s) return; const ps = todos(), cs = $$('.grilla>.prod', s);
+  const s = $('#coleccion', raiz); if (!s) return; const ps = enOrden(), cs = $$('.grilla>.prod', s), ts = $$('.marca-t', s).map(t => { const l = []; for (let e = t.nextElementSibling; e?.matches('.prod'); e = e.nextElementSibling) l.push(e); return [t, l]; });
   const poner = mover => { const a = mover && !quieto ? new Map(cs.filter(c => !c.hidden).map(c => [c, c.getBoundingClientRect()])) : null; let n = 0, v = 0; cs.forEach((c, i) => { const si = pasa(ps[i], filtro); n += si; c.hidden = !si || !todas && v >= TOPE; v += !c.hidden; });
+    ts.forEach(([t, l]) => { t.hidden = l.every(c => c.hidden); const k = l.filter(c => pasa(ps[cs.indexOf(c)], filtro)).length; $('span', t).textContent = k === 1 ? '1 perfume' : k + ' perfumes'; });
     $('#col-n', s).textContent = n === 1 ? '1 perfume' : n + ' perfumes'; const m = $('.mas', s); m.hidden = v >= n; $('#col-mas', s).textContent = `Ver los ${n} perfumes`;
     if (a) cs.forEach(c => { if (c.hidden) return; const b = a.get(c), r = c.getBoundingClientRect(); if (r.top > innerHeight * 1.5) return; c.animate(b ? [{ transform: `translate(${b.left - r.left}px,${b.top - r.top}px)` }, { transform: 'none' }] : [{ opacity: 0, transform: 'scale(.86) translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)' }); }); };
   s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if ('col' in b.dataset) { filtro = b.dataset.col; todas = false; $$('[data-col]', s).forEach(x => x.setAttribute('aria-pressed', x === b)); poner(true); } else if (b.id === 'col-mas') { todas = true; poner(true); } }); poner(false);

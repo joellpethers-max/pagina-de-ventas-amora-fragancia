@@ -1,35 +1,12 @@
 // Foto viva: la foto real del perfume, recortada y sin deformarla, en un escenario que responde al dedo.
 // Nada se reconstruye: se inclina, brilla, se refleja, se acerca y rocía, pero siempre es la foto.
-import { cargar, lienzo } from './recorte.js';
+import { hacer } from './taller.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const resorte = (o, k, meta, dt, dureza, freno) => { const v = k + 'V'; o[v] = (o[v] || 0) + ((meta - o[k]) * dureza - (o[v] || 0) * freno) * dt; o[k] += o[v] * dt; };
 const limite = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Une foto y silueta en una imagen transparente, ajustada al perfume. Devuelve { url, tono, corte }.
-export async function recorte(src, sil, lado = 1600) { // sil: 'alfa' si la imagen ya es transparente
-  const im = await cargar(src), e = Math.min(1, lado / Math.max(im.width, im.height)), w = Math.round(im.width * e), h = Math.round(im.height * e);
-  const c = lienzo(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h);
-  const I = x.getImageData(0, 0, w, h), p = I.data; let x0 = 0, y0 = 0, x1 = w - 1, y1 = h - 1;
-  if (sil) {
-    const m = lienzo(w, h).getContext('2d', { willReadFrequently: true }); m.imageSmoothingQuality = 'high'; m.drawImage(sil === 'alfa' ? im : await cargar(sil), 0, 0, w, h); const a = m.getImageData(0, 0, w, h).data;
-    x0 = w; y0 = h; x1 = y1 = 0;
-    for (let i = 0; i < w * h; i++) { const v = a[i * 4 + 3]; p[i * 4 + 3] = v; if (v > 40) { const X = i % w, Y = (i / w) | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; } }
-    if (x1 - x0 < 8 || y1 - y0 < 8) return recorte(src, null, lado);
-    // el borde toma el color de adentro del frasco: así no queda un hilo del fondo viejo
-    const R = Math.max(3, Math.round(Math.max(w, h) / 260)), O = p.slice(), N = 8, giro = Array.from({ length: N }, (_, k) => [Math.cos(k * 2 * Math.PI / N), Math.sin(k * 2 * Math.PI / N)]), al = (X, Y) => X < 0 || Y < 0 || X >= w || Y >= h ? 0 : O[(Y * w + X) * 4 + 3];
-    for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) {
-      const i = (Y * w + X) * 4, v = O[i + 3]; if (v < 3 || v > 250 && al(X - R, Y) > 250 && al(X + R, Y) > 250 && al(X, Y - R) > 250 && al(X, Y + R) > 250) continue;
-      let r = 0, g = 0, b = 0, n = 0; for (let d = R; d <= R * 2.5 && !n; d += R * .75) for (const [u, t] of giro) { const q = Math.round(X + u * d), s = Math.round(Y + t * d); if (al(q, s) < 250 || al(Math.round(X + u * (d + R)), Math.round(Y + t * (d + R))) < 250) continue; const j = (s * w + q) * 4; r += O[j]; g += O[j + 1]; b += O[j + 2]; n++; }
-      if (!n) continue; const k = v > 250 ? .45 : .85; p[i] += (r / n - p[i]) * k; p[i + 1] += (g / n - p[i + 1]) * k; p[i + 2] += (b / n - p[i + 2]) * k;
-    }
-    x.putImageData(I, 0, 0);
-  }
-  // color del escenario: el más vivo del perfume
-  let r = 0, g = 0, b = 0, n = .001; for (let i = 0; i < p.length; i += 64) { if (p[i + 3] < 200) continue; const M = Math.max(p[i], p[i + 1], p[i + 2]), v = (M - Math.min(p[i], p[i + 1], p[i + 2])) ** 2 + 1; r += p[i] * v; g += p[i + 1] * v; b += p[i + 2] * v; n += v; }
-  const W = x1 - x0 + 1, H = y1 - y0 + 1, o = lienzo(W, H); o.getContext('2d').drawImage(c, -x0, -y0);
-  const blob = await new Promise(ok => o.toBlob(ok, sil ? 'image/png' : 'image/jpeg', .93));
-  return { url: URL.createObjectURL(blob), tono: [r / n, g / n, b / n].map(Math.round), corte: !!sil };
-}
+export async function recorte(src, sil, lado = 1600) { const { blob, tono, corte } = await hacer(src, sil, { lado, grande: true }); return { url: URL.createObjectURL(blob), tono, corte }; } // sil: 'alfa' si la imagen ya es transparente
 
 const vivas = new Set(); let cuadro = 0, antes = 0;
 const pedir = () => { if (!cuadro && !document.hidden) cuadro = requestAnimationFrame(dibujar); };
@@ -65,6 +42,11 @@ export function montar(caja, { frente, atras, nombre = '', grande = false, fijo 
       el.style.setProperty('--luz', 50 - s.ry * 2.6 + '%'); if (gotas.length) nube(dt);
     },
     acercar(k) { meta.z = limite(meta.z * k, 1, 4); if (meta.z < 1.05) { meta.z = 1; meta.px = meta.py = 0; } tope(); pedir(); },
+    // pasa a una versión más nítida de la misma foto, sin reiniciar el movimiento
+    async cambiar(c) {
+      await Promise.all([c.frente, c.atras].filter(Boolean).map(async f => { const i = new Image(); i.src = f.url; await i.decode(); })); if (!vivas.has(v)) return;
+      for (const [f, k] of [[c.frente, '.del'], [c.atras, '.det']]) { const q = f && el.querySelector(k); if (!q) continue; q.style.setProperty('--m', `url('${f.url}')`); q.querySelectorAll('img').forEach(i => { i.src = f.url; }); }
+    },
     girar() { meta.vuelta = meta.vuelta ? 0 : 180; meta.z = 1; meta.px = meta.py = 0; tope(); pedir(); return !!meta.vuelta; },
     rociar() {
       if (quieto || !frente.corte) return; const b = im.getBoundingClientRect(), c = el.getBoundingClientRect(), an = Math.min(b.width, b.height * im.naturalWidth / im.naturalHeight), al = Math.min(b.height, b.width * im.naturalHeight / im.naturalWidth), x = b.left - c.left + b.width / 2, y = b.bottom - c.top - al * .95; s.rxV = (s.rxV || 0) - 60;

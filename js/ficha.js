@@ -1,6 +1,7 @@
 // Ficha del perfume: carrusel con la foto real, el frasco entre sus ingredientes y cada nota por separado.
 import { $, $$, esc, gs, SECCIONES, visible, verPrecio, comprable, precioDe, accion } from './util.js';
 import { vParecidos } from './marca.js';
+import { slug } from './marcas.js';
 import { separar, dibujo, fotoNota, tonoNota, esLiviana } from './notas.js';
 const PARTES = [['Salida', 'lo primero que se siente', 'salida'], ['Corazón', 'lo que queda al rato', 'corazon'], ['Fondo', 'lo que dura en la piel', 'fondo']];
 const notasDe = p => PARTES.map(([n, q, k]) => [n, q, separar(p[k])]).filter(x => x[2].length);
@@ -40,7 +41,7 @@ export function htmlFicha(p, t, foto) {
     ...(todas.length ? [`<figure class="lam escena" aria-label="${esc(p.nombre)} con ${esc(todas.flatMap(x => x.nombres).join(', '))}">${FONDO}${todas.map((x, i) => { const [X, Y, W, Z] = lugares[i]; return `<div class="ing${Z < 2 ? ' lejos' : ''}" style="--x:${X}%;--y:${Y}%;--w:${W}cqw;--z:${Z};--d:${(i % 5) * 70}ms;--de:${X < 50 ? -40 : 40}%">${ver(x.n)}</div>`; }).join('')}<div class="frasco"></div></figure>`] : []),
     ...todas.map(({ n, parte, nombres }) => { const f = fotoNota(n), eco = f ? `<img class="eco a" src="${f}" alt="" loading="lazy" draggable="false"><img class="eco b" src="${f}" alt="" loading="lazy" draggable="false">` : ''; return `<figure class="lam sola" style="--t:${tonoNota(n)}">${FONDO}${eco}<div class="pieza">${ver(n)}${f ? ver(n, 'refl') : ''}</div><figcaption>${esc(nombres.join(' y '))}<small>${parte}</small></figcaption></figure>`; })];
   return `<div class="ficha2"><div class="carril-f"><div class="lams" tabindex="0" aria-label="Fotos de ${esc(p.nombre)}">${laminas.join('')}</div>${laminas.length > 1 ? flecha(-1, 'Foto anterior', 'izq') + flecha(1, 'Foto siguiente', 'der') + `<div class="pts-f" aria-hidden="true">${laminas.map((_, i) => `<i ${i ? '' : 'class="si"'}></i>`).join('')}</div>` : ''}</div>
-  <div class="datos-f"><h2>${esc(p.nombre)}</h2><p class="sub">${esc([SECCIONES.find(s => s.id === p.seccion)?.nombre, p.genero].filter(Boolean).join(', '))}</p>${replica ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}
+  <div class="datos-f">${p.marca ? `<a class="marca-f" href="#marca-${slug(p.marca)}">${esc(p.marca)}</a>` : ''}<h2>${esc(p.nombre)}</h2><p class="sub">${esc([SECCIONES.find(s => s.id === p.seccion)?.nombre, p.genero].filter(Boolean).join(', '))}</p>${replica ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}
   ${p.familia ? `<p class="familia">${esc(p.familia)}</p>` : ''}
   ${iguales.length > 1 ? `<div class="mls" role="group" aria-label="Tamaño">${iguales.map(q => `<button type="button" data-ml="${esc(q.id)}" aria-pressed="${q.id === p.id}">${q.ml} ml</button>`).join('')}</div>` : p.ml ? `<div class="mls"><b>${p.ml} ml</b></div>` : ''}
   <button class="btn compra" type="button">${p.precio > 0 ? `<span>Agregar al carrito</span><b>${verPrecio(p)}</b>` : '<span>Consultar precio por WhatsApp</span>'}</button>
@@ -54,7 +55,7 @@ export function htmlFicha(p, t, foto) {
 }
 
 // Da vida a la ficha. caras: la foto recortada; alCambiar(id): otro tamaño.
-export function activarFicha(d, { caras, alCambiar }) {
+export function activarFicha(d, { caras, mejor, alCambiar }) {
   const l = $('.lams', d), ls = $$('.lam', l), ps = $$('.pts-f i', d); let en = 0;
   const ir = i => { en = (i + ls.length) % ls.length; l.scrollTo({ left: en * l.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(en * l.clientWidth - l.scrollLeft) > l.clientWidth * 1.5 ? 'instant' : 'smooth' }); };
   const marcar = () => { const i = Math.round(l.scrollLeft / (l.clientWidth || 1)); en = i; ps.forEach((x, j) => x.classList.toggle('si', i === j)); ls.forEach((x, j) => x.classList.toggle('aca', i === j)); };
@@ -64,5 +65,5 @@ export function activarFicha(d, { caras, alCambiar }) {
   $$('[data-ml]', d).forEach(b => { b.onclick = () => b.getAttribute('aria-pressed') === 'true' || alCambiar(b.dataset.ml); });
   activarPiel(d);
   const f = $('.frasco', d);
-  if (f) caras.then(({ frente }) => { const [r, g, b] = frente.tono; f.closest('.escena').style.setProperty('--t', `${r},${g},${b}`); f.innerHTML = frente.corte ? `<img src="${frente.url}" alt="" draggable="false"><img class="refl" src="${frente.url}" alt="" draggable="false">` : ''; if (!frente.corte) f.innerHTML = `<img class="entera" src="${frente.url}" alt="" draggable="false">`; }).catch(() => f.closest('.lam').remove());
+  if (f) caras.then(({ frente }) => { const [r, g, b] = frente.tono; f.closest('.escena').style.setProperty('--t', `${r},${g},${b}`); f.innerHTML = frente.corte ? `<img src="${frente.url}" alt="" draggable="false"><img class="refl" src="${frente.url}" alt="" draggable="false">` : ''; if (!frente.corte) f.innerHTML = `<img class="entera" src="${frente.url}" alt="" draggable="false">`;   mejor?.then(async ({ frente: g }) => { const i = new Image(); i.src = g.url; await i.decode(); $$('img', f).forEach(x => { x.src = g.url; }); }).catch(() => {}); }).catch(() => f.closest('.lam').remove());
 }

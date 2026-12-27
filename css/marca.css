@@ -90,3 +90,17 @@ footer h2{letter-spacing:-.02em}
 .compra b{display:grid;justify-items:end;line-height:1.2}.compra .era{color:#ffd7e4}.compra .hoy{color:#fff}.reg .era-p{display:block;color:#b80f50}
 @media(max-width:360px){.prod .precio{font-size:14px}.prod-p{gap:4px}}
 .prod-p .consulta{white-space:normal;line-height:1.2;min-width:0}
+
+/* ---------- diseñadores ---------- */
+.marca-t{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--linea);padding-bottom:10px;margin-top:18px}.marca-t:first-child{margin-top:0}.marca-t[hidden]{display:none}
+.marca-t h3{font:600 clamp(27px,3.4vw,42px)/1.1 var(--tit);margin:0;min-width:0;text-wrap:balance}.marca-t a{color:inherit;text-decoration:none}.marca-t a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}.marca-t span{color:var(--gris);font-size:15px;white-space:nowrap}
+.de-m{margin:0;color:#8a2a56;font-size:14px;line-height:1.3}
+.marca-f{display:inline-block;padding:12px 0 4px;color:#8a2a56;font-weight:600;text-underline-offset:4px}
+.casas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(calc(50% - 8px),200px),1fr));gap:28px 16px}
+.casa{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;color:var(--tinta);text-decoration:none;min-width:0}.casa-f{display:block;position:relative;width:100%;aspect-ratio:1;border-radius:18px;background:#fbe3ec;margin-bottom:8px;transition:background .25s}.casa:hover .casa-f{background:#f7cfde}.casa-f .fco{position:absolute;inset:11%}.casa-f .fco img{width:100%;height:100%;object-fit:contain}
+.casa b{font:600 19px/1.2 var(--tit);text-wrap:balance}.casa small{color:var(--gris);font-size:14px}
+.casas.corrida{display:flex;overflow-x:auto;gap:14px;margin:0 calc(max(4vw,16px)*-1) 26px;padding:2px max(4vw,16px) 8px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:max(4vw,16px)}.casas.corrida::-webkit-scrollbar{display:none}
+.casas.corrida .casa{flex:0 0 clamp(104px,28vw,140px);scroll-snap-align:start}.casas.corrida .casa b{font-size:16px}
+/* mientras llega la foto se ve el fondo limpio, no un dibujo que después cambia */
+.prod .foto[data-foto]:not(.viva)>svg,.giro:not(.lista3d) .foto[data-foto]>svg{opacity:0}
+@media(max-width:360px){header .logo{font-size:18px}.col-t h2{font-size:34px}}

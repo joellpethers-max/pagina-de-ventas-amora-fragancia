@@ -60,9 +60,10 @@ async function motorFirebase() {
   const emulador = CONFIG.emulador && location.hostname === 'localhost'; // solo para pruebas en la compu
   if (emulador) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
   const ref = F.doc(db, 'publico', 'tienda');
-  const leerFoto = async id => { // una foto nunca cambia de contenido: si ya está guardada en el equipo no se vuelve a bajar
-    const r = F.doc(db, 'fotos', id), s = await F.getDocFromCache(r).catch(() => null);
-    return (s?.exists() ? s : await F.getDoc(r)).data();
+  const enCamino = new Map(); // la foto y su silueta vienen juntas: se bajan una sola vez aunque las pidan dos
+  const leerFoto = id => { // una foto nunca cambia de contenido: si ya está guardada en el equipo no se vuelve a bajar
+    if (!enCamino.has(id)) { const r = F.doc(db, 'fotos', id), q = F.getDocFromCache(r).catch(() => null).then(async s => (s?.exists() ? s : await F.getDoc(r)).data()); enCamino.set(id, q); const fin = () => setTimeout(() => enCamino.delete(id), 4000); q.then(fin, () => enCamino.delete(id)); }
+    return enCamino.get(id);
   };
   const esAdmin = u => !!u && u.emailVerified && CONFIG.admins.includes(u.email?.toLowerCase());
   return {

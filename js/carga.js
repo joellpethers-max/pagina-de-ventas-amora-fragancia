@@ -73,7 +73,7 @@ async function cargar({ subirCara, alTerminar }) {
       est.textContent = `Cargando ${i + 1} de ${van.length}. Dejá esta pantalla abierta.`;
       const listos = (await Promise.all(van.slice(i, i + 4).map(async c => { try {
         const [src, sil] = await Promise.all([aData(`carga/${c.archivo}.webp`), aData(`carga/${c.archivo}.png`)]), [foto, hd] = await subirCara(src, sil);
-        return { id: c.id, nombre: c.nombre, seccion: sec, genero: c.genero, ml: c.ml, precio: 0, descripcion: detalle(c, replica), salida: c.salida, corazon: c.corazon, fondo: c.fondo, familia: c.familia, siente: c.siente, momento: c.momento, dura: '', foto, hd, atras: '', atrasHd: '', volumen: true, disponible: true, corte: 2 };
+        return { id: c.id, nombre: c.nombre, marca: c.marca, seccion: sec, genero: c.genero, ml: c.ml, precio: 0, descripcion: detalle(c, replica), salida: c.salida, corazon: c.corazon, fondo: c.fondo, familia: c.familia, siente: c.siente, momento: c.momento, dura: '', foto, hd, atras: '', atrasHd: '', volumen: true, disponible: true, corte: 2 };
       } catch (e) { mal++; console.error(e); return null; } }))).filter(Boolean);
       try { if (listos.length) await E.motor.cambiar(t => { t.productos.push(...listos.filter(n => !t.productos.some(p => p.id === n.id))); }); hechos += listos.length; }
       catch (e) { mal += listos.length; console.error(e); listos.forEach(p => [p.foto, p.hd].forEach(id => E.motor.borrarFoto(id).catch(() => {}))); }

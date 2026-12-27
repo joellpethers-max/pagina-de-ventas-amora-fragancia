@@ -1,3 +1,4 @@
+import { ORDEN, normal, ordenar } from './marcas.js';
 import { E, cajaFoto, activarFotos, girar } from './app.js';
 import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, comprable, precioDe, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
@@ -68,8 +69,8 @@ async function verComprobante(id) {
 const vProductos = () => `<div class="barra"><button class="btn" type="button" data-nuevo>Agregar perfume</button><label class="btn claro" for="varias" tabindex="0">Subir varias fotos<input id="varias" type="file" accept="image/*" multiple hidden></label>
   <select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div class="avisos" id="cargas"></div><div class="avisos" id="avisos"></div><div id="regs"></div>`;
 function pintarLista() {
-  const q = filtro.q.toLowerCase(), ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && p.nombre.toLowerCase().includes(q));
-  $('#regs').innerHTML = ps.map(p => `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.precio ? '' : ', falta el precio'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small></div>
+  const q = filtro.q.toLowerCase(), ps = ordenar(E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && (p.nombre + ' ' + p.marca).toLowerCase().includes(q)));
+  $('#regs').innerHTML = ps.map(p => `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(p.marca || nombreSeccion(p.seccion))}${p.precio ? '' : ', falta el precio'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small></div>
     <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en Gs." aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.disponible ? 'checked' : ''}>A la venta</label><button class="btn chico claro" type="button" data-editar="${esc(p.id)}">Editar</button></div>`).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));
   import('./arreglar.js').then(A => {
@@ -101,6 +102,7 @@ function fProducto(id) {
   <div class="fila"><a class="btn chico" id="e-goo" target="_blank" rel="noopener">1. Buscar en Google</a><button class="btn chico claro" type="button" data-pegar>2. Pegar la foto copiada</button><label class="btn chico claro" for="e-otra">Elegir una guardada<input id="e-otra" class="oculto" type="file" accept="image/*"></label></div><p class="nota" id="e-ref-e" role="status"></p><div class="cual" id="e-cual" role="group" aria-label="Con qué foto quedarte" hidden></div></div></details>
   <details class="todo ref"${p.atras ? ' open' : ''}><summary>Agregar foto de atrás</summary><div class="ref-p"><label for="e-det"><span>Foto de atrás <small>(opcional)</small></span><input id="e-det" type="file" accept="image/*"></label></div></details>
   <label class="todo" for="e-nom"><span>Nombre</span><input id="e-nom" maxlength="80" required list="e-lista" autocomplete="off" value="${esc(p.nombre)}"><datalist id="e-lista"></datalist></label>
+  <label class="todo" for="e-mar"><span>Diseñador <small>(lo ubica en su marca; las réplicas no lo muestran)</small></span><input id="e-mar" maxlength="60" list="e-marcas" autocomplete="off" placeholder="Por ejemplo, Dior" value="${esc(p.marca || '')}"><datalist id="e-marcas">${ORDEN.map(m => `<option value="${esc(m)}">`).join('')}</datalist></label>
   <div class="todo" id="e-auto" role="status" hidden></div>
   <label for="e-sec"><span>Sección</span><select id="e-sec">${opciones(secs, p.seccion)}</select></label><label for="e-pre"><span>Precio en guaraníes</span><input id="e-pre" inputmode="numeric" required value="${p.precio || ''}"></label><label for="e-ant"><span>Precio de antes <small>(opcional, para ofertas)</small></span><input id="e-ant" inputmode="numeric" value="${p.precioAntes || ''}" aria-describedby="e-ant-n"></label><p class="nota todo" id="e-ant-n" role="status"></p>
   <label for="e-gen"><span>Para</span><select id="e-gen">${opciones(GENEROS, p.genero)}</select></label><label for="e-ml"><span>Mililitros <small>(opcional)</small></span><input id="e-ml" inputmode="numeric" value="${p.ml || ''}"></label>
@@ -123,7 +125,7 @@ function fProducto(id) {
   let familia = p.familia || '', puesto = {}; const auto = $('#e-auto', d), CAMPOS = { 'e-sal': 'salida', 'e-cor': 'corazon', 'e-fon': 'fondo', 'e-sie': 'siente', 'e-mom': 'momento' };
   const completar = (c, C, porFoto) => {
     const poner = (i, v) => { const el = $('#' + i, d); if (!el.value.trim() || el.value === puesto[i]) { el.value = puesto[i] = v; } };
-    if (porFoto) poner('e-nom', c.nombre); paso('ficha', 'listo'); marcaB = c.marca || ''; buscarEnGoogle(); if (porFoto) $('#e-ref', d).open = true; for (const [i, k] of Object.entries(CAMPOS)) poner(i, c[k]); poner('e-des', c.descripcion || C.describir(c, $('#e-sec', d).value !== 'originales')); if (c.ml) poner('e-ml', String(c.ml)); if (c.dura) poner('e-dur', c.dura); if (!id) $('#e-gen', d).value = c.genero; familia = c.familia;
+    if (porFoto) poner('e-nom', c.nombre); paso('ficha', 'listo'); marcaB = c.marca || ''; if (c.marca) poner('e-mar', normal(c.marca)); buscarEnGoogle(); if (porFoto) $('#e-ref', d).open = true; for (const [i, k] of Object.entries(CAMPOS)) poner(i, c[k]); poner('e-des', c.descripcion || C.describir(c, $('#e-sec', d).value !== 'originales')); if (c.ml) poner('e-ml', String(c.ml)); if (c.dura) poner('e-dur', c.dura); if (!id) $('#e-gen', d).value = c.genero; familia = c.familia;
     auto.hidden = false; auto.innerHTML = `<b>${c.ia ? 'Lo reconocí: ' : porFoto ? 'Leí la etiqueta: ' : 'Lo conozco: '}${esc(c.nombre)}, de ${esc(c.marca)}.</b> ${c.seguro === false ? 'No estoy del todo seguro de la versión: comparalo con la caja. ' : ''}Completé la ficha. Revisala antes de guardar. <button class="enlace" type="button">Vaciar</button>`;
     $('button', auto).onclick = () => { for (const [i, v] of Object.entries(puesto)) if ($('#' + i, d).value === v) $('#' + i, d).value = ''; puesto = {}; familia = ''; auto.hidden = true; };
   };
@@ -202,7 +204,7 @@ function fProducto(id) {
     if (!v('e-nom')) return; if (!entero(v('e-pre'))) return error('Escribí el precio.'); if (v('e-ant') && entero(v('e-ant')) <= entero(v('e-pre'))) return error('El precio de antes tiene que ser mayor que el de ahora. Si no hay oferta, dejalo vacío.');
     bt.disabled = true; bt.textContent = 'Guardando…'; await listo;
     try {
-      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), precioAntes: entero(v('e-ant')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false, estrella: $('#e-est2', d).checked, salida: v('e-sal'), corazon: v('e-cor'), fondo: v('e-fon'), dura: v('e-dur'), siente: v('e-sie'), momento: v('e-mom'), familia, corte: del.nueva ? 2 : p.corte || 0, fuente: del.fuente ?? p.fuente ?? '' };
+      const nuevo = { id: id || nuevoId(), nombre: v('e-nom'), marca: normal(v('e-mar')), seccion: v('e-sec'), genero: v('e-gen'), ml: entero(v('e-ml')), precio: entero(v('e-pre')), precioAntes: entero(v('e-ant')), descripcion: v('e-des'), volumen: vol.checked && !!del.sil, dorsoAuto: false, estrella: $('#e-est2', d).checked, salida: v('e-sal'), corazon: v('e-cor'), fondo: v('e-fon'), dura: v('e-dur'), siente: v('e-sie'), momento: v('e-mom'), familia, corte: del.nueva ? 2 : p.corte || 0, fuente: del.fuente ?? p.fuente ?? '' };
       IDS.forEach(k => { nuevo[k] = p[k] || ''; }); if (sacarDet) nuevo.atras = nuevo.atrasHd = '';
       if (del.nueva && del.src) [nuevo.foto, nuevo.hd] = await subirCara(del.src, del.sil);
       if (det.nueva && det.src) [nuevo.atras, nuevo.atrasHd] = await subirCara(det.src, det.sil);
