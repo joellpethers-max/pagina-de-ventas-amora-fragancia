@@ -40,6 +40,11 @@ export const TIENDA_VACIA = () => ({
 export const visible = p => !!p && p.disponible && p.precio > 0;
 export const buscar = (t, id) => t.productos.find(p => p.id === id);
 const aMil = n => Math.floor(n / 1000) * 1000;
+// Oferta opcional: solo si el precio de antes es mayor que el de ahora.
+export const enOferta = p => p.precio > 0 && p.precioAntes > p.precio;
+export const baja = p => Math.floor((p.precioAntes - p.precio) * 100 / p.precioAntes);
+export const verPrecio = p => enOferta(p) ? `<s class="era"><span class="sr">Antes </span>${gs(p.precioAntes)}</s> <span class="hoy"><span class="sr">Ahora </span>${gs(p.precio)}</span>` : gs(p.precio);
+export const cinta = p => enOferta(p) && baja(p) ? `<span class="cinta">-${baja(p)}%</span>` : '';
 export const suma = ps => ps.reduce((a, p) => a + p.precio, 0);
 export const conDescuento = (total, d) => aMil(total * (100 - d) / 100);
 

@@ -1,5 +1,5 @@
 // Portada: los perfumes marcados como estrella se presentan solos a medida que se baja.
-import { $, $$, esc, gs, SECCIONES, visible } from './util.js';
+import { $, $$, esc, gs, verPrecio, SECCIONES, visible } from './util.js';
 import { separar, dibujo, fotoNota } from './notas.js';
 const verNota = n => { const f = fotoNota(n); return f ? `<img src="${f}" alt="" decoding="async">` : dibujo(n); };
 import { CONTORNO, CIUDADES } from './paraguay.js';
@@ -28,7 +28,7 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   ${ps.map((p, i) => `<div class="botella" data-i="${i}"></div>`).join('')}
   ${ps.map((p, i) => `<article class="ficha-e" data-i="${i}"><div class="f1"><h2>${esc(p.nombre)}</h2><p>${esc(datosDe(p))}</p>${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : ''}</div>
     <dl class="f2">${notasDe(p).map(([n, q, l]) => `<div><dt>${n} <small>${q}</small></dt><dd>${esc(l.join(', '))}</dd></div>`).join('')}</dl>
-    <div class="f3"><p class="f3-n">${esc(p.nombre)}</p><p class="precio">${gs(p.precio)}</p><ul>${[p.siente && ['Para sentirte', p.siente.toLowerCase()], p.momento && ['Mejor momento', p.momento.toLowerCase()], p.dura && ['Dura', p.dura]].filter(Boolean).map(([a, b]) => `<li>${a}: <b>${esc(b)}</b></li>`).join('')}</ul><div class="fila"><button class="btn" type="button" data-ag="${i}">Agregar al carrito</button><button class="btn claro" type="button" data-de="${i}">Ver detalle</button></div></div></article>`).join('')}
+    <div class="f3"><p class="f3-n">${esc(p.nombre)}</p><p class="precio">${verPrecio(p)}</p><ul>${[p.siente && ['Para sentirte', p.siente.toLowerCase()], p.momento && ['Mejor momento', p.momento.toLowerCase()], p.dura && ['Dura', p.dura]].filter(Boolean).map(([a, b]) => `<li>${a}: <b>${esc(b)}</b></li>`).join('')}</ul><div class="fila"><button class="btn" type="button" data-ag="${i}">Agregar al carrito</button><button class="btn claro" type="button" data-de="${i}">Ver detalle</button></div></div></article>`).join('')}
   <div class="intro"></div><p class="baja" aria-hidden="true"><span>Bajá y conocelos</span></p>
   <nav class="puntos" aria-label="Perfumes de la portada">${ps.map((p, i) => `<button type="button" data-ir="${i}" aria-label="${esc(p.nombre)}"></button>`).join('')}</nav></div>`;
   const esc0 = $('.escenario', caja), bot = $$('.botella', caja), gig = $$('.gigante', caja), flo = $$('.flotan', caja).map(f => $$('i', f)), fic = $$('.ficha-e', caja), pun = $$('.puntos button', caja), cielo = $('.cielo', caja), intro = $('.intro', caja), baja = $('.baja', caja);

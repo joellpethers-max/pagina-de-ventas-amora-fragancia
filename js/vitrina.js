@@ -1,12 +1,12 @@
 // Piezas interactivas de la tienda: puertas con frascos, rueda de aromas, pasarela, ánimos y bandeja de packs.
-import { $, $$, esc, gs, SECCIONES, ANIMOS, visible, buscar } from './util.js';
+import { $, $$, esc, gs, verPrecio, SECCIONES, ANIMOS, visible, buscar } from './util.js';
 import { separar, fotoNota, tonoNota } from './notas.js';
 import { hsl, datosDe } from './portada.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- el frasco recortado, en cualquier lugar ----------
 export const mini = (p, x = '') => `<span class="fco" data-mini="${esc(p.id)}" ${x}></span>`;
-export const frasco = p => `<button class="fr" type="button" data-ver="${esc(p.id)}">${mini(p)}<b>${esc(p.nombre)}</b><small>${gs(p.precio)}</small></button>`;
+export const frasco = p => `<button class="fr" type="button" data-ver="${esc(p.id)}">${mini(p)}<b>${esc(p.nombre)}</b><small>${verPrecio(p)}</small></button>`;
 let traer = null, tienda = null; const ver = new IntersectionObserver(es => es.forEach(async e => {
   if (!e.isIntersecting) return; const el = e.target; ver.unobserve(el);
   try { const p = el.dataset.mini === 'only-you' ? { nombre: 'Only You', seccion: 'only-you', ml: 0 } : buscar(tienda(), el.dataset.mini); if (!p) return; const { frente: f } = await traer(p, 'g' in el.dataset); el.innerHTML = `<img src="${f.url}" alt="" draggable="false">`; el.classList.toggle('entera', !f.corte); el.classList.add('esta'); el.dispatchEvent(new CustomEvent('tono', { detail: f.tono, bubbles: true })); } catch (x) { console.warn('Frasco:', x.message); }
@@ -66,7 +66,7 @@ export function animarPasarela(raiz, ps, detalle) {
   bs.forEach((b, i) => b.addEventListener('tono', e => { tonos[i] = e.detail; if (i === en) color(); }));
   const ancho = () => Math.min(330, caja.clientWidth * .5);
   const d = dial(caja, ps.length, { ancho, pintar: rel => { const g = ancho(); bs.forEach((b, i) => { const r = rel(i), a = Math.abs(r); b.style.visibility = a > 2.6 ? 'hidden' : ''; if (a > 2.6) return; b.style.transform = `translateX(-50%) perspective(900px) translateX(${Math.sign(r) * (Math.min(a, 1) * g + Math.max(0, a - 1) * g * .62)}px) rotateY(${Math.max(-1, Math.min(1, r)) * -34}deg) scale(${1 - Math.min(a, 2.6) * .24})`; b.style.zIndex = 10 - Math.round(a * 3); b.style.opacity = 1 - Math.max(0, a - 1.5) * .9; }); },
-    elegir: i => { en = i; const p = ps[i]; color(); dt.innerHTML = `<div class="pas-i"><h3>${esc(p.nombre)}</h3><p>${esc([datosDe(p)].join(''))}</p><p class="precio">${gs(p.precio)}</p></div>${flechas.replace('</button><button', `</button><div class="fila"><button class="btn" type="button" data-prod="${esc(p.id)}">Agregar</button><button class="btn claro" type="button" data-ver="${esc(p.id)}">Ver detalle</button></div><button`)}`; $$('[data-mov]', dt).forEach(x => { x.onclick = () => { const m = x.dataset.mov; d.mover(+m); setTimeout(() => $(`[data-mov="${m}"]`, dt)?.focus({ preventScroll: true }), 420); }; }); } });
+    elegir: i => { en = i; const p = ps[i]; color(); dt.innerHTML = `<div class="pas-i"><h3>${esc(p.nombre)}</h3><p>${esc([datosDe(p)].join(''))}</p><p class="precio">${verPrecio(p)}</p></div>${flechas.replace('</button><button', `</button><div class="fila"><button class="btn" type="button" data-prod="${esc(p.id)}">Agregar</button><button class="btn claro" type="button" data-ver="${esc(p.id)}">Ver detalle</button></div><button`)}`; $$('[data-mov]', dt).forEach(x => { x.onclick = () => { const m = x.dataset.mov; d.mover(+m); setTimeout(() => $(`[data-mov="${m}"]`, dt)?.focus({ preventScroll: true }), 420); }; }); } });
   caja.onclick = e => { const x = e.target.closest('[data-pa]'); if (!x) return; if (+x.dataset.pa === en) { e.stopPropagation(); $(`[data-ver]`, dt)?.click(); } else d.ir(+x.dataset.pa); };
 }
 

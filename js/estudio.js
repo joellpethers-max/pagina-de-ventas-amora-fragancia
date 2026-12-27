@@ -39,7 +39,7 @@ export async function acercar(archivo, sil, aMano, avisar, firme) {
 // Último paso antes de guardar: la foto en alta definición. Si algo falla queda la foto sin tocar.
 async function definir(r, avisar) {
   if (!r.sil) return r; avisar?.('Mejorando la foto en alta definición…'); await new Promise(k => setTimeout(k, 60));
-  try { const n = await nitidez(await cargar(r.src), r.sil, LADO); return { ...r, antes: r.src, src: await achicar(n.url, LADO, 800000, .93) }; } catch (e) { console.warn('Nitidez:', e.message); return r; }
+  try { const n = await nitidez(await cargar(r.src), r.sil, LADO); return { ...r, hd: true, src: await achicar(n.url, LADO, 800000, .93) }; } catch (e) { console.warn('Nitidez:', e.message); return r; }
 }
 // Encuentra el frasco (sin la caja) en la foto original y recorta alrededor, así todos los píxeles HD son del perfume.
 export async function estudio(archivo, avisar) {

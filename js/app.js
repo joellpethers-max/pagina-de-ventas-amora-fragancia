@@ -8,7 +8,7 @@ import { separar, fotoNota } from './notas.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
 import { estrellas, crearHistoria, vPedido, vPreguntas, vArmado, animarResto } from './portada.js';
-import { $, $$, ANIMOS, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
+import { $, $$, ANIMOS, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, verPrecio, cinta, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
 
 export const E = { t: null, motor: null, admin: false, carrito: [] };
 const vista = Object.fromEntries(SECCIONES.map(s => [s.id, { genero: '', orden: '', todo: false, q: '', fav: false }]));
@@ -60,7 +60,7 @@ function tarjetaPack(pk) {
 const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('amora.fav')) || []; } catch { return []; } })());
 const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" aria-pressed="${fav.has(p.id)}" aria-label="Guardar ${esc(p.nombre)} en favoritos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.500C5 15.300 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.500-9 11.700z"/></svg></button>`;
 const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(fotoNota).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
-const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}</div>${corazon(p)}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio">${gs(p.precio)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al carrito"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
+const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al carrito"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
 function grilla(s) {
   const v = vista[s.id], q = plano(v.q.trim());
   let ps = E.t.productos.filter(p => p.seccion === s.id && visible(p) && (!v.genero || p.genero === v.genero) && (!v.fav || fav.has(p.id)) && (!q || plano(p.nombre + ' ' + (p.descripcion || '')).includes(q)));
@@ -190,7 +190,7 @@ export async function girar(d, caja, p, hecho) {
 }
 function armarPack(sec) {
   const c = E.t.perso[sec], ps = E.t.productos.filter(p => p.seccion === sec && visible(p));
-  const d = ventana(`<h2>Armá tu pack</h2><p class="nota">Elegí ${c.min === c.max ? c.min : `entre ${c.min} y ${c.max}`} perfumes.</p><div class="bandeja" aria-hidden="true"></div><div class="lista l2">${ps.map(p => `<label><input type="checkbox" value="${esc(p.id)}">${T.mini(p)}<b>${esc(p.nombre)}</b><small>${gs(p.precio)}</small></label>`).join('')}</div><div class="pegado"><div id="cuenta-pack"></div><button class="btn" type="button" id="ok-pack" disabled>Agregar pack</button></div>`, 'ancha');
+  const d = ventana(`<h2>Armá tu pack</h2><p class="nota">Elegí ${c.min === c.max ? c.min : `entre ${c.min} y ${c.max}`} perfumes.</p><div class="bandeja" aria-hidden="true"></div><div class="lista l2">${ps.map(p => `<label><input type="checkbox" value="${esc(p.id)}">${T.mini(p)}<b>${esc(p.nombre)}</b><small>${verPrecio(p)}</small></label>`).join('')}</div><div class="pegado"><div id="cuenta-pack"></div><button class="btn" type="button" id="ok-pack" disabled>Agregar pack</button></div>`, 'ancha');
   const ver = () => {
     const el = $$('input:checked', d).map(i => buscar(E.t, i.value)).filter(Boolean), n = el.length, total = suma(el);
     $$('input:not(:checked)', d).forEach(i => { i.disabled = n >= c.max; });
