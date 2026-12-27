@@ -12,7 +12,7 @@ export async function reconocer(archivo) {
     for (const lado of [1300, 1000, 1800]) { // las letras se leen distinto según el tamaño: junta lo que sale en cada pasada
       const e = lado / Math.max(im.width, im.height), c = lienzo(Math.round(im.width * e), Math.round(im.height * e)), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
       const I = x.getImageData(0, 0, c.width, c.height), p = I.data; for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = (p[i] * .21 + p[i + 1] * .72 + p[i + 2] * .07 - 128) * 1.4 + 128; x.putImageData(I, 0, 0);
-      todo += ' ' + (await w.recognize(c)).data.text; const r = porEtiqueta(todo); if (r) return r;
+      todo += ' ' + (await w.recognize(c)).data.text; const r = porEtiqueta(todo), ml = todo.match(/\b(\d{2,3})\s?m[lL1I]\b/)?.[1]; if (r) return { ...r, ml: ml > 4 && ml < 501 ? +ml : 0 };
     }
     return null;
   } finally { w?.terminate(); if (url !== archivo) URL.revokeObjectURL(url); }

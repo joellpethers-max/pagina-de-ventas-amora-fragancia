@@ -46,6 +46,7 @@ export function htmlFicha(p, t, foto) {
   <button class="btn compra" type="button"><span>Agregar al carrito</span><b>${gs(p.precio)}</b></button>
   <button class="comparte" type="button" data-comparte><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M5 12v8h14v-8"/></svg>Compartir este perfume</button>
   ${vPiel(ns)}
+  ${/^https:\/\/world\.openbeautyfacts\.org\/product\/\d+$/.test(p.fuente || '') ? `<p class="nota">Foto: <a href="${p.fuente}" target="_blank" rel="noopener">Open Beauty Facts</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noopener">CC BY-SA</a>, con el fondo recortado.</p>` : ''}
   <div class="pliegues">${p.descripcion ? pliegue('Descripción', `<p style="white-space:pre-line">${esc(p.descripcion)}</p>`, true) : ''}
   ${ns.length ? pliegue('Notas', `<p>Ingredientes que evoca el aroma.</p>${ns.map(([n, q, l]) => `<h3>${n} <small>${q}</small></h3><ul class="notas-f">${l.map(x => `<li><span>${ver(x)}</span>${esc(x)}</li>`).join('')}</ul>`).join('')}<p class="nota"><a href="img/notas/creditos.html" target="_blank" rel="noopener">Autores de las fotos de ingredientes</a></p>`, !p.descripcion) : ''}
   ${p.dura || p.siente || p.momento ? pliegue('Cuándo usarlo', `<dl>${[['Para sentirse', p.siente], ['Mejor momento', p.momento], ['Cuánto dura', p.dura]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`) : ''}

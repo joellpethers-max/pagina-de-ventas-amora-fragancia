@@ -14,6 +14,7 @@ service cloud.firestore {
 
     // Catálogo: todos miran, solo el administrador cambia.
     match /publico/tienda { allow read: if true; allow write: if admin(); }
+    match /privado/ia { allow read, write: if admin(); } // clave de la IA que completa las fichas
     match /fotos/{id} { allow get: if true; allow list, write: if admin(); }
 
     // Seguimiento: quien tiene el código ve estado, productos y notas. No se puede listar ni lleva datos personales.

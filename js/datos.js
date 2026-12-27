@@ -24,6 +24,7 @@ function motorDemo() {
   const oyentes = new Set(), cambiarSeg = (cod, fn, base) => { const t = leer('seg', {}); t[cod] ||= base; fn(t[cod]); poner('seg', t); oyentes.forEach(o => o.f(o.cod ? t[o.cod] || null : t)); };
   return {
     demo: true,
+    async clave() { return leer('ia', ''); }, async guardarClave(k) { poner('ia', k); return true; },
     async iniciar(fT, fA) { alTienda = fT; alAdmin = fA; fT(t); fA(false); },
     async entrar() { admin = true; alAdmin(true); },
     async salir() { admin = false; alAdmin(false); },
@@ -66,6 +67,9 @@ async function motorFirebase() {
   const esAdmin = u => !!u && u.emailVerified && CONFIG.admins.includes(u.email?.toLowerCase());
   return {
     demo: false,
+    async clave() { try { const s = await F.getDoc(F.doc(db, 'privado', 'ia')); if (s.exists()) return s.data().clave || ''; } catch (e) { console.warn('Clave:', e.code); } return localStorage.getItem('amora.ia') || ''; },
+    // devuelve false si quedó guardada solo en este equipo
+    async guardarClave(k) { try { await F.setDoc(F.doc(db, 'privado', 'ia'), { clave: k }); localStorage.removeItem('amora.ia'); return true; } catch (e) { if (e.code !== 'permission-denied') throw e; localStorage.setItem('amora.ia', k); return false; } },
     async iniciar(fT, fA, fE) {
       F.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) fT(completar(s.data())); }, fE);
       F.onAuthStateChanged(auth, u => fA(esAdmin(u)));
