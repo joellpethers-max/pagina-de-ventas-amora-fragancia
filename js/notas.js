@@ -32,6 +32,35 @@ export const dibujo = nota => (REGLAS.find(([r]) => r.test(plano(nota)))?.[1] ||
 
 // Fotos reales de ingredientes (licencias en img/notas/creditos.html). Si una nota no tiene foto, queda el dibujo.
 const FOTOS = [
+  [/algodon de azucar|algodon dulce/, 'algodondulce'],
+  [/merengue/, 'merengue'],
+  [/malvavisco/, 'malvavisco'],
+  [/caramelo|toffee|dulce de leche/, 'caramelo'],
+  [/pistacho/, 'pistacho'],
+  [/avellana/, 'avellana'],
+  [/\bron\b/, 'ron'],
+  [/whisk|bourbon|conac/, 'whisky'],
+  [/tabaco/, 'tabaco'],
+  [/gamuza|\bante\b/, 'gamuza'],
+  [/cuero/, 'cuero'],
+  [/cebada/, 'cebada'],
+  [/heno/, 'heno'],
+  [/anana|\bpina\b/, 'anana'],
+  [/nectarina/, 'nectarina'],
+  [/frutos (rojos|silvestres|del bosque)/, 'bayas'],
+  [/sauco/, 'sauco'],
+  [/flor(es)? blancas?/, 'florblanca'],
+  [/loto/, 'loto'],
+  [/fresia/, 'fresia'],
+  [/hibisco/, 'hibisco'],
+  [/narciso/, 'narciso'],
+  [/clavel/, 'clavel'],
+  [/petitgrain/, 'petitgrain'],
+  [/cipres|enebro/, 'cipres'],
+  [/coriandro|cilantro/, 'coriandro'],
+  [/tomillo/, 'tomillo'],
+  [/albahaca/, 'albahaca'],
+  [/sandalo|caoba/, 'sandalo'],
   [/frangipani.*roj|plumeria roj/, 'frangipanirojo'],
   [/frangipani|plumeria/, 'frangipani'],
   [/maracuy|pasion/, 'maracuya'],
@@ -47,7 +76,7 @@ const FOTOS = [
   [/frambuesa/, 'frambuesa'],
   [/\bcoco\b/, 'coco'],
   [/ruibarbo/, 'ruibarbo'],
-  [/mora\b|frutos rojos|baya/, 'mora'],
+  [/mora\b|baya/, 'mora'],
   [/flor.*(vainilla)|orquidea/, 'orquidea'],
   [/peonia/, 'peonia'],
   [/cereza|guinda/, 'cereza'],
@@ -73,7 +102,7 @@ const FOTOS = [
   [/iris|orris/, 'iris'],
   [/lavanda/, 'lavanda'],
   [/menta\b|hierbabuena/, 'menta'],
-  [/pachuli|patchuli|hoja|albahaca|geranio|verbena|\bte\b/, 'hoja'],
+  [/pachuli|patchuli|hoja|geranio|verbena|\bte\b/, 'hoja'],
   [/salvia/, 'salvia'],
   [/romero/, 'romero'],
   [/tonka/, 'tonka'],
@@ -92,9 +121,8 @@ const FOTOS = [
   [/anis|especia/, 'anis'],
   [/azafran/, 'azafran'],
   [/miel\b/, 'miel'],
-  [/praline|caramelo/, 'praline'],
+  [/praline/, 'praline'],
   [/musgo/, 'musgo'],
-  [/sandalo/, 'madera'],
   [/madera|oud|roble|vetiver|caoba/, 'madera'],
   [/ambar/, 'ambar'],
   [/marin|\bmar\b|ocean|acuatic/, 'caracol'],
@@ -105,14 +133,14 @@ export const fotoNota = nota => { const k = FOTOS.find(([r]) => r.test(plano(not
 
 // Color del fondo de cada ingrediente (r,g,b): combina con la fruta y contrasta con las flores claras.
 const TONOS = Object.entries({
-  '196,92,28': 'naranja mandarina durazno mango azafran', '176,138,24': 'limon bergamota nuezmoscada miel', '84,128,42': 'lima pera hoja menta ylang romero salvia musgo cardamomo manzanaverde',
-  '176,44,52': 'cereza frutilla manzana granada pomelo grosella lichi frambuesa ruibarbo pimientarosa', '184,58,112': 'peonia rosa frangipanirojo pitahaya magnolia', '104,72,168': 'lavanda violeta iris', '122,44,92': 'mora ciruela higo maracuya',
-  '52,104,96': 'jazmin gardenia nardo lirio azahar frangipani orquidea', '58,112,148': 'algodon sal caracol', '138,82,40': 'cacao cafe almendra canela pimienta jengibre anis praline ambar castana madera vainilla tonka resina coco',
+  '196,92,28': 'naranja mandarina durazno mango azafran nectarina anana', '176,138,24': 'limon bergamota nuezmoscada miel', '84,128,42': 'lima pera hoja menta ylang romero salvia musgo cardamomo manzanaverde albahaca coriandro tomillo cipres petitgrain pistacho',
+  '176,44,52': 'cereza frutilla manzana granada pomelo grosella lichi frambuesa ruibarbo pimientarosa', '184,58,112': 'peonia rosa frangipanirojo pitahaya magnolia', '104,72,168': 'lavanda violeta iris algodondulce', '122,44,92': 'mora ciruela higo maracuya bayas clavel',
+  '52,104,96': 'jazmin gardenia nardo lirio azahar frangipani orquidea loto narciso florblanca fresia hibisco sauco', '58,112,148': 'algodon sal caracol malvavisco merengue', '138,82,40': 'cacao cafe almendra canela pimienta jengibre anis praline ambar castana madera vainilla tonka resina coco caramelo avellana ron whisky tabaco cuero gamuza cebada heno sandalo',
 }).flatMap(([t, l]) => l.split(' ').map(k => [k, t]));
 const clave = nota => FOTOS.find(([r]) => r.test(plano(nota)))?.[1];
 export const tonoNota = nota => TONOS.find(([k]) => k === clave(nota))?.[1] || '150,104,58';
-const LIVIANAS = new Set('jazmin gardenia nardo lirio azahar frangipani frangipanirojo orquidea peonia rosa magnolia lavanda violeta iris hoja menta ylang romero salvia azafran algodon'.split(' '));
+const LIVIANAS = new Set('jazmin gardenia nardo lirio azahar frangipani frangipanirojo orquidea peonia rosa magnolia lavanda violeta iris hoja menta ylang romero salvia azafran algodon loto narciso florblanca fresia hibisco sauco clavel albahaca coriandro tomillo cipres algodondulce'.split(' '));
 export const esLiviana = nota => LIVIANAS.has(clave(nota));
 
 // Para elegir ingredientes tocando la foto, en el panel.
-export const INGREDIENTES = 'Bergamota,Limón,Lima,Naranja,Mandarina,Pomelo,Manzana,Pera,Durazno,Ciruela,Cereza,Frutilla,Frambuesa,Grosella negra,Lichi,Coco,Ruibarbo,Mango,Maracuyá,Pitahaya,Higo,Granada,Rosa,Jazmín,Peonía,Gardenia,Nardo,Magnolia,Lirio,Azahar,Ylang-ylang,Iris,Violeta,Orquídea,Lavanda,Frangipani,Frangipani rojo,Vainilla,Haba tonka,Almizcle,Ámbar,Menta,Pachulí,Sándalo,Incienso,Musgo,Caramelo,Miel,Cacao,Café,Almendra,Castaña,Canela,Pimienta rosa,Pimienta negra,Cardamomo,Jengibre,Nuez moscada,Anís,Azafrán,Salvia,Romero,Notas marinas,Sal'.split(',');
+export const INGREDIENTES = 'Bergamota,Limón,Lima,Naranja,Mandarina,Pomelo,Manzana,Pera,Durazno,Ciruela,Cereza,Frutilla,Frambuesa,Grosella negra,Lichi,Coco,Ruibarbo,Mango,Maracuyá,Pitahaya,Higo,Granada,Rosa,Jazmín,Peonía,Gardenia,Nardo,Magnolia,Lirio,Azahar,Ylang-ylang,Iris,Violeta,Orquídea,Lavanda,Frangipani,Frangipani rojo,Vainilla,Haba tonka,Almizcle,Ámbar,Menta,Pachulí,Sándalo,Incienso,Musgo,Caramelo,Miel,Cacao,Café,Almendra,Castaña,Canela,Pimienta rosa,Pimienta negra,Cardamomo,Jengibre,Nuez moscada,Anís,Azafrán,Salvia,Romero,Notas marinas,Sal,Tabaco,Cuero,Gamuza,Whisky,Ron,Avellana,Pistacho,Malvavisco,Merengue,Algodón de azúcar,Ananá,Nectarina,Frutos rojos,Saúco,Loto,Fresia,Hibisco,Narciso,Clavel,Flores blancas,Petitgrain,Ciprés,Albahaca,Tomillo,Coriandro,Cebada tostada,Heno'.split(',');

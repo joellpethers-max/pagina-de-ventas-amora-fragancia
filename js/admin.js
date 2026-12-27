@@ -84,8 +84,8 @@ const borrarFotos = (p, menos = {}) => IDS.forEach(k => { if (p[k] && p[k] !== m
 // Guarda dos versiones: liviana para la vitrina y HD para el detalle.
 async function subirCara(src, sil) {
   const { achicarSilueta } = await import('./recorte.js');
-  let grande = sil; if (sil?.length > 180000) grande = await achicarSilueta(sil, 640);
-  const chica = await E.motor.subirFoto(await achicar(src, 700, 130000, .85), sil && await achicarSilueta(sil, 360));
+  let grande = sil; if (sil?.length > 260000) grande = await achicarSilueta(sil, 900);
+  const chica = await E.motor.subirFoto(await achicar(src, 700, 130000, .85), sil && await achicarSilueta(sil, 700));
   return [chica, await E.motor.subirFoto(src, grande)];
 }
 function fProducto(id) {

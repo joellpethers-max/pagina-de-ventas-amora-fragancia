@@ -12,10 +12,44 @@ const ocultar = () => { try { localStorage.setItem(VISTO, Math.max(...lista.map(
 const aData = async url => { const r = await fetch(url); if (!r.ok) throw new Error('No se pudo bajar ' + url); const b = await r.blob(); return new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => mal(l.error); l.readAsDataURL(b); }); };
 const detalle = (c, replica) => c.fondo ? describir(c, replica) : `${c.familia}${replica ? '' : ', de ' + c.marca}. Combina ${c.salida.toLowerCase().replace('assam', 'Assam')} ${/^h?i/i.test(c.corazon) ? 'e' : 'y'} ${c.corazon.toLowerCase()}.`;
 
+// Recortes rehechos a mano. Valen solo mientras el perfume siga con la misma foto de la que salieron.
+let mejoras;
+const porMejorar = async () => {
+  if (!mejoras) { const r = await fetch('carga/mejoras.json', { cache: 'no-cache' }); if (!r.ok) return []; mejoras = await r.json(); }
+  return mejoras.filter(m => E.t.productos.some(p => p.id === m.id && p.hd === m.de));
+};
+async function pulir({ subirCara, alTerminar }) {
+  const van = await porMejorar(); if (!van.length) return alTerminar();
+  const de = id => E.t.productos.find(p => p.id === id), d = ventana(`<h2>Actualizar recortes</h2><p class="nota">Así van a quedar. Cambia solo la foto de cada perfume. Destildá los que prefieras dejar como están.</p>
+    <div class="carga">${van.map(m => `<label><input type="checkbox" value="${esc(m.id)}" checked><img src="carga/${esc(m.archivo)}.webp" alt="" loading="lazy" decoding="async" style="-webkit-mask-image:url(carga/${esc(m.archivo)}.png);mask-image:url(carga/${esc(m.archivo)}.png)"><b>${esc(de(m.id).nombre)}</b></label>`).join('')}</div>
+    <div class="pegado cg-pie"><progress max="1" value="0" hidden></progress><p class="nota" role="status"></p><button class="btn" type="button" data-ok></button></div>`);
+  const cajas = $$('.carga input', d), bt = $('[data-ok]', d), est = $('.cg-pie .nota', d), bar = $('progress', d); let sigue = true;
+  const cuenta = () => { const n = cajas.filter(x => x.checked).length; bt.disabled = !n; bt.textContent = n === 1 ? 'Actualizar 1 foto' : `Actualizar ${n} fotos`; }; cuenta();
+  cajas.forEach(x => { x.onchange = cuenta; }); d.addEventListener('close', () => { sigue = false; });
+  bt.onclick = async () => {
+    const lote = van.filter(m => cajas.some(x => x.checked && x.value === m.id)); let hechos = 0, mal = 0; const borrar = ids => ids.forEach(id => id && E.motor.borrarFoto(id).catch(() => {}));
+    [bt, ...cajas].forEach(x => { x.disabled = true; }); bar.hidden = false; bar.max = lote.length;
+    // De a 4, y cada grupo queda guardado. La foto vieja se borra recién cuando la nueva ya está en la tienda.
+    for (let i = 0; i < lote.length && sigue; i += 4) {
+      est.textContent = `Actualizando ${i + 1} de ${lote.length}. Dejá esta pantalla abierta.`;
+      const listos = (await Promise.all(lote.slice(i, i + 4).map(async m => { try { const [foto, hd] = await subirCara(...await Promise.all([aData(`carga/${m.archivo}.webp`), aData(`carga/${m.archivo}.png`)])); return { ...m, foto, hd }; } catch (e) { mal++; console.error(e); return null; } }))).filter(Boolean), viejas = [], sobran = [];
+      try {
+        if (listos.length) await E.motor.cambiar(t => { viejas.length = sobran.length = 0; for (const n of listos) { const p = t.productos.find(p => p.id === n.id); if (p && p.hd === n.de) { viejas.push(p.foto, p.hd); Object.assign(p, { foto: n.foto, hd: n.hd, volumen: true, corte: 2 }); } else sobran.push(n.foto, n.hd); } });
+        hechos += listos.length; borrar(viejas); borrar(sobran);
+      } catch (e) { mal += listos.length; console.error(e); borrar(listos.flatMap(n => [n.foto, n.hd])); }
+      bar.value = i + 4; if (mal >= 4 && !hechos) break;
+    }
+    aviso(hechos === lote.length ? (hechos === 1 ? '1 foto actualizada. Ya se ve en la tienda.' : `${hechos} fotos actualizadas. Ya se ven en la tienda.`) : hechos ? `Se actualizaron ${hechos}. Faltan ${lote.length - hechos}: tocá “Actualizar recortes” y sigue desde ahí.` : 'No se pudo actualizar. Revisá tu conexión y probá de nuevo.');
+    if (d.open) d.close(); alTerminar();
+  };
+}
+
 // Aviso en la pestaña de perfumes, mientras quede alguno por subir.
 export async function avisar(caja, { subirCara, alTerminar }) {
-  const n = (await pendientes()).length; if (!caja) return;
-  caja.innerHTML = n ? `<div><p><b>${n === 1 ? 'Hay 1 perfume listo' : `Hay ${n} perfumes listos`} para subir.</b> Salen del video de tu Instagram, con foto y ficha completa.</p><button class="btn chico" type="button" data-cargar>Cargar perfumes</button><button class="enlace" type="button" data-no>No mostrar más</button></div>` : ''; if (!n) return;
+  const n = (await pendientes()).length, m = (await porMejorar().catch(() => [])).length; if (!caja) return;
+  caja.innerHTML = (m ? `<div><p><b>${m === 1 ? 'Hay 1 recorte nuevo' : `Hay ${m} recortes nuevos`}.</b> Bordes rectos, limpios y en alta definición. Cambia solo la foto: tus precios y datos quedan igual.</p><button class="btn chico" type="button" data-pulir>Actualizar recortes</button></div>` : '') + (n ? `<div><p><b>${n === 1 ? 'Hay 1 perfume listo' : `Hay ${n} perfumes listos`} para subir.</b> Salen del video de tu Instagram, con foto y ficha completa.</p><button class="btn chico" type="button" data-cargar>Cargar perfumes</button><button class="enlace" type="button" data-no>No mostrar más</button></div>` : '');
+  if (m) $('[data-pulir]', caja).onclick = () => pulir({ subirCara, alTerminar }).catch(e => { console.error(e); aviso('No se pudo abrir. Probá de nuevo.'); });
+  if (!n) return;
   $('[data-cargar]', caja).onclick = () => cargar({ subirCara, alTerminar }).catch(e => { console.error(e); aviso('No se pudo abrir. Probá de nuevo.'); });
   $('[data-no]', caja).onclick = async () => { if (await confirmar('¿Ocultar estos perfumes? No se van a volver a ofrecer en este equipo.', 'Ocultar')) { ocultar(); caja.innerHTML = ''; } };
 }
