@@ -1,5 +1,5 @@
 // Piezas interactivas de la tienda: puertas con frascos, rueda de aromas, pasarela, ánimos y bandeja de packs.
-import { $, $$, esc, gs, verPrecio, SECCIONES, ANIMOS, visible, buscar } from './util.js';
+import { $, $$, esc, gs, verPrecio, SECCIONES, ANIMOS, visible, comprable, precioDe, accion, buscar } from './util.js';
 import { separar, fotoNota, tonoNota } from './notas.js';
 import { hsl, datosDe } from './portada.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +17,7 @@ export const llenar = r => $$('[data-mini]:not(.esta)', r).forEach(e => ver.obse
 // ---------- puertas ----------
 export function vPuertas(t) {
   return `<div class="puertas p2">${SECCIONES.map(s => { const ps = t.productos.filter(p => p.seccion === s.id && visible(p)), con = ps.filter(p => p.foto && p.volumen).sort((a, b) => (b.corte || 0) - (a.corte || 0)).slice(0, 3);
-    return `<a class="puerta ${s.id}" href="#${s.id}"><div class="p-t"><h2>${s.nombre}</h2><p>${s.texto}</p></div><div class="p-f n${con.length || 1}">${con.map(p => mini(p)).join('') || '<span class="fco" data-mini="only-you"></span>'}</div><div class="p-p"><b>${ps.length ? `Desde ${gs(Math.min(...ps.map(p => p.precio)))}` : 'Muy pronto'}</b><span>${ps.length ? `Ver ${ps.length === 1 ? 'el perfume' : `los ${ps.length} perfumes`}` : 'Conocelos'}</span></div></a>`; }).join('')}</div>`;
+    return `<a class="puerta ${s.id}" href="#${s.id}"><div class="p-t"><h2>${s.nombre}</h2><p>${s.texto}</p></div><div class="p-f n${con.length || 1}">${con.map(p => mini(p)).join('') || '<span class="fco" data-mini="only-you"></span>'}</div><div class="p-p"><b>${ps.length ? ps.some(comprable) ? `Desde ${gs(Math.min(...ps.filter(comprable).map(p => p.precio)))}` : 'Consultar precio' : 'Muy pronto'}</b><span>${ps.length ? `Ver ${ps.length === 1 ? 'el perfume' : `los ${ps.length} perfumes`}` : 'Conocelos'}</span></div></a>`; }).join('')}</div>`;
 }
 export const vDesfile = ps => ps.filter(p => p.foto && p.volumen).sort((a, b) => (b.corte || 0) - (a.corte || 0)).slice(0, 5).map(p => `<button type="button" data-ver="${esc(p.id)}" aria-label="Ver ${esc(p.nombre)}">${mini(p)}</button>`).join('');
 
@@ -66,7 +66,7 @@ export function animarPasarela(raiz, ps, detalle) {
   bs.forEach((b, i) => b.addEventListener('tono', e => { tonos[i] = e.detail; if (i === en) color(); }));
   const ancho = () => Math.min(330, caja.clientWidth * .5);
   const d = dial(caja, ps.length, { ancho, pintar: rel => { const g = ancho(); bs.forEach((b, i) => { const r = rel(i), a = Math.abs(r); b.style.visibility = a > 2.6 ? 'hidden' : ''; if (a > 2.6) return; b.style.transform = `translateX(-50%) perspective(900px) translateX(${Math.sign(r) * (Math.min(a, 1) * g + Math.max(0, a - 1) * g * .62)}px) rotateY(${Math.max(-1, Math.min(1, r)) * -34}deg) scale(${1 - Math.min(a, 2.6) * .24})`; b.style.zIndex = 10 - Math.round(a * 3); b.style.opacity = 1 - Math.max(0, a - 1.5) * .9; }); },
-    elegir: i => { en = i; const p = ps[i]; color(); dt.innerHTML = `<div class="pas-i"><h3>${esc(p.nombre)}</h3><p>${esc([datosDe(p)].join(''))}</p><p class="precio">${verPrecio(p)}</p></div>${flechas.replace('</button><button', `</button><div class="fila"><button class="btn" type="button" data-prod="${esc(p.id)}">Agregar</button><button class="btn claro" type="button" data-ver="${esc(p.id)}">Ver detalle</button></div><button`)}`; $$('[data-mov]', dt).forEach(x => { x.onclick = () => { const m = x.dataset.mov; d.mover(+m); setTimeout(() => $(`[data-mov="${m}"]`, dt)?.focus({ preventScroll: true }), 420); }; }); } });
+    elegir: i => { en = i; const p = ps[i]; color(); dt.innerHTML = `<div class="pas-i"><h3>${esc(p.nombre)}</h3><p>${esc([datosDe(p)].join(''))}</p><p class="precio">${verPrecio(p)}</p></div>${flechas.replace('</button><button', `</button><div class="fila"><button class="btn" type="button" data-prod="${esc(p.id)}">${accion(p, 'Agregar')}</button><button class="btn claro" type="button" data-ver="${esc(p.id)}">Ver detalle</button></div><button`)}`; $$('[data-mov]', dt).forEach(x => { x.onclick = () => { const m = x.dataset.mov; d.mover(+m); setTimeout(() => $(`[data-mov="${m}"]`, dt)?.focus({ preventScroll: true }), 420); }; }); } });
   caja.onclick = e => { const x = e.target.closest('[data-pa]'); if (!x) return; if (+x.dataset.pa === en) { e.stopPropagation(); $(`[data-ver]`, dt)?.click(); } else d.ir(+x.dataset.pa); };
 }
 
@@ -77,5 +77,5 @@ export function vAnimos(ps, animo) {
 }
 
 // ---------- packs ----------
-export const vInvita = (t, s) => { const c = t.perso[s.id], ps = t.productos.filter(p => p.seccion === s.id && visible(p) && p.foto && p.volumen).slice(0, Math.max(3, Math.min(5, c.min)));
+export const vInvita = (t, s) => { const c = t.perso[s.id], ps = t.productos.filter(p => p.seccion === s.id && comprable(p) && p.foto && p.volumen).slice(0, Math.max(3, Math.min(5, c.min)));
   return `<section class="invita"><div class="inv-f">${ps.map((p, i) => mini(p, `style="--i:${i - (ps.length - 1) / 2}"`)).join('')}</div><div class="inv-t"><h2>Armá tu pack${c.descuento ? ` y pagá ${c.descuento}% menos` : ''}</h2><p>Elegí ${c.min === c.max ? c.min : `desde ${c.min}`} ${s.nombre.toLowerCase()}. El descuento se aplica solo.</p><button class="btn" type="button" data-perso="${s.id}">Empezar mi pack</button></div></section>`; };

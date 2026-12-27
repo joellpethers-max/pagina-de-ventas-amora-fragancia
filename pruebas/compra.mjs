@@ -37,8 +37,8 @@ const c=fb?await mk({width:390,height:800},true):p;await nav(c,'nav a[href="#ori
 if(!fb)await c.setViewportSize({width:390,height:800});
 await c.screenshot({path:S('movil')});
 ck('sin desborde',await c.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-ck('sin precio no se ve',await c.locator('.prod h3',{hasText:'mi perfume'}).count()===0);
-await c.locator('[data-prod]').first().click();await c.locator('[data-pack]').first().click();
+const sinP=c.locator('.prod',{hasText:'mi perfume'}).first();ck('sin precio pide consultar',/Consultar precio/.test(await sinP.textContent()));await c.evaluate(()=>{window.__o=window.open;window.open=u=>{window.__u=u}});await sinP.locator('[data-prod]').click();ck('sin precio no entra al carrito',await c.textContent('#cuenta')==='0'&&/wa\.me/.test(await c.evaluate(()=>{window.open=window.__o;return window.__u})));
+await c.locator('[data-prod][aria-label^=Agregar]').first().click();await c.locator('[data-pack]').first().click();
 await c.locator('[data-perso]').first().click();for(let i=0;i<3;i++)await c.locator('.lista input').nth(i).check();await c.screenshot({path:S('armar')});await c.click('#ok-pack');
 ck('carrito 3',await c.textContent('#cuenta')==='3');
 await c.click('#btn-carrito');await c.screenshot({path:S('carrito')});await c.click('#ir-pago');
@@ -55,7 +55,7 @@ const h=decodeURIComponent(await c.getAttribute('dialog[open] a.btn','href'));ck
 const cod=(await c.textContent('.tu-codigo b')).trim(),viejas=process.argv[3]==='viejas';ck('codigo en el mensaje',h.includes('*Pedido '+cod+'*')&&(!fb||h.includes('#seguimiento-'+cod)));
 await c.click('dialog[open] .cerrar');ck('carrito vacio',await c.textContent('#cuenta')==='0');
 // transportadora
-await c.locator('[data-prod]').first().click();await c.click('#btn-carrito');await c.click('#ir-pago');await c.check('[value=transportadora]');await c.selectOption('#p-trans','Trans Dos');await c.click('#f-pago [type=submit]');ck('transportadora exige comprobante',/comprobante/.test(await c.textContent('#f-pago .error')));await c.setInputFiles('#p-comp',{name:'c.png',mimeType:'image/png',buffer:png});await c.waitForSelector('#p-prev:not([hidden])');await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog[open] h2')?.textContent));
+await c.locator('[data-prod][aria-label^=Agregar]').first().click();await c.click('#btn-carrito');await c.click('#ir-pago');await c.check('[value=transportadora]');await c.selectOption('#p-trans','Trans Dos');await c.click('#f-pago [type=submit]');ck('transportadora exige comprobante',/comprobante/.test(await c.textContent('#f-pago .error')));await c.setInputFiles('#p-comp',{name:'c.png',mimeType:'image/png',buffer:png});await c.waitForSelector('#p-prev:not([hidden])');await c.click('#f-pago [type=submit]');await c.waitForFunction(()=>/Falta un paso/.test(document.querySelector('dialog[open] h2')?.textContent));
 ck('transportadora wa',/Trans Dos/.test(decodeURIComponent(await c.getAttribute('dialog[open] a.btn','href'))));await c.click('dialog[open] .cerrar');
 if(!fb)await p.setViewportSize({width:1280,height:850});
 await p.click('#btn-admin');await p.click('[data-tab=pedidos]');await p.waitForFunction(()=>document.querySelectorAll('.ped').length>=2);

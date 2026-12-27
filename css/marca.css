@@ -89,3 +89,4 @@ footer h2{letter-spacing:-.02em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.era{font-size:.76em;font-weight:400;color:var(--gris);white-space:nowrap}.hoy{color:#b80f50;font-weight:700;white-space:nowrap}.prod-p .era,.fr .era{display:block;line-height:1.2}.cinta{position:absolute;left:10px;top:10px;z-index:3;background:#b80f50;color:#fff;border-radius:99px;padding:5px 11px;font-size:14px;font-weight:700;line-height:1.2;pointer-events:none}
 .compra b{display:grid;justify-items:end;line-height:1.2}.compra .era{color:#ffd7e4}.compra .hoy{color:#fff}.reg .era-p{display:block;color:#b80f50}
 @media(max-width:360px){.prod .precio{font-size:14px}.prod-p{gap:4px}}
+.prod-p .consulta{white-space:normal;line-height:1.2;min-width:0}

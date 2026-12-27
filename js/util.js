@@ -37,23 +37,26 @@ export const TIENDA_VACIA = () => ({
 });
 
 // ---------- precios: siempre se calculan desde el catálogo vigente ----------
-export const visible = p => !!p && p.disponible && p.precio > 0;
+export const visible = p => !!p && p.disponible;
+export const comprable = p => visible(p) && p.precio > 0; // sin precio se ve, pero se consulta por WhatsApp
+export const precioDe = p => p.precio > 0 ? gs(p.precio) : 'Consultar precio';
+export const accion = (p, texto) => p.precio > 0 ? texto : 'Consultar';
 export const buscar = (t, id) => t.productos.find(p => p.id === id);
 const aMil = n => Math.floor(n / 1000) * 1000;
 // Oferta opcional: solo si el precio de antes es mayor que el de ahora.
 export const enOferta = p => p.precio > 0 && p.precioAntes > p.precio;
 export const baja = p => Math.floor((p.precioAntes - p.precio) * 100 / p.precioAntes);
-export const verPrecio = p => enOferta(p) ? `<s class="era"><span class="sr">Antes </span>${gs(p.precioAntes)}</s> <span class="hoy"><span class="sr">Ahora </span>${gs(p.precio)}</span>` : gs(p.precio);
+export const verPrecio = p => enOferta(p) ? `<s class="era"><span class="sr">Antes </span>${gs(p.precioAntes)}</s> <span class="hoy"><span class="sr">Ahora </span>${gs(p.precio)}</span>` : precioDe(p);
 export const cinta = p => enOferta(p) && baja(p) ? `<span class="cinta">-${baja(p)}%</span>` : '';
 export const suma = ps => ps.reduce((a, p) => a + p.precio, 0);
 export const conDescuento = (total, d) => aMil(total * (100 - d) / 100);
 
 export function packListo(t, pk) {
-  return pk.activo && pk.precio > 0 && pk.productos.length > 0 && pk.productos.every(id => visible(buscar(t, id)));
+  return pk.activo && pk.precio > 0 && pk.productos.length > 0 && pk.productos.every(id => comprable(buscar(t, id)));
 }
 // Bronce = los más baratos, Oro = los más caros, Plata = los del medio.
 export function sugerirPack(t, seccion, nivel, n) {
-  const ps = t.productos.filter(p => p.seccion === seccion && visible(p)).sort((a, b) => a.precio - b.precio);
+  const ps = t.productos.filter(p => p.seccion === seccion && comprable(p)).sort((a, b) => a.precio - b.precio);
   n = Math.min(n, ps.length);
   const desde = nivel === 'bronce' ? 0 : nivel === 'oro' ? ps.length - n : Math.floor((ps.length - n) / 2);
   return ps.slice(desde, desde + n);
@@ -62,14 +65,14 @@ export function sugerirPack(t, seccion, nivel, n) {
 export function resolver(t, l) {
   if (l.tipo === 'producto') {
     const p = buscar(t, l.id);
-    return visible(p) ? { nombre: p.nombre, detalle: [nombreSeccion(p.seccion), p.ml && p.ml + ' ml'].filter(Boolean).join(', '), precio: p.precio, foto: p } : null;
+    return comprable(p) ? { nombre: p.nombre, detalle: [nombreSeccion(p.seccion), p.ml && p.ml + ' ml'].filter(Boolean).join(', '), precio: p.precio, foto: p } : null;
   }
   if (l.tipo === 'pack') {
     const pk = t.packs.find(x => x.id === l.id);
     return pk && packListo(t, pk) ? { nombre: pk.nombre, detalle: pk.productos.map(i => buscar(t, i).nombre).join(', '), precio: pk.precio } : null;
   }
   const c = t.perso[l.id], ps = (l.ids || []).map(i => buscar(t, i));
-  if (!c?.activo || ps.length < c.min || ps.length > c.max || !ps.every(p => visible(p) && p.seccion === l.id)) return null;
+  if (!c?.activo || ps.length < c.min || ps.length > c.max || !ps.every(p => comprable(p) && p.seccion === l.id)) return null;
   return { nombre: 'Pack personalizado ' + nombreSeccion(l.id), detalle: ps.map(p => p.nombre).join(', '), precio: conDescuento(suma(ps), c.descuento) };
 }
 export const nombreSeccion = id => SECCIONES.find(s => s.id === id)?.nombre || '';

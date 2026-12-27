@@ -1,5 +1,5 @@
 import { E, cajaFoto, activarFotos, girar } from './app.js';
-import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, visible, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
+import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, comprable, precioDe, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
 let segListo = false; const intentados = new Set();
 // Los pedidos que entraron sin seguimiento (antes de publicar las reglas) lo reciben al abrir el panel.
@@ -66,7 +66,7 @@ async function verComprobante(id) {
 
 // ---------- perfumes ----------
 const vProductos = () => `<div class="barra"><button class="btn" type="button" data-nuevo>Agregar perfume</button><label class="btn claro" for="varias" tabindex="0">Subir varias fotos<input id="varias" type="file" accept="image/*" multiple hidden></label>
-  <select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div class="avisos" id="avisos"></div><div id="regs"></div>`;
+  <select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div class="avisos" id="cargas"></div><div class="avisos" id="avisos"></div><div id="regs"></div>`;
 function pintarLista() {
   const q = filtro.q.toLowerCase(), ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && p.nombre.toLowerCase().includes(q));
   $('#regs').innerHTML = ps.map(p => `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.precio ? '' : ', falta el precio'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small></div>
@@ -77,6 +77,7 @@ function pintarLista() {
     c.innerHTML = (n ? `<div><p><b>${n === 1 ? 'A 1 perfume le faltan datos' : `A ${n} perfumes les faltan datos`}.</b> Completalos todos juntos en una sola pantalla.</p><button class="btn chico" type="button" data-completar>Completar perfumes</button></div>` : '') + (r ? `<div><p><b>Podés mejorar ${r === 1 ? 'el recorte de 1 foto' : `los recortes de ${r} fotos`}.</b> Saca la caja y deja solo el perfume.</p><button class="btn chico claro" type="button" data-mejorar>Mejorar recortes</button></div>` : '');
     const b = $('[data-completar]', c), m = $('[data-mejorar]', c); if (b) b.onclick = () => A.completarTodos({ guardar, editar: fProducto }); if (m) m.onclick = () => A.mejorarRecortes({ guardar, subirCara, borrarFotos }).catch(e => { console.error(e); aviso('No se pudo empezar. Probá de nuevo.'); });
   }).catch(e => console.warn('Arreglos:', e.message));
+  import('./carga.js').then(G => G.avisar($('#cargas'), { subirCara, alTerminar: () => { if (!panel.hidden && tab === 'productos') cuerpo(); } })).catch(e => console.warn('Carga:', e.message));
 }
 const IDS = ['foto', 'hd', 'atras', 'atrasHd', 'etiqueta', 'etiqueta2'];
 const borrarFotos = (p, menos = {}) => IDS.forEach(k => { if (p[k] && p[k] !== menos[k]) E.motor.borrarFoto(p[k]).catch(() => {}); });
@@ -218,7 +219,7 @@ function fProducto(id) {
   };
 }
 async function subirVarias(files) {
-  const d = ventana(`<h2>Subir ${files.length} fotos</h2><p class="nota">Creo un perfume por foto: recorto el frasco, lo reconozco y completo su ficha. Después revisás y ponés los precios; hasta que tenga precio no se ve en la tienda. Dejá esta pantalla abierta.</p><label for="v-sec"><span>Sección</span><select id="v-sec">${opciones(secs, filtro.sec || 'originales')}</select></label><p id="v-est" class="nota" role="status"></p><button class="btn" type="button" id="v-ok">Subir</button>`, 'chica');
+  const d = ventana(`<h2>Subir ${files.length} fotos</h2><p class="nota">Creo un perfume por foto: recorto el frasco, lo reconozco y completo su ficha. Después revisás y ponés los precios; sin precio se ven con “Consultar precio”. Dejá esta pantalla abierta.</p><label for="v-sec"><span>Sección</span><select id="v-sec">${opciones(secs, filtro.sec || 'originales')}</select></label><p id="v-est" class="nota" role="status"></p><button class="btn" type="button" id="v-ok">Subir</button>`, 'chica');
   $('#v-ok', d).onclick = async e => {
     e.target.disabled = true; const sec = $('#v-sec', d).value, ps = [], clave = await E.motor.clave(), [I, C] = await Promise.all([import('./ia.js'), import('./catalogo.js')]); let mal = 0, sinCorte = 0, conocidos = 0;
     for (const [i, f] of files.entries()) {
@@ -249,7 +250,7 @@ function fPack(sec, id) {
   const d = ventana(`<h2>${id ? 'Editar' : 'Crear'} pack de ${nombreSeccion(sec)}</h2><form><div class="campos"><label for="k-niv"><span>Nivel</span><select id="k-niv">${opciones(NIVELES.map(n => [n.id, n.nombre]), k.nivel)}</select></label><label for="k-nom"><span>Nombre</span><input id="k-nom" maxlength="80" required value="${esc(k.nombre || nom(k.nivel))}"></label>
   <label for="k-n"><span>Cantidad de perfumes</span><input id="k-n" inputmode="numeric" value="${k.productos.length || 3}"></label><label for="k-des"><span>Descuento %</span><input id="k-des" inputmode="numeric" value="10"></label></div>
   <p class="nota">Bronce toma los más baratos, Plata los del medio y Oro los más caros. Después podés cambiar cualquiera a mano.</p><button class="btn claro" type="button" id="k-auto">Armar automáticamente</button>
-  <h3>Perfumes, de menor a mayor precio</h3><div class="lista">${ps.map(p => `<label><input type="checkbox" value="${esc(p.id)}" ${k.productos.includes(p.id) ? 'checked' : ''}><b>${esc(p.nombre)}</b><small>${gs(p.precio)}${visible(p) ? '' : ', no está a la venta'}</small></label>`).join('') || 'Primero cargá perfumes en esta sección.'}</div>
+  <h3>Perfumes, de menor a mayor precio</h3><div class="lista">${ps.map(p => `<label><input type="checkbox" value="${esc(p.id)}" ${k.productos.includes(p.id) ? 'checked' : ''}><b>${esc(p.nombre)}</b><small>${precioDe(p)}${comprable(p) ? '' : ', no está a la venta'}</small></label>`).join('') || 'Primero cargá perfumes en esta sección.'}</div>
   <div class="campos" style="margin-top:16px"><label for="k-pre"><span>Precio del pack en guaraníes</span><input id="k-pre" inputmode="numeric" required value="${k.precio}"></label><p id="k-sum" style="align-self:end;padding-bottom:12px"></p></div>
   <p class="error" role="alert"></p><div class="fila"><button class="btn" type="submit">Guardar</button>${id ? '<button class="enlace" type="button" data-borrar>Eliminar pack</button>' : ''}</div></form>`, 'ancha');
   const el = () => $$('.lista input:checked', d).map(i => buscar(E.t, i.value)).filter(Boolean), v = i => $('#' + i, d).value.trim();

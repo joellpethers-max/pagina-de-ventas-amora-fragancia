@@ -8,7 +8,7 @@ import { separar, fotoNota } from './notas.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
 import { estrellas, crearHistoria, vPedido, vPreguntas, vArmado, animarResto } from './portada.js';
-import { $, $$, ANIMOS, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, verPrecio, cinta, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
+import { $, $$, ANIMOS, SECCIONES, NIVELES, GENEROS, esc, gs, opciones, visible, verPrecio, cinta, comprable, precioDe, accion, buscar, packListo, resolver, suma, conDescuento, ventana, aviso, enlaceWa, telefono } from './util.js';
 
 export const E = { t: null, motor: null, admin: false, carrito: [] };
 const vista = Object.fromEntries(SECCIONES.map(s => [s.id, { genero: '', orden: '', todo: false, q: '', fav: false }]));
@@ -60,11 +60,11 @@ function tarjetaPack(pk) {
 const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('amora.fav')) || []; } catch { return []; } })());
 const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" aria-pressed="${fav.has(p.id)}" aria-label="Guardar ${esc(p.nombre)} en favoritos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.500C5 15.300 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.500-9 11.700z"/></svg></button>`;
 const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(fotoNota).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
-const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="Agregar ${esc(p.nombre)} al carrito"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
+const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio${p.precio > 0 ? '' : ' consulta'}">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="${p.precio > 0 ? `Agregar ${esc(p.nombre)} al carrito` : `Consultar el precio de ${esc(p.nombre)}`}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
 function grilla(s) {
   const v = vista[s.id], q = plano(v.q.trim());
   let ps = E.t.productos.filter(p => p.seccion === s.id && visible(p) && (!v.genero || p.genero === v.genero) && (!v.fav || fav.has(p.id)) && (!q || plano(p.nombre + ' ' + (p.descripcion || '')).includes(q)));
-  if (v.orden) ps.sort((a, b) => v.orden === 'menor' ? a.precio - b.precio : b.precio - a.precio);
+  if (v.orden) ps.sort((a, b) => !a.precio - !b.precio || (v.orden === 'menor' ? a.precio - b.precio : b.precio - a.precio));
   const n = v.todo || q ? ps.length : 12;
   return (ps.length ? `<div class="grilla">${ps.slice(0, n).map(tarjeta).join('')}</div>`
     : `<p class="nada">${v.fav ? 'Todavía no guardaste favoritos en esta sección. Tocá el corazón de un perfume.' : q || v.genero ? 'No hay perfumes que coincidan en esta sección.' : 'Pronto vas a encontrar perfumes acá.'}</p>`)
@@ -133,16 +133,16 @@ function vAnimo() {
 let guia = { quien: '', tipo: '', monto: '' };
 function vGuia() {
   const ps = E.t.productos.filter(visible), pasa = p => (!guia.quien || p.genero === guia.quien || p.genero === 'Unisex') && (!guia.tipo || p.seccion === guia.tipo);
-  const quedan = ps.filter(pasa).sort((a, b) => a.precio - b.precio), corte = f => quedan[Math.min(quedan.length - 1, Math.floor(quedan.length * f))]?.precio || 0, m1 = corte(1 / 3), m2 = corte(2 / 3);
+  const quedan = ps.filter(pasa).sort((a, b) => a.precio - b.precio), conP = quedan.filter(comprable), corte = f => conP[Math.min(conP.length - 1, Math.floor(conP.length * f))]?.precio || 0, m1 = corte(1 / 3), m2 = corte(2 / 3);
   const paso = !guia.quien ? ['quien', '¿Para quién es?', [['Mujer', 'Para ella'], ['Hombre', 'Para él'], ['Unisex', 'Unisex']]] : !guia.tipo ? ['tipo', '¿Qué estás buscando?', SECCIONES.filter(s => ps.some(p => p.seccion === s.id && (p.genero === guia.quien || p.genero === 'Unisex'))).map(s => [s.id, s.nombre])] : !guia.monto && quedan.length > 3 && m1 < m2 ? ['monto', '¿Cuánto querés gastar?', [['1', 'Hasta ' + gs(m1)], ['2', `Hasta ${gs(m2)}`], ['3', 'Lo mejor, sin límite']]] : null;
   const atras = guia.quien ? '<button class="enlace" type="button" data-guia="otra">Empezar de nuevo</button>' : '';
   if (paso) return `<div class="guia-p"><h2>${paso[1]}</h2><div class="guia-o">${paso[2].map(([v, t]) => `<button type="button" data-guia="${paso[0]}" data-v="${esc(v)}">${esc(t)}</button>`).join('') || '<p>Todavía no hay perfumes para esa opción.</p>'}</div>${atras}</div>`;
-  const tope = guia.monto === '1' ? m1 : guia.monto === '2' ? m2 : Infinity, van = quedan.filter(p => p.precio <= tope).reverse().slice(0, 3);
+  const tope = guia.monto === '1' ? m1 : guia.monto === '2' ? m2 : Infinity, van = quedan.filter(p => p.precio <= tope && (tope === Infinity || comprable(p))).reverse().slice(0, 3);
   return `<div class="guia-p"><h2>${van.length ? 'Te recomendamos' : 'No encontramos uno así'}</h2>${van.length ? `<div class="guia-r">${van.map(tarjeta).join('')}</div>` : ''}${atras}</div>`;
 }
 function pintarMas() {
   const c = $('#mas'), ps = E.t.productos.filter(visible); c.hidden = !!actual() || !ps.length; if (c.hidden) { c.innerHTML = ''; return; }
-  const pk = NIVELES.toReversed().flatMap(n => E.t.packs.filter(p => p.nivel === n.id && packListo(E.t, p) && p.productos.length > 1 && p.productos.every(i => buscar(E.t, i).foto)))[0], enPack = pk ? pk.productos.slice(0, 5).map(i => buscar(E.t, i)) : [], conAnimo = ps.filter(p => p.siente).length > 2, aro = T.aromas(E.t), arma = SECCIONES.find(s => { const q = E.t.perso[s.id]; return q?.activo && ps.filter(p => p.seccion === s.id && p.foto && p.volumen).length >= Math.max(3, q.min); });
+  const pk = NIVELES.toReversed().flatMap(n => E.t.packs.filter(p => p.nivel === n.id && packListo(E.t, p) && p.productos.length > 1 && p.productos.every(i => buscar(E.t, i).foto)))[0], enPack = pk ? pk.productos.slice(0, 5).map(i => buscar(E.t, i)) : [], conAnimo = ps.filter(p => p.siente).length > 2, aro = T.aromas(E.t), arma = SECCIONES.find(s => { const q = E.t.perso[s.id]; return q?.activo && ps.filter(p => p.seccion === s.id && comprable(p) && p.foto && p.volumen).length >= Math.max(3, q.min); });
   c.innerHTML = `${M.vColeccion(tarjeta)}${T.vRueda(aro)}<section class="guia${conAnimo ? ' g2' : ''}" id="guia" aria-live="polite">${conAnimo ? vAnimo() : vGuia()}</section>${M.vIdeal()}${M.vDuelo()}${pk ? vArmado(pk, enPack, suma(enPack)) : arma ? T.vInvita(E.t, arma) : ''}${vPedido()}${vPreguntas(telefono(E.t.ajustes.whatsapp) && enlaceWa(E.t.ajustes.whatsapp, 'Hola, tengo una consulta.'))}`;
   M.animarColeccion(c); T.animarRueda(c, aro); M.animarDuelo(c); T.llenar(c);
   activarFotos(c); animarTarjetas(c); animarResto(c, enPack, caras);
@@ -154,7 +154,7 @@ function vInicio() {
   return T.vPuertas(E.t);
 }
 function vSeccion(s) {
-  const v = vista[s.id], c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && visible(p)).length;
+  const v = vista[s.id], c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && comprable(p)).length;
   const packs = NIVELES.flatMap(n => E.t.packs.filter(p => p.seccion === s.id && p.nivel === n.id && packListo(E.t, p)));
   return `<section class="sec"><div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
     <div class="filtros"><input type="search" id="q-${s.id}" data-q="${s.id}" placeholder="Buscar en ${s.nombre}" aria-label="Buscar en ${s.nombre}" value="${esc(v.q)}">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}<button type="button" class="f-fav" data-favs="${s.id}" aria-pressed="${v.fav}">Favoritos</button>
@@ -164,6 +164,7 @@ function vSeccion(s) {
 function repintar(id) { const c = $(`[data-grilla="${id}"]`); if (c) { c.innerHTML = grilla(SECCIONES.find(s => s.id === id)); activarFotos(c); animarTarjetas(c); } }
 
 function agregar(l, desde) {
+  const sin = l.tipo === 'producto' && buscar(E.t, l.id); if (sin && !(sin.precio > 0)) { window.open(enlaceWa(E.t.ajustes.whatsapp, `Hola, quiero saber el precio de ${sin.nombre}${sin.ml ? ` de ${sin.ml} ml` : ''}.`), '_blank', 'noopener'); return; }
   const k = x => x.tipo + x.id + (x.ids || []).join();
   const y = E.carrito.find(x => k(x) === k(l));
   if (y) y.cant = Math.min(99, y.cant + 1); else if (E.carrito.length >= 60) return aviso('El carrito está lleno.'); else E.carrito.push({ ...l, cant: 1 });
@@ -189,7 +190,7 @@ export async function girar(d, caja, p, hecho) {
   } catch (e) { console.warn('Sin animación:', e.message); return null; }
 }
 function armarPack(sec) {
-  const c = E.t.perso[sec], ps = E.t.productos.filter(p => p.seccion === sec && visible(p));
+  const c = E.t.perso[sec], ps = E.t.productos.filter(p => p.seccion === sec && comprable(p));
   const d = ventana(`<h2>Armá tu pack</h2><p class="nota">Elegí ${c.min === c.max ? c.min : `entre ${c.min} y ${c.max}`} perfumes.</p><div class="bandeja" aria-hidden="true"></div><div class="lista l2">${ps.map(p => `<label><input type="checkbox" value="${esc(p.id)}">${T.mini(p)}<b>${esc(p.nombre)}</b><small>${verPrecio(p)}</small></label>`).join('')}</div><div class="pegado"><div id="cuenta-pack"></div><button class="btn" type="button" id="ok-pack" disabled>Agregar pack</button></div>`, 'ancha');
   const ver = () => {
     const el = $$('input:checked', d).map(i => buscar(E.t, i.value)).filter(Boolean), n = el.length, total = suma(el);
