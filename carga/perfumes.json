@@ -11,7 +11,8 @@
 "fondo": "Sándalo",
 "familia": "Floral amaderado",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VMILLIONJASMINE",
@@ -25,7 +26,8 @@
 "fondo": "Ylang-ylang",
 "familia": "Floral",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VBACCARAT70",
@@ -39,7 +41,8 @@
 "fondo": "Ámbar gris, almizcle",
 "familia": "Ámbar floral",
 "siente": "Elegante",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VBACCARAT200",
@@ -53,7 +56,8 @@
 "fondo": "Ámbar gris, almizcle",
 "familia": "Ámbar floral",
 "siente": "Elegante",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VMISSDIORPARFUM",
@@ -67,7 +71,8 @@
 "fondo": "Maderas ambaradas",
 "familia": "Floral amaderado",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VMISSDIORBLOOMING",
@@ -81,7 +86,8 @@
 "fondo": "Almizcle blanco",
 "familia": "Floral",
 "siente": "Fresco",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VMISSDIORESSENCE",
@@ -95,7 +101,8 @@
 "fondo": "Maderas",
 "familia": "Floral frutal",
 "siente": "Elegante",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VMISSDIOREDP",
@@ -109,7 +116,8 @@
 "fondo": "Vainilla, almizcle, sándalo",
 "familia": "Floral",
 "siente": "Elegante",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VVERYGOODGIRL",
@@ -123,7 +131,8 @@
 "fondo": "Vainilla, vetiver",
 "familia": "Floral frutal",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VVGGMIST",
@@ -137,7 +146,8 @@
 "fondo": "Vainilla, vetiver",
 "familia": "Perfume para el cabello, floral frutal",
 "siente": "Seductor",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VGGBLUSH",
@@ -151,7 +161,8 @@
 "fondo": "Vainilla, haba tonka",
 "familia": "Floral",
 "siente": "Elegante",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VBLUSHBOW",
@@ -165,7 +176,8 @@
 "fondo": "Vainilla, haba tonka",
 "familia": "Edición de colección, floral",
 "siente": "Elegante",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VGGBOW",
@@ -179,7 +191,8 @@
 "fondo": "Haba tonka, cacao",
 "familia": "Edición de colección, ámbar floral",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VGGJASMINE",
@@ -193,7 +206,8 @@
 "fondo": "Caramelo, haba tonka",
 "familia": "Ámbar floral",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VBOMBAINTCAJA",
@@ -207,7 +221,8 @@
 "fondo": "Ámbar rojo, pachulí",
 "familia": "Ámbar floral",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VDEVOTION",
@@ -221,7 +236,8 @@
 "fondo": "Vainilla",
 "familia": "Dulce goloso",
 "siente": "Dulce",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VEILISH",
@@ -235,7 +251,8 @@
 "fondo": "Haba tonka, almizcle, maderas",
 "familia": "Ámbar vainilla",
 "siente": "Dulce",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VLIBREINTENSE",
@@ -249,7 +266,8 @@
 "fondo": "Vainilla, haba tonka, ámbar gris",
 "familia": "Ámbar floral",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VLIBREVANILLE",
@@ -263,7 +281,8 @@
 "fondo": "Ron",
 "familia": "Ámbar vainilla",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VLIBREBERRY",
@@ -277,7 +296,8 @@
 "fondo": "Vainilla, almizcle",
 "familia": "Floral frutal",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VBONDNIGHTS",
@@ -291,7 +311,8 @@
 "fondo": "Café, caramelo",
 "familia": "Amaderado dulce",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VBONDMADISON",
@@ -305,7 +326,8 @@
 "fondo": "Pachulí, praliné, ámbar gris",
 "familia": "Floral frutal",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VPARADOXEINTENSE",
@@ -319,7 +341,8 @@
 "fondo": "Ámbar, vainilla, almizcle",
 "familia": "Ámbar floral",
 "siente": "Elegante",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VANGEL",
@@ -333,7 +356,8 @@
 "fondo": "Pachulí, chocolate, caramelo, vainilla",
 "familia": "Ámbar vainilla",
 "siente": "Dulce",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VINTERDIT",
@@ -347,7 +371,8 @@
 "fondo": "Pachulí, vetiver, ámbar gris",
 "familia": "Floral amaderado",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VIRRESISTIBLE",
@@ -361,7 +386,8 @@
 "fondo": "Vainilla, pistacho",
 "familia": "Floral vainilla",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VDIVINEPARFUM",
@@ -375,7 +401,8 @@
 "fondo": "Benjuí",
 "familia": "Ámbar floral",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VDIVINECOUTURE",
@@ -389,7 +416,8 @@
 "fondo": "Benjuí",
 "familia": "Dulce goloso",
 "siente": "Dulce",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VSCANDALABSOLU",
@@ -403,7 +431,8 @@
 "fondo": "Sándalo",
 "familia": "Floral amaderado",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VSCANDALPARFUM",
@@ -417,7 +446,8 @@
 "fondo": "Vainilla",
 "familia": "Ámbar floral",
 "siente": "Dulce",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VROSEALATA",
@@ -431,7 +461,8 @@
 "fondo": "Vainilla",
 "familia": "Floral vainilla",
 "siente": "Fresco",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VJADORE",
@@ -445,7 +476,8 @@
 "fondo": "Rosa",
 "familia": "Floral",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VADDICTPEACHY",
@@ -459,7 +491,8 @@
 "fondo": "Vainilla",
 "familia": "Floral frutal",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VADDICTPURPLE",
@@ -473,7 +506,8 @@
 "fondo": "",
 "familia": "Floral frutal",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VADDICTROSY",
@@ -487,7 +521,8 @@
 "fondo": "Caramelo cremoso",
 "familia": "Floral frutal",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VVALENTINO",
@@ -501,7 +536,8 @@
 "fondo": "Vainilla",
 "familia": "Ámbar vainilla",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VAFEEF",
@@ -515,7 +551,8 @@
 "fondo": "Sándalo, ámbar, praliné, pachulí",
 "familia": "Ámbar floral",
 "siente": "Elegante",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VYUMYUM",
@@ -529,7 +566,8 @@
 "fondo": "Almizcle, ámbar",
 "familia": "Dulce goloso",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VGUCCI",
@@ -543,7 +581,8 @@
 "fondo": "Sándalo",
 "familia": "Floral amaderado",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VCRYSTALEMERALD",
@@ -557,7 +596,8 @@
 "fondo": "Almizcle blanco, haba tonka, incienso",
 "familia": "Floral frutal",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VBRIGHTCRYSTAL",
@@ -571,7 +611,8 @@
 "fondo": "Ámbar, caoba, almizcle",
 "familia": "Floral frutal",
 "siente": "Fresco",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VKAYALI",
@@ -585,7 +626,8 @@
 "fondo": "Vainilla, frambuesa, almizcle",
 "familia": "Dulce goloso",
 "siente": "Dulce",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VBURBERRY",
@@ -599,7 +641,8 @@
 "fondo": "Pachulí",
 "familia": "Ámbar vainilla",
 "siente": "Elegante",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VFAME",
@@ -613,7 +656,8 @@
 "fondo": "Incienso, vainilla",
 "familia": "Floral frutal",
 "siente": "Seductor",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
 },
 {
 "id": "VFAMELOVE",
@@ -627,7 +671,8 @@
 "fondo": "Vainilla, pachulí",
 "familia": "Ámbar floral",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VEUPHORIA",
@@ -641,7 +686,8 @@
 "fondo": "Ámbar, sándalo, vainilla",
 "familia": "Ámbar floral",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VSI",
@@ -655,7 +701,8 @@
 "fondo": "Vainilla, cuero",
 "familia": "Ámbar floral",
 "siente": "Elegante",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VNUDECAJA",
@@ -669,7 +716,8 @@
 "fondo": "Pachulí, vainilla",
 "familia": "Floral",
 "siente": "Elegante",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VIMMENSITE",
@@ -683,7 +731,8 @@
 "fondo": "Ámbar gris, ládano",
 "familia": "Aromático fresco",
 "siente": "Fresco",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VCHOO",
@@ -697,7 +746,8 @@
 "fondo": "Vainilla, sándalo, almizcle",
 "familia": "Floral frutal",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VCOACHLOVE",
@@ -711,7 +761,8 @@
 "fondo": "Cedro",
 "familia": "Floral frutal",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VCOACHFLORAL",
@@ -725,7 +776,8 @@
 "fondo": "Maderas, pachulí, almizcle",
 "familia": "Floral",
 "siente": "Fresco",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VTEASECREME",
@@ -739,7 +791,8 @@
 "fondo": "Almizcle, ámbar",
 "familia": "Dulce goloso",
 "siente": "Dulce",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VTEASENOIR",
@@ -753,7 +806,8 @@
 "fondo": "Haba tonka",
 "familia": "Dulce goloso",
 "siente": "Seductor",
-"momento": "De noche"
+"momento": "De noche",
+"tanda": 1
 },
 {
 "id": "VBOMBSHELL",
@@ -767,7 +821,8 @@
 "fondo": "Orquídea de vainilla",
 "familia": "Floral frutal",
 "siente": "Fresco",
-"momento": "De día"
+"momento": "De día",
+"tanda": 1
 },
 {
 "id": "VNARCISO",
@@ -781,6 +836,277 @@
 "fondo": "Cedro, vainilla",
 "familia": "Floral almizclado",
 "siente": "Elegante",
-"momento": "Día y noche"
+"momento": "Día y noche",
+"tanda": 1
+},
+{
+"id": "VSANTAL33",
+"archivo": "santal33",
+"nombre": "Santal 33",
+"marca": "Le Labo",
+"genero": "Unisex",
+"ml": 100,
+"salida": "Violeta, cardamomo",
+"corazon": "Iris, papiro",
+"fondo": "Sándalo, cedro, cuero",
+"familia": "Amaderado",
+"siente": "Elegante",
+"momento": "Día y noche",
+"tanda": 2
+},
+{
+"id": "VRENAISSANCE",
+"archivo": "renaissance",
+"nombre": "XJ 1861 Renaissance",
+"marca": "Xerjoff",
+"genero": "Unisex",
+"ml": 0,
+"salida": "Mandarina, limón, bergamota, petitgrain",
+"corazon": "Menta, lirio de los valles, rosa",
+"fondo": "Almizcle, cedro, ámbar, pachulí",
+"familia": "Cítrico aromático",
+"siente": "Fresco",
+"momento": "De día",
+"tanda": 2
+},
+{
+"id": "VARMANICODE",
+"archivo": "armani-code",
+"nombre": "Armani Code Eau de Parfum",
+"marca": "Giorgio Armani",
+"genero": "Hombre",
+"ml": 110,
+"salida": "Limón, mandarina, bergamota",
+"corazon": "Romero, lavanda",
+"fondo": "Haba tonka, gamuza, vainilla, cedro",
+"familia": "Ámbar aromático",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VSAUVAGEPARFUM",
+"archivo": "sauvage-parfum",
+"nombre": "Sauvage Parfum",
+"marca": "Dior",
+"genero": "Hombre",
+"ml": 100,
+"salida": "Bergamota, mandarina",
+"corazon": "Sándalo, cedro",
+"fondo": "Vainilla, haba tonka",
+"familia": "Ámbar amaderado",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VTOBACCOOUD",
+"archivo": "tobacco-oud",
+"nombre": "Tobacco Oud",
+"marca": "Tom Ford",
+"genero": "Unisex",
+"ml": 100,
+"salida": "Whisky",
+"corazon": "Especias, canela, coriandro",
+"fondo": "Tabaco, oud, sándalo, incienso, pachulí, vainilla",
+"familia": "Amaderado especiado",
+"siente": "Elegante",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VSCANDALHINTENSE",
+"archivo": "scandal-h-intense",
+"nombre": "Scandal Pour Homme Intense",
+"marca": "Jean Paul Gaultier",
+"genero": "Hombre",
+"ml": 100,
+"salida": "Salvia",
+"corazon": "Cuero",
+"fondo": "Vetiver",
+"familia": "Amaderado",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VPARADISEGARDEN",
+"archivo": "paradise-garden",
+"nombre": "Le Beau Paradise Garden",
+"marca": "Jean Paul Gaultier",
+"genero": "Hombre",
+"ml": 0,
+"salida": "Agua de coco",
+"corazon": "Higo verde",
+"fondo": "Sándalo",
+"familia": "Amaderado acuático",
+"siente": "Fresco",
+"momento": "De día",
+"tanda": 2
+},
+{
+"id": "VDIORHOMME",
+"archivo": "dior-homme",
+"nombre": "Dior Homme Parfum",
+"marca": "Dior",
+"genero": "Hombre",
+"ml": 0,
+"salida": "Iris",
+"corazon": "Pachulí, vetiver",
+"fondo": "Ámbar, heno",
+"familia": "Ámbar amaderado",
+"siente": "Elegante",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VMYSLF",
+"archivo": "myslf",
+"nombre": "MYSLF Le Parfum",
+"marca": "Yves Saint Laurent",
+"genero": "Hombre",
+"ml": 0,
+"salida": "Pimienta negra",
+"corazon": "Azahar",
+"fondo": "Vainilla, ámbar, maderas",
+"familia": "Floral amaderado",
+"siente": "Elegante",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VVANILLEFATALE",
+"archivo": "vanille-fatale",
+"nombre": "Vanille Fatale",
+"marca": "Tom Ford",
+"genero": "Unisex",
+"ml": 100,
+"salida": "Azafrán, coriandro",
+"corazon": "Café, cebada tostada, narciso, frangipani",
+"fondo": "Vainilla, caoba, gamuza",
+"familia": "Ámbar vainilla",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VSCANDALH",
+"archivo": "scandal-h",
+"nombre": "Scandal Pour Homme",
+"marca": "Jean Paul Gaultier",
+"genero": "Hombre",
+"ml": 100,
+"salida": "Salvia",
+"corazon": "Caramelo, haba tonka",
+"fondo": "Vetiver",
+"familia": "Ámbar amaderado",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VUOMOINTENSE",
+"archivo": "uomo-intense",
+"nombre": "Uomo Born in Roma Intense",
+"marca": "Valentino",
+"genero": "Hombre",
+"ml": 100,
+"salida": "Mandarina, jengibre, bergamota, vainilla",
+"corazon": "Nuez moscada, lavanda",
+"fondo": "Vetiver, maderas",
+"familia": "Ámbar aromático",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VTORINO21",
+"archivo": "torino21",
+"nombre": "Torino21",
+"marca": "Xerjoff",
+"genero": "Unisex",
+"ml": 50,
+"salida": "Menta, limón, albahaca, tomillo",
+"corazon": "Jazmín, romero, grosella negra, lavanda",
+"fondo": "Almizcle, verbena",
+"familia": "Cítrico aromático",
+"siente": "Fresco",
+"momento": "De día",
+"tanda": 2
+},
+{
+"id": "VPUROUD",
+"archivo": "pur-oud",
+"nombre": "Pur Oud",
+"marca": "Louis Vuitton",
+"genero": "Unisex",
+"ml": 0,
+"salida": "Oud de Assam",
+"corazon": "Almizcle blanco",
+"fondo": "",
+"familia": "Amaderado",
+"siente": "Elegante",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VHALTANE",
+"archivo": "haltane",
+"nombre": "Haltane",
+"marca": "Parfums de Marly",
+"genero": "Hombre",
+"ml": 125,
+"salida": "Bergamota, lavanda, salvia",
+"corazon": "Azafrán, cedro, praliné",
+"fondo": "Oud, pachulí, vetiver, cuero, almizcle",
+"familia": "Amaderado especiado",
+"siente": "Elegante",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VTAORMINA",
+"archivo": "taormina",
+"nombre": "Taormina Orange",
+"marca": "Tom Ford",
+"genero": "Unisex",
+"ml": 100,
+"salida": "Naranja sanguina, cardamomo",
+"corazon": "Azahar, naranja amarga",
+"fondo": "Pachulí, musgo de roble",
+"familia": "Cítrico amaderado",
+"siente": "Fresco",
+"momento": "De día",
+"tanda": 2
+},
+{
+"id": "VINVICTUS",
+"archivo": "invictus",
+"nombre": "Invictus Victory",
+"marca": "Rabanne",
+"genero": "Hombre",
+"ml": 0,
+"salida": "Limón, pimienta rosa",
+"corazon": "Incienso, lavanda",
+"fondo": "Haba tonka, vainilla, ámbar",
+"familia": "Ámbar aromático",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
+},
+{
+"id": "VSTRONGER",
+"archivo": "stronger",
+"nombre": "Stronger With You Powerfully",
+"marca": "Emporio Armani",
+"genero": "Hombre",
+"ml": 100,
+"salida": "Cereza, mandarina",
+"corazon": "Lavanda, especias",
+"fondo": "Vainilla, castaña, maderas ambaradas",
+"familia": "Ámbar especiado",
+"siente": "Seductor",
+"momento": "De noche",
+"tanda": 2
 }
 ]

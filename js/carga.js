@@ -3,15 +3,14 @@ import { E } from './app.js';
 import { $, $$, esc, opciones, SECCIONES, ventana, aviso, confirmar } from './util.js';
 import { describir } from './catalogo.js';
 const VISTO = 'amora.carga.1', plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-let lista;
+let lista; const visto = () => { try { return +localStorage.getItem(VISTO) || 0; } catch { return 0; } }; // última tanda ya cargada u ocultada en este equipo
 const pendientes = async () => {
-  try { if (localStorage.getItem(VISTO)) return []; } catch {}
   if (!lista) { const r = await fetch('carga/perfumes.json'); if (!r.ok) throw new Error('No se pudo leer la lista'); lista = await r.json(); }
-  return lista.filter(c => !E.t.productos.some(p => p.id === c.id || plano(p.nombre) === plano(c.nombre) && (!c.ml || !p.ml || p.ml === c.ml)));
+  return lista.filter(c => c.tanda > visto() && !E.t.productos.some(p => p.id === c.id || plano(p.nombre) === plano(c.nombre) && (!c.ml || !p.ml || p.ml === c.ml)));
 };
-const ocultar = () => { try { localStorage.setItem(VISTO, '1'); } catch {} };
+const ocultar = () => { try { localStorage.setItem(VISTO, Math.max(...lista.map(c => c.tanda))); } catch {} };
 const aData = async url => { const r = await fetch(url); if (!r.ok) throw new Error('No se pudo bajar ' + url); const b = await r.blob(); return new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => mal(l.error); l.readAsDataURL(b); }); };
-const detalle = (c, replica) => c.fondo ? describir(c, replica) : `${c.familia}${replica ? '' : ', de ' + c.marca}. Combina ${c.salida.toLowerCase()} e ${c.corazon.toLowerCase()}.`;
+const detalle = (c, replica) => c.fondo ? describir(c, replica) : `${c.familia}${replica ? '' : ', de ' + c.marca}. Combina ${c.salida.toLowerCase().replace('assam', 'Assam')} ${/^h?i/i.test(c.corazon) ? 'e' : 'y'} ${c.corazon.toLowerCase()}.`;
 
 // Aviso en la pestaña de perfumes, mientras quede alguno por subir.
 export async function avisar(caja, { subirCara, alTerminar }) {
