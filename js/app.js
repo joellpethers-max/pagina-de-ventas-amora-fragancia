@@ -6,7 +6,8 @@ import * as T from './vitrina.js';
 import * as M from './marca.js';
 import { marcaDe, vBloques, vCasas, rutaMarca } from './marcas.js';
 import { hacer, guardado, guardar as recordar } from './taller.js';
-import { separar, fotoNota } from './notas.js';
+import { separar, fotoNota, usarPropias } from './notas.js';
+import { apilar, cerrarTodo, irDesdeCapa, cambio, volver, hayAntes } from './volver.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
 import { estrellas, crearHistoria, vPedido, vPreguntas, vArmado, animarResto } from './portada.js';
@@ -140,7 +141,7 @@ function vGuia() {
   const ps = E.t.productos.filter(visible), pasa = p => (!guia.quien || p.genero === guia.quien || p.genero === 'Unisex') && (!guia.tipo || p.seccion === guia.tipo);
   const quedan = ps.filter(pasa).sort((a, b) => a.precio - b.precio), conP = quedan.filter(comprable), corte = f => conP[Math.min(conP.length - 1, Math.floor(conP.length * f))]?.precio || 0, m1 = corte(1 / 3), m2 = corte(2 / 3);
   const paso = !guia.quien ? ['quien', '¿Para quién es?', [['Mujer', 'Para ella'], ['Hombre', 'Para él'], ['Unisex', 'Unisex']]] : !guia.tipo ? ['tipo', '¿Qué estás buscando?', SECCIONES.filter(s => ps.some(p => p.seccion === s.id && (p.genero === guia.quien || p.genero === 'Unisex'))).map(s => [s.id, s.nombre])] : !guia.monto && quedan.length > 3 && m1 < m2 ? ['monto', '¿Cuánto querés gastar?', [['1', 'Hasta ' + gs(m1)], ['2', `Hasta ${gs(m2)}`], ['3', 'Lo mejor, sin límite']]] : null;
-  const atras = guia.quien ? '<button class="enlace" type="button" data-guia="otra">Empezar de nuevo</button>' : '';
+  const atras = guia.quien ? `<div class="guia-n"><button class="volver" type="button" data-guia="antes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Volver</button>${guia.tipo ? '<button class="enlace" type="button" data-guia="otra">Empezar de nuevo</button>' : ''}</div>` : '';
   if (paso) return `<div class="guia-p"><h2>${paso[1]}</h2><div class="guia-o">${paso[2].map(([v, t]) => `<button type="button" data-guia="${paso[0]}" data-v="${esc(v)}">${esc(t)}</button>`).join('') || '<p>Todavía no hay perfumes para esa opción.</p>'}</div>${atras}</div>`;
   const tope = guia.monto === '1' ? m1 : guia.monto === '2' ? m2 : Infinity, van = quedan.filter(p => p.precio <= tope && (tope === Infinity || comprable(p))).reverse().slice(0, 3);
   return `<div class="guia-p"><h2>${van.length ? 'Te recomendamos' : 'No encontramos uno así'}</h2>${van.length ? `<div class="guia-r">${van.map(tarjeta).join('')}</div>` : ''}${atras}</div>`;
@@ -162,12 +163,13 @@ function vInicio() {
 }
 function vSeccion(s) {
   const de = deSeccion(s);
-  if (s.dir) return `<section class="sec"><div class="casas">${vCasas(de, p => T.mini(p))}</div></section>`;
+  const atras = `<div class="volver-s"><button class="volver" type="button" data-volver><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>${hayAntes() ? 'Volver' : 'Inicio'}</button></div>`;
+  if (s.dir) return `<section class="sec">${atras}<div class="casas">${vCasas(de, p => T.mini(p))}</div></section>`;
   const v = vistaDe(s.id), orden = `<select data-orden="${s.id}" id="orden-${s.id}" aria-label="Ordenar ${s.nombre}">${opciones([['', de.some(p => p.marca) && !s.marca ? 'Por diseñador' : 'Por nombre'], ['menor', 'Menor precio'], ['mayor', 'Mayor precio']], v.orden)}</select>`;
-  if (s.marca) return `<section class="sec"><div class="filtros"><a class="enlace" href="#disenadores">Todos los diseñadores</a>${de.length > 3 ? orden : ''}</div><div data-grilla="${s.id}">${grilla(s)}</div></section>`;
+  if (s.marca) return `<section class="sec">${atras}<div class="filtros"><a class="enlace" href="#disenadores">Todos los diseñadores</a>${de.length > 3 ? orden : ''}</div><div data-grilla="${s.id}">${grilla(s)}</div></section>`;
   const casas = vCasas(de, p => T.mini(p)), c = E.t.perso[s.id], hay = E.t.productos.filter(p => p.seccion === s.id && comprable(p)).length;
   const packs = NIVELES.flatMap(n => E.t.packs.filter(p => p.seccion === s.id && p.nivel === n.id && packListo(E.t, p)));
-  return `<section class="sec"><div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
+  return `<section class="sec">${atras}<div class="packs">${packs.map(tarjetaPack).join('')}${c.activo && hay >= c.min ? `<article class="pack perso"><h3>Armá tu pack</h3><p>${c.min === c.max ? c.min : `De ${c.min} a ${c.max}`} perfumes${c.descuento ? ` con ${c.descuento}% menos` : ''}</p><button class="btn chico" type="button" data-perso="${s.id}">Elegir</button></article>` : ''}</div>
     ${casas ? `<div class="casas corrida" role="group" aria-label="Diseñadores">${casas}</div>` : ''}<div class="filtros"><input type="search" id="q-${s.id}" data-q="${s.id}" placeholder="Buscar en ${s.nombre}" aria-label="Buscar en ${s.nombre}" value="${esc(v.q)}">${['', ...GENEROS].map(g => `<button type="button" data-sec="${s.id}" data-genero="${g}" aria-pressed="${v.genero === g}">${g || 'Todos'}</button>`).join('')}<button type="button" class="f-fav" data-favs="${s.id}" aria-pressed="${v.fav}">Favoritos</button>
     ${orden}</div>
     <div data-grilla="${s.id}">${grilla(s)}</div></section>`;
@@ -182,12 +184,13 @@ function agregar(l, desde) {
   guardarCarrito(); aviso('Agregado al carrito'); if (desde) import('./viva.js').then(V => V.volar(desde, $('#btn-carrito')));
   const b = $('#btn-carrito'); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
 }
-async function verProducto(id) {
+async function verProducto(id, en) {
   const p = buscar(E.t, id); if (!p) return;
   const F = await import('./ficha.js'), d = ventana(F.htmlFicha(p, E.t, cajaFoto(p, 'div')), 'ancha ficha-d'), hecho = caras(p, false, true), hd = p.hd && p.hd !== p.foto ? caras(p, true) : null; hd?.catch(() => {}); // primero la que ya está lista en la tarjeta; la de alta definición entra encima apenas llega
   hecho.then(c => girar(d, $('.giro', d), p, c, hd)).catch(e => { console.warn('Sin animación:', e.message); activarFotos(d); });
-  F.activarFicha(d, { caras: hecho, mejor: hd, alCambiar: otro => { d.close(); verProducto(otro); } });
-  d.addEventListener('click', e => { if (e.target.closest('a[href^="#marca-"]')) return d.close(); const b = e.target.closest('button'); if (b?.dataset.ver) { d.close(); verProducto(b.dataset.ver); } else if (b && 'comparte' in b.dataset) M.compartir(p); }); T.llenar(d);
+  F.activarFicha(d, { caras: hecho, mejor: hd, alCambiar: otro => verProducto(otro, d) }); apilar(d, en); en?.close();
+  d.addEventListener('click', e => { if (e.target.closest('.cerrar')) { e.stopImmediatePropagation(); cerrarTodo(); } }, true); // la cruz cierra todas; Volver, de a una
+  d.addEventListener('click', e => { const a = e.target.closest('a[href^="#marca-"]'), b = e.target.closest('button'); if (a) { e.preventDefault(); irDesdeCapa(a.hash); } else if (b && 'volver' in b.dataset) d.close(); else if (b?.dataset.ver) verProducto(b.dataset.ver); else if (b && 'comparte' in b.dataset) M.compartir(p); }); T.llenar(d);
   $('.compra', d).onclick = () => { const i = $('.cara.del>img', d), r = i?.getBoundingClientRect(), a = i && r.right > 0 && r.left < innerWidth && $('.lams', d).scrollLeft < 40 && { src: i.src, r }; d.close(); agregar({ tipo: 'producto', id }, a || undefined); };
 }
 // Muestra el perfume en grande dentro de una ventana. Devuelve cómo cerrarlo, o null si no se pudo.
@@ -200,6 +203,7 @@ export async function girar(d, caja, p, hecho, mejor) {
     const fin = () => { v.destruir(); barra.remove(); caja.classList.remove('lista3d'); d.removeEventListener('close', fin); }; d.addEventListener('close', fin); return fin;
   } catch (e) { console.warn('Sin animación:', e.message); return null; }
 }
+const aMedias = {}; // el pack a medio elegir sigue ahí si se cierra la ventana
 function armarPack(sec) {
   const c = E.t.perso[sec], ps = E.t.productos.filter(p => p.seccion === sec && comprable(p));
   const d = ventana(`<h2>Armá tu pack</h2><p class="nota">Elegí ${c.min === c.max ? c.min : `entre ${c.min} y ${c.max}`} perfumes.</p><div class="bandeja" aria-hidden="true"></div><div class="lista l2">${ps.map(p => `<label><input type="checkbox" value="${esc(p.id)}">${T.mini(p)}<b>${esc(p.nombre)}</b><small>${verPrecio(p)}</small></label>`).join('')}</div><div class="pegado"><div id="cuenta-pack"></div><button class="btn" type="button" id="ok-pack" disabled>Agregar pack</button></div>`, 'ancha');
@@ -211,8 +215,8 @@ function armarPack(sec) {
     $('#cuenta-pack', d).innerHTML = n < c.min ? `Elegiste ${n}. ${c.min - n === 1 ? 'Falta 1.' : `Faltan ${c.min - n}.`}` : `${n} perfumes: <s>${gs(total)}</s> <span class="precio">${gs(conDescuento(total, c.descuento))}</span>`;
     return el;
   };
-  d.addEventListener('change', ver); ver(); T.llenar(d);
-  $('#ok-pack', d).onclick = () => { const ids = ver().map(p => p.id).sort(); d.close(); agregar({ tipo: 'perso', id: sec, ids }); };
+  $$('input', d).forEach(i => { i.checked = !!aMedias[sec]?.includes(i.value); }); d.addEventListener('change', () => { aMedias[sec] = ver().map(p => p.id); }); ver(); T.llenar(d);
+  $('#ok-pack', d).onclick = () => { const ids = ver().map(p => p.id).sort(); delete aMedias[sec]; d.close(); agregar({ tipo: 'perso', id: sec, ids }); };
 }
 
 // ---------- carrito ----------
@@ -256,7 +260,8 @@ $('#btn-carrito').onclick = verCarrito;
 $$('header nav a, #logo').forEach(a => a.addEventListener('click', () => { if (a.hash === location.hash || !location.hash && a.id === 'logo') mostrarPanel(false); }));
 const alTocar = e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
-  if (d.prod) { const i = e.target.closest('.prod')?.querySelector('.cara.del>img') ; agregar({ tipo: 'producto', id: d.prod }, i && { src: i.src, r: i.getBoundingClientRect() }); }
+  if ('volver' in d) volver();
+  else if (d.prod) { const i = e.target.closest('.prod')?.querySelector('.cara.del>img') ; agregar({ tipo: 'producto', id: d.prod }, i && { src: i.src, r: i.getBoundingClientRect() }); }
   else if (d.pack) agregar({ tipo: 'pack', id: d.pack });
   else if (d.perso) armarPack(d.perso);
   else if (d.ver) verProducto(d.ver);
@@ -264,7 +269,7 @@ const alTocar = e => {
   else if (d.fav) { const si = !fav.has(d.fav); si ? fav.add(d.fav) : fav.delete(d.fav); try { localStorage.setItem('amora.fav', JSON.stringify([...fav])); } catch {} $$('[data-fav]').forEach(x => { if (x.dataset.fav === d.fav) x.setAttribute('aria-pressed', si); }); if (si) { b.classList.remove('late'); void b.offsetWidth; b.classList.add('late'); } }
   else if (d.favs) { vistaDe(d.favs).fav = !vistaDe(d.favs).fav; b.setAttribute('aria-pressed', vistaDe(d.favs).fav); repintar(d.favs); }
   else if (d.animo) { animo = d.animo; const g = $('#guia'); g.innerHTML = vAnimo(); animarTarjetas(g); $(`[data-animo="${animo}"]`, g).focus({ preventScroll: true }); }
-  else if (d.guia) { if (d.guia === 'otra') guia = { quien: '', tipo: '', monto: '' }; else guia[d.guia] = d.v; const g = $('#guia'); g.innerHTML = vGuia(); activarFotos(g); animarTarjetas(g); $('button', g)?.focus({ preventScroll: true }); }
+  else if (d.guia) { if (d.guia === 'antes') guia[guia.monto ? 'monto' : guia.tipo ? 'tipo' : 'quien'] = ''; else if (d.guia === 'otra') guia = { quien: '', tipo: '', monto: '' }; else guia[d.guia] = d.v; const g = $('#guia'); g.innerHTML = vGuia(); activarFotos(g); animarTarjetas(g); $('button', g)?.focus({ preventScroll: true }); }
   else if ('genero' in d) { vistaDe(d.sec).genero = d.genero; $$(`[data-sec="${d.sec}"]`).forEach(x => x.setAttribute('aria-pressed', x === b)); repintar(d.sec); }
 };
 $('#secciones').addEventListener('click', alTocar); $('#desfile').addEventListener('click', alTocar); $('#mas').addEventListener('click', alTocar);
@@ -279,7 +284,7 @@ function abrirEnlace() {
 }
 // tocar un enlace de seguimiento que ya está en la dirección no dispara hashchange
 addEventListener('click', e => { const a = e.target.closest?.('a[href^="#seguimiento"]'); if (a && a.hash === location.hash && $('#seguir').hidden) { mostrarPanel(false); pintarVitrina(); scrollTo({ top: 0, behavior: 'instant' }); } });
-addEventListener('hashchange', () => { if (/^#pedido-/.test(location.hash)) return abrirEnlace(); const cambia = () => { mostrarPanel(false); pintarVitrina(); scrollTo({ top: 0, behavior: 'instant' }); }; if (document.startViewTransition && !sin3d0 && E.t) document.startViewTransition(cambia); else cambia(); });
+addEventListener('hashchange', () => { if (/^#pedido-/.test(location.hash)) return abrirEnlace(); const despues = cambio(), cambia = () => { mostrarPanel(false); pintarVitrina(); despues(); }; if (document.startViewTransition && !sin3d0 && E.t) document.startViewTransition(cambia); else cambia(); });
 addEventListener('storage', e => { if (e.key === 'amora.carrito') { E.carrito = leerCarrito(); guardarCarrito(); } });
 
 M.avanzar(.25); T.usar(caras, () => E.t); M.usar({ tienda: () => E.t, ver: verProducto, agregar: id => agregar({ tipo: 'producto', id }), fav, wa: t => telefono(E.t.ajustes.whatsapp) && enlaceWa(E.t.ajustes.whatsapp, t || 'Hola') });
@@ -323,7 +328,7 @@ try {
   $('#demo').hidden = !E.motor.demo;
   await E.motor.iniciar(
     t => { const f = JSON.stringify(t); if (f === dibujada) return; dibujada = f; // llegó lo mismo que ya se ve: no se redibuja
-      const primera = !E.t; E.t = { ...t, productos: t.productos.map(p => { const n = conNotas(p); return { ...n, marca: marcaDe(n) }; }) }; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera) empezar(); if (primera && E.admin) abrirEnlace(); },
+      const primera = !E.t; usarPropias(t.notas, E.motor.foto); E.t = { ...t, productos: t.productos.map(p => { const n = conNotas(p); return { ...n, marca: marcaDe(n) }; }) }; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera) empezar(); if (primera && E.admin) abrirEnlace(); },
     a => { E.admin = a; if (!a && !$('#panel').hidden) mostrarPanel(false); if (!a) $('#btn-admin').textContent = 'Administrador'; else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; lugarAdmin(); if (E.t || !a) abrirEnlace(); },
     falla);
 } catch (e) { console.error(e); falla(); }

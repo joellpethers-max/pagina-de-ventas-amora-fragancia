@@ -129,7 +129,19 @@ const FOTOS = [
   [/\bsal\b|salad/, 'sal'],
   [/almizcle|musk|algodon(?! de)/, 'algodon'],
 ];
-export const fotoNota = nota => { const k = FOTOS.find(([r]) => r.test(plano(nota)))?.[1]; return k ? new URL(`../img/notas/${k}.webp`, import.meta.url).href : null; };
+// Notas que el administrador sumó desde el panel: su foto está en la base. Mientras baja se ve un lugar vacío, y después aparece sola.
+export const claveNota = n => plano(n).replace(/[^a-z0-9 ]/g, '').replace(/s\b/g, '').replace(/\s+/g, ' ').trim();
+const propias = new Map(), porEspera = new Map(), VACIA = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E#"; let oye = false;
+export function usarPropias(notas, traer) {
+  if (!oye) { oye = true; document.addEventListener('load', e => { const u = e.target.tagName === 'IMG' && porEspera.get(e.target.src)?.url; if (u) e.target.src = u; }, true); }
+  for (const [k, x] of Object.entries(notas || {})) {
+    if (propias.get(k)?.foto === x.foto) continue; const q = { ...x, espera: VACIA + encodeURIComponent(k) }; propias.set(k, q); porEspera.set(q.espera, q);
+    traer(x.foto).then(async d => { if (!d) throw new Error('sin foto'); q.url = URL.createObjectURL(await (await fetch(d)).blob()); document.querySelectorAll('img').forEach(i => { if (i.src === q.espera) i.src = q.url; }); }).catch(e => { console.warn('Nota', k, e.message); propias.delete(k); });
+  }
+}
+const propia = n => propias.get(claveNota(n));
+export const creditoNota = n => { const q = propia(n); return q?.autor || q?.titulo ? q : null; };
+export const fotoNota = nota => { const q = propia(nota); if (q) return q.url || q.espera; const k = FOTOS.find(([r]) => r.test(plano(nota)))?.[1]; return k ? new URL(`../img/notas/${k}.webp`, import.meta.url).href : null; };
 
 // Color del fondo de cada ingrediente (r,g,b): combina con la fruta y contrasta con las flores claras.
 const TONOS = Object.entries({
@@ -138,9 +150,9 @@ const TONOS = Object.entries({
   '52,104,96': 'jazmin gardenia nardo lirio azahar frangipani orquidea loto narciso florblanca fresia hibisco sauco', '58,112,148': 'algodon sal caracol malvavisco merengue', '138,82,40': 'cacao cafe almendra canela pimienta jengibre anis praline ambar castana madera vainilla tonka resina coco caramelo avellana ron whisky tabaco cuero gamuza cebada heno sandalo',
 }).flatMap(([t, l]) => l.split(' ').map(k => [k, t]));
 const clave = nota => FOTOS.find(([r]) => r.test(plano(nota)))?.[1];
-export const tonoNota = nota => TONOS.find(([k]) => k === clave(nota))?.[1] || '150,104,58';
+export const tonoNota = nota => propia(nota)?.tono || TONOS.find(([k]) => k === clave(nota))?.[1] || '150,104,58';
 const LIVIANAS = new Set('jazmin gardenia nardo lirio azahar frangipani frangipanirojo orquidea peonia rosa magnolia lavanda violeta iris hoja menta ylang romero salvia azafran algodon loto narciso florblanca fresia hibisco sauco clavel albahaca coriandro tomillo cipres algodondulce'.split(' '));
-export const esLiviana = nota => LIVIANAS.has(clave(nota));
+export const esLiviana = nota => propia(nota)?.liviana ?? LIVIANAS.has(clave(nota));
 
 // Para elegir ingredientes tocando la foto, en el panel.
 export const INGREDIENTES = 'Bergamota,Limón,Lima,Naranja,Mandarina,Pomelo,Manzana,Pera,Durazno,Ciruela,Cereza,Frutilla,Frambuesa,Grosella negra,Lichi,Coco,Ruibarbo,Mango,Maracuyá,Pitahaya,Higo,Granada,Rosa,Jazmín,Peonía,Gardenia,Nardo,Magnolia,Lirio,Azahar,Ylang-ylang,Iris,Violeta,Orquídea,Lavanda,Frangipani,Frangipani rojo,Vainilla,Haba tonka,Almizcle,Ámbar,Menta,Pachulí,Sándalo,Incienso,Musgo,Caramelo,Miel,Cacao,Café,Almendra,Castaña,Canela,Pimienta rosa,Pimienta negra,Cardamomo,Jengibre,Nuez moscada,Anís,Azafrán,Salvia,Romero,Notas marinas,Sal,Tabaco,Cuero,Gamuza,Whisky,Ron,Avellana,Pistacho,Malvavisco,Merengue,Algodón de azúcar,Ananá,Nectarina,Frutos rojos,Saúco,Loto,Fresia,Hibisco,Narciso,Clavel,Flores blancas,Petitgrain,Ciprés,Albahaca,Tomillo,Coriandro,Cebada tostada,Heno'.split(',');

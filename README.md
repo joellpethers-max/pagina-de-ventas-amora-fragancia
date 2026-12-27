@@ -40,3 +40,5 @@ En `pruebas/`: `npm install`, después, desde la raíz y en terminales separadas
 `npm run firebase` y `npm run three` vuelven a generar las librerías de `lib/`.
 - **Diseñadores** (`js/marcas.js`): cada perfume original va solo a su marca (campo Diseñador del panel de Paraguay, o su descripción). La lista `ORDEN` decide qué marcas van arriba. Las réplicas no llevan marca.
 - **Fotos rápidas** (`js/taller.js`, `js/obrero.js`, `js/silueta.js`): el recorte se hace en segundo plano y queda guardado en el equipo; la ficha abre con la foto liviana y pasa sola a la de alta definición.
+- **Notas sin foto** (`js/buscanotas.js`): el panel busca fotos con licencia libre en Openverse y Wikimedia Commons, las recorta en el equipo y, con la clave de IA, elige la mejor. Quedan en `publico/tienda.notas` (con autor y licencia) y en `fotos/`; Argentina las lee de ahí. La IA también completa la ficha desde el nombre o la descripción.
+- **Volver** (`js/volver.js`): cada ficha abierta es un paso del historial y cada pantalla recuerda la tarjeta donde quedó la persona.

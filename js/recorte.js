@@ -183,12 +183,12 @@ export async function recortarMarcado(src, marca, avisar, firme) {
   return terminar(subir(q, rec, W, H), img, W, H, subir(zona, rec, W, H));
 }
 // Devuelve la silueta HD como PNG transparente, o null si no distingue un objeto claro.
-export async function recortar(src, avisar, unaSola, umbral = .3) {
+export async function recortar(src, avisar, unaSola, umbral = .3, ingrediente) { // ingrediente: no busca la forma de un frasco
   const [m, img] = await Promise.all([abrir(), cargar(src)]), iw = img.width, ih = img.height;
   // umbral bajo: el vidrio transparente da valores dudosos y también es parte del frasco
   const subirDudas = a => a.map(v => v < umbral ? v * .5 / umbral : .5 + (v - umbral) * .5 / (1 - umbral));
   let a1 = await mirar(m, img, { x: 0, y: 0, w: iw, h: ih }); if (!a1) return null;
-  try { const { buscarFrasco } = await import('./sam.js'), f = await buscarFrasco(img, subir(a1, { x: 0, y: 0, w: 1, h: 1 }, 256, 256), avisar), q = f && await fino(img, Float32Array.from(f.f), 'solo', avisar, unaSola, f.partes); if (q) return q; } catch (e) { console.warn('Buscar el frasco:', e.message); }
+  if (!ingrediente) try { const { buscarFrasco } = await import('./sam.js'), f = await buscarFrasco(img, subir(a1, { x: 0, y: 0, w: 1, h: 1 }, 256, 256), avisar), q = f && await fino(img, Float32Array.from(f.f), 'solo', avisar, unaSola, f.partes); if (q) return q; } catch (e) { console.warn('Buscar el frasco:', e.message); }
   a1 = subirDudas(a1);
   const area = limpiar(a1, N, N); if (area < .02 || area > .93) return null;
   try { const x = subir(a1, { x: 0, y: 0, w: 1, h: 1 }, 256, 256), q = await fino(img, x.map(v => v > .5 ? 1 : 0), false, avisar); if (q) return q; } catch (e) { console.warn('Recorte de precisión:', e.message); }
