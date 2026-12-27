@@ -2,6 +2,7 @@
 // No se usa IA para "inventar" definición: se probó y deformaba las letras chicas de las etiquetas.
 import { cargar, lienzo, recortar, recortarMarcado } from './recorte.js';
 import { achicar } from './util.js';
+import { nitidez } from './nitidez.js';
 const LADO = 1600, media = v => { const s = [...v].sort((a, b) => a - b); return s[s.length >> 1] || 0; };
 const px = (im, w, h) => { const c = lienzo(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); return [c, x, x.getImageData(0, 0, w, h)]; };
 
@@ -32,11 +33,16 @@ export async function acercar(archivo, sil, aMano, avisar, firme) {
     for (let i = 0; i < W * H; i++) if (a[i * 4 + 3] > 128) { const X = i % W, Y = (i / W) | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
     const ax = Math.max((x1 - x0) * .14, (y1 - y0) * .05), ay = (y1 - y0) * .1, x = Math.max(0, x0 - ax) / W, y = Math.max(0, y0 - ay) / H, r = { x, y, w: Math.min(1, (x1 + 1 + ax) / W) - x, h: Math.min(1, (y1 + 1 + ay) / H) - y };
     const src = await pedazo(img, r), i = await cargar(src), e = Math.min(1, 1024 / Math.max(i.width, i.height)), c = lienzo(Math.round(i.width * e), Math.round(i.height * e)), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(s, r.x * W, r.y * H, r.w * W, r.h * H, 0, 0, c.width, c.height);
-    const fino = !aMano && await recortarMarcado(src, c, avisar, firme) || c.toDataURL('image/png'); return { src: await luz(src, fino), sil: fino, chica: Math.max((x1 - x0) / W * img.width, (y1 - y0) / H * img.height) < 800 };
+    const fino = !aMano && await recortarMarcado(src, c, avisar, firme) || c.toDataURL('image/png'); return definir({ src: await luz(src, fino), sil: fino, chica: Math.max((x1 - x0) / W * img.width, (y1 - y0) / H * img.height) < 800 }, avisar);
   } finally { URL.revokeObjectURL(url); }
+}
+// Último paso antes de guardar: la foto en alta definición. Si algo falla queda la foto sin tocar.
+async function definir(r, avisar) {
+  if (!r.sil) return r; avisar?.('Mejorando la foto en alta definición…'); await new Promise(k => setTimeout(k, 60));
+  try { const n = await nitidez(await cargar(r.src), r.sil, LADO); return { ...r, antes: r.src, src: await achicar(n.url, LADO, 800000, .93) }; } catch (e) { console.warn('Nitidez:', e.message); return r; }
 }
 // Encuentra el frasco (sin la caja) en la foto original y recorta alrededor, así todos los píxeles HD son del perfume.
 export async function estudio(archivo, avisar) {
   const entera = await achicar(archivo, LADO, 800000, .93), sil = await recortar(entera, avisar, true); if (!sil) return { src: entera, sil: null, chica: false };
-  try { return await acercar(archivo, sil, false, avisar, true); } catch (e) { console.warn('Acercar:', e.message); return { src: await luz(entera, sil), sil, chica: false }; }
+  try { return await acercar(archivo, sil, false, avisar, true); } catch (e) { console.warn('Acercar:', e.message); return definir({ src: await luz(entera, sil), sil, chica: false }, avisar); }
 }
