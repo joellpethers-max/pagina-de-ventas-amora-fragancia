@@ -8,11 +8,11 @@ const U=`http://localhost:${process.argv[2]||8123}/`,y=()=>p.evaluate(()=>Math.r
 await p.goto(U);await p.waitForSelector('#coleccion .prod',{state:'attached'});await esp(900);
 if(await p.isVisible('#col-mas')){await p.click('#col-mas');await esp(300)}
 const carta='#coleccion .prod:nth-of-type(6) [data-ver]';await p.evaluate(s=>{const e=document.querySelector(s);scrollTo(0,scrollY+e.getBoundingClientRect().top-200)},carta);await esp(300);
-const y0=await y();await p.click(carta);await p.waitForSelector('dialog.ficha-d .lista3d');ck('la ficha tiene Volver',await p.isVisible('dialog.ficha-d [data-volver]'));
+const y0=await y();await p.click(carta);await p.waitForSelector('dialog.ficha-d .lista3d');ck('la ficha tiene solo la cruz',await p.isVisible('dialog.ficha-d .cerrar')&&await p.locator('dialog.ficha-d .volver').count()===0);
 await p.goBack();await esp(300);ck('el gesto de atrás cierra la ficha y no se va de la página',await fichas()===0&&Math.abs(await y()-y0)<3&&(await p.url()).startsWith(U));
-await p.click(carta);await p.waitForSelector('dialog.ficha-d');await p.click('dialog.ficha-d [data-volver]');await esp(300);ck('Volver deja en el mismo lugar',await fichas()===0&&Math.abs(await y()-y0)<3);
+await p.click(carta);await p.waitForSelector('dialog.ficha-d');await p.click('dialog.ficha-d .cerrar');await esp(300);ck('la cruz deja en el mismo lugar',await fichas()===0&&Math.abs(await y()-y0)<3);
 await p.click(carta);await p.waitForSelector('dialog.ficha-d .pare [data-ver]');const n1=await p.textContent('dialog.ficha-d h2');await p.locator('.pare [data-ver]').first().click();await p.waitForFunction(()=>document.querySelectorAll('dialog.ficha-d').length===2);
-await p.locator('dialog.ficha-d [data-volver]').last().click();await esp(300);ck('de un parecido vuelve al perfume anterior',await fichas()===1&&await p.textContent('dialog.ficha-d h2')===n1);
+await p.goBack();await esp(300);ck('de un parecido vuelve al perfume anterior',await fichas()===1&&await p.textContent('dialog.ficha-d h2')===n1);
 await p.locator('.pare [data-ver]').first().click();await p.waitForFunction(()=>document.querySelectorAll('dialog.ficha-d').length===2);await p.locator('dialog.ficha-d .cerrar').last().click();await esp(400);ck('la cruz cierra todas',await fichas()===0&&Math.abs(await y()-y0)<3);
 await p.click(carta);await p.waitForSelector('dialog.ficha-d .marca-f');await p.click('dialog.ficha-d .marca-f');await p.waitForSelector('.sec .volver-s');await esp(300);ck('de la ficha a la marca',/^#marca-/.test(await hash())&&await fichas()===0&&await y()<5);
 ck('el botón queda a mano al bajar',await p.evaluate(async()=>{scrollTo(0,document.body.scrollHeight);await new Promise(r=>setTimeout(r,200));const b=document.querySelector('.volver-s .volver').getBoundingClientRect(),c=document.querySelector('.sec').getBoundingClientRect();return c.bottom<200||b.top>=50}));
@@ -21,7 +21,7 @@ await p.goForward();await p.waitForSelector('.sec .volver-s');ck('adelante tambi
 await p.goto(U+'#originales');await p.reload();await p.waitForSelector('.volver-s');
 // perfume ideal
 await p.click('#dock [data-ideal]');await p.locator('.qz-b button').first().click();await p.locator('.qz-a button').first().click();await p.locator('.qz-a button').nth(1).click();await p.click('[data-sigue]');for(let i=0;i<3&&!await p.isVisible('.qz-r');i++)await p.locator('.qz-b button').first().click();await p.waitForSelector('.qz-r');
-await p.click('.qz-r [data-ver]');await p.waitForSelector('dialog.ficha-d');await p.click('dialog.ficha-d [data-volver]');await esp(300);ck('de la ficha vuelve a su resultado',await p.isVisible('.qz-r')&&await fichas()===0);
+await p.click('.qz-r [data-ver]');await p.waitForSelector('dialog.ficha-d');await p.click('dialog.ficha-d .cerrar');await esp(300);ck('de la ficha vuelve a su resultado',await p.isVisible('.qz-r')&&await fichas()===0);
 await p.click('.qz [data-atras]');ck('puede cambiar solo la última respuesta',await p.locator('.qz-b [aria-pressed=true]').count()===1);await p.locator('.qz-b button').first().click();await p.waitForSelector('.qz-r');
 await p.keyboard.press('Escape');await esp(200);await p.click('#dock [data-ideal]');ck('si lo cierra, sigue donde quedó',await p.isVisible('.qz-r'));await p.click('.qz [data-otra]');ck('y puede empezar de nuevo',await p.locator('.qz [data-atras]').count()===0);await p.keyboard.press('Escape');
 // buscador

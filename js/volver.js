@@ -1,4 +1,4 @@
-// Volver sin empezar de cero: el botón Volver y el gesto de atrás del celular cierran la ficha o regresan al lugar exacto donde estabas.
+// Volver sin empezar de cero: la cruz y el gesto de atrás del celular cierran la ficha, y el botón Volver de las secciones regresa al lugar exacto donde estabas.
 import { $, $$ } from './util.js';
 
 // ---------- lugares: dónde quedó cada pantalla ----------

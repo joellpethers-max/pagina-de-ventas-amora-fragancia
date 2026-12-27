@@ -189,8 +189,8 @@ async function verProducto(id, en) {
   const F = await import('./ficha.js'), d = ventana(F.htmlFicha(p, E.t, cajaFoto(p, 'div')), 'ancha ficha-d'), hecho = caras(p, false, true), hd = p.hd && p.hd !== p.foto ? caras(p, true) : null; hd?.catch(() => {}); // primero la que ya está lista en la tarjeta; la de alta definición entra encima apenas llega
   hecho.then(c => girar(d, $('.giro', d), p, c, hd)).catch(e => { console.warn('Sin animación:', e.message); activarFotos(d); });
   F.activarFicha(d, { caras: hecho, mejor: hd, alCambiar: otro => verProducto(otro, d) }); apilar(d, en); en?.close();
-  d.addEventListener('click', e => { if (e.target.closest('.cerrar')) { e.stopImmediatePropagation(); cerrarTodo(); } }, true); // la cruz cierra todas; Volver, de a una
-  d.addEventListener('click', e => { const a = e.target.closest('a[href^="#marca-"]'), b = e.target.closest('button'); if (a) { e.preventDefault(); irDesdeCapa(a.hash); } else if (b && 'volver' in b.dataset) d.close(); else if (b?.dataset.ver) verProducto(b.dataset.ver); else if (b && 'comparte' in b.dataset) M.compartir(p); }); T.llenar(d);
+  d.addEventListener('click', e => { if (e.target.closest('.cerrar')) { e.stopImmediatePropagation(); cerrarTodo(); } }, true); // la cruz vuelve a donde estaba eligiendo; el gesto de atrás del celular, de a una
+  d.addEventListener('click', e => { const a = e.target.closest('a[href^="#marca-"]'), b = e.target.closest('button'); if (a) { e.preventDefault(); irDesdeCapa(a.hash); } else if (b?.dataset.ver) verProducto(b.dataset.ver); else if (b && 'comparte' in b.dataset) M.compartir(p); }); T.llenar(d);
   $('.compra', d).onclick = () => { const i = $('.cara.del>img', d), r = i?.getBoundingClientRect(), a = i && r.right > 0 && r.left < innerWidth && $('.lams', d).scrollLeft < 40 && { src: i.src, r }; d.close(); agregar({ tipo: 'producto', id }, a || undefined); };
 }
 // Muestra el perfume en grande dentro de una ventana. Devuelve cómo cerrarlo, o null si no se pudo.
