@@ -316,20 +316,22 @@ if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').mat
   document.addEventListener('pointerleave', soltar);
 }
 guardarCarrito();
-// Primera vez: se abre la entrada cuando los frascos de la portada están listos, o a los tres segundos y medio.
+// La entrada se abre apenas están los frascos de la portada, o al ratito: mientras tanto siguen llegando detrás del vidrio empañado.
 async function empezar() {
-  M.avanzar(.5); const id = new URLSearchParams(location.search).get('perfume'), ps = actual() || sin3d0 || location.hash.length > 8 ? [] : estrellas(E.t); let n = 0;
-  await Promise.race([Promise.all(ps.map(p => caras(p, true).catch(() => {}).then(() => M.avanzar(.5 + ++n / ps.length * .5)))), new Promise(ok => setTimeout(ok, M.yaEntro() ? 700 : 3500))]);
-  M.abrir(); setTimeout(() => niebla?.solo(), 700);
+  M.avanzar(.6); const id = new URLSearchParams(location.search).get('perfume'), ps = actual() || sin3d0 || location.hash.length > 8 ? [] : estrellas(E.t); let n = 0;
+  await Promise.race([Promise.all(ps.map(p => caras(p).catch(() => {}).then(() => M.avanzar(.6 + ++n / ps.length * .4)))), new Promise(ok => setTimeout(ok, M.yaEntro() ? 300 : 900))]);
+  M.abrir(); setTimeout(() => niebla?.solo(), 500); setTimeout(() => { import('./ficha.js'); import('./viva.js'); }, 1200); // la ficha queda lista antes de que la abran
   if (id) { history.replaceState(null, '', location.pathname + location.hash); if (visible(buscar(E.t, id))) verProducto(id); }
 }
-let dibujada = '';
+// Al apoyar el dedo sobre un perfume ya se va buscando su foto grande: cuando se abre, está más cerca.
+addEventListener('pointerdown', e => { const id = e.target.closest?.('[data-ver]')?.dataset.ver, p = id && E.t && buscar(E.t, id); if (!p) return; import('./ficha.js'); if (p.hd && p.hd !== p.foto) caras(p, true).catch(() => {}); }, { passive: true });
+let dibujada = ''; const firmar = t => JSON.stringify(t, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v); // el orden en que llegan los datos no cuenta
 const falla = () => { M.abrir(); if (!E.t) $('#secciones').innerHTML = '<p class="cargando">No pudimos cargar los perfumes. Revisá tu conexión y volvé a abrir la página.</p>'; };
 try {
   E.motor = await crearMotor();
   $('#demo').hidden = !E.motor.demo;
   await E.motor.iniciar(
-    t => { const f = JSON.stringify(t); if (f === dibujada) return; dibujada = f; // llegó lo mismo que ya se ve: no se redibuja
+    t => { const f = firmar(t); if (f === dibujada) return; dibujada = f; // llegó lo mismo que ya se ve: no se redibuja
       const primera = !E.t; usarPropias(t.notas, E.motor.foto); E.t = { ...t, productos: t.productos.map(p => { const n = conNotas(p); return { ...n, marca: marcaDe(n) }; }) }; if (primera && /^#seguimiento/.test(location.hash)) mostrarPanel(false); pintarVitrina(); alVerTienda(); if (primera) empezar(); if (primera && E.admin) abrirEnlace(); },
     a => { E.admin = a; if (!a && !$('#panel').hidden) mostrarPanel(false); if (!a) $('#btn-admin').textContent = 'Administrador'; else $('#btn-admin').textContent = $('#panel').hidden ? 'Panel' : 'Ver la tienda'; lugarAdmin(); if (E.t || !a) abrirEnlace(); },
     falla);

@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { TIENDA_VACIA, nuevoId } from './util.js';
 import { EJEMPLO } from './ejemplo.js';
+import { documento, conAtajo } from './rapido.js';
 
 // Copia pública del pedido: sin nombre, teléfono, dirección ni montos.
 const publica = (p, id) => ({ pedido: id, estado: p.estado || 'nuevo', items: p.items.map(i => `${i.cant} x ${i.nombre}`.slice(0, 160)), pasos: [] });
@@ -72,7 +73,7 @@ async function motorFirebase() {
     // devuelve false si quedó guardada solo en este equipo
     async guardarClave(k) { try { await F.setDoc(F.doc(db, 'privado', 'ia'), { clave: k }); localStorage.removeItem('amora.ia'); return true; } catch (e) { if (e.code !== 'permission-denied') throw e; localStorage.setItem('amora.ia', k); return false; } },
     async iniciar(fT, fA, fE) {
-      F.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) fT(completar(s.data())); }, fE);
+      F.onSnapshot(ref, s => { if (s.exists() || !s.metadata.fromCache) fT(completar(s.data()), s.metadata.fromCache); }, fE);
       F.onAuthStateChanged(auth, u => fA(esAdmin(u)));
     },
     async entrar() {
@@ -113,4 +114,4 @@ async function motorFirebase() {
     async comprobante(id) { return (await F.getDoc(F.doc(db, 'comprobantes', id))).data()?.data ?? null; },
   };
 }
-export const crearMotor = () => CONFIG.firebase ? motorFirebase() : motorDemo();
+export const crearMotor = () => CONFIG.firebase ? conAtajo({ llave: 'amora.vista', completo: motorFirebase, leer: async () => { const t = await documento('publico/tienda'); if (!t) throw new Error('sin tienda'); return completar(t); }, acciones: ['clave', 'guardarClave', 'entrar', 'salir', 'cambiar', 'subirFoto', 'borrarFoto', 'crearPedido', 'verPedidos', 'estadoPedido', 'borrarPedido', 'anotar', 'seguir', 'verSeguimientos', 'comprobante'] }) : motorDemo();

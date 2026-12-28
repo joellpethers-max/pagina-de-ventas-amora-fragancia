@@ -1,8 +1,8 @@
 /* La experiencia de marca. Color dominante: mora y rosa; acento: fucsia. */
 /* ---------- entrada ---------- */
-#entrada{position:fixed;inset:0;z-index:200;background:var(--mora);color:#fff;display:grid;place-content:center;justify-items:center;gap:6px;transition:transform .95s cubic-bezier(.75,0,.2,1),visibility 0s 1s;--v:.06}
+#entrada{position:fixed;inset:0;z-index:200;background:var(--mora);color:#fff;display:grid;place-content:center;justify-items:center;gap:6px;transition:transform .7s cubic-bezier(.75,0,.2,1),visibility 0s .75s;--v:.06}
 #entrada p{position:relative;font:600 clamp(84px,24vw,260px)/1 var(--tit);color:#6b1d4b;letter-spacing:-.02em}
-#entrada p::after{content:attr(data-t);position:absolute;inset:0;color:#ffd7e4;clip-path:inset(calc((1 - var(--v))*100%) -5% 0 -5%);transition:clip-path .9s cubic-bezier(.3,.7,.2,1)}
+#entrada p::after{content:attr(data-t);position:absolute;inset:0;color:#ffd7e4;clip-path:inset(calc((1 - var(--v))*100%) -5% 0 -5%);transition:clip-path .5s cubic-bezier(.3,.7,.2,1)}
 #entrada span{font:500 clamp(18px,2.4vw,26px)/1 var(--tit)}
 #entrada.sale{transform:translateY(-101%);visibility:hidden}
 /* si algo falla y la página no avisa, la entrada igual se retira sola */
@@ -118,3 +118,5 @@ footer h2{letter-spacing:-.02em}
 .grupo{margin-bottom:26px}.grupo h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;margin:0;padding:12px 0 10px;border-bottom:2px solid var(--mora);font-size:24px}.grupo h3 small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--gris)}
 .reg .foto img{object-fit:contain}
 .lejos-p .id-f *,.dentro .baja::after{animation-play-state:paused!important}
+/* celulares muy angostos: el nombre no se encima con la lupa */
+@media(max-width:374px){body:not(.es-admin) header .logo{justify-self:start;margin-left:46px;font-size:17px}}

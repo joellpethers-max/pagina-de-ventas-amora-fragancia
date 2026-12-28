@@ -13,7 +13,7 @@ export const lista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') 
 // ---------- entrada: el nombre se llena como un frasco, con el avance real de la carga ----------
 let avance = 0;
 export function avanzar(v) { avance = Math.max(avance, v); $('#entrada')?.style.setProperty('--v', avance); }
-export function abrir() { const e = $('#entrada'); if (!e || e.classList.contains('sale')) return; avanzar(1); setTimeout(() => { e.classList.add('sale'); document.body.classList.add('abierta'); setTimeout(() => e.remove(), 1100); }, quieto ? 0 : 320); try { sessionStorage.setItem('amora.entro', '1'); } catch {} }
+export function abrir() { const e = $('#entrada'); if (!e || e.classList.contains('sale')) return; avanzar(1); setTimeout(() => { e.classList.add('sale'); document.body.classList.add('abierta'); setTimeout(() => e.remove(), 1100); }, quieto ? 0 : 120); try { sessionStorage.setItem('amora.entro', '1'); } catch {} }
 export const yaEntro = () => { try { return !!sessionStorage.getItem('amora.entro'); } catch { return false; } };
 
 // ---------- vidrio empañado: se limpia con el dedo y aparecen los perfumes ----------
@@ -42,7 +42,7 @@ export function vaho(caja, zona) { // zona(): dónde están los frascos, con tap
     for (let i = 1; i < recorrido.length; i++) largo += Math.hypot(recorrido[i][0] - recorrido[i - 1][0], recorrido[i][1] - recorrido[i - 1][1]);
   };
   const camino = u => { let d = u * largo; for (let i = 1; i < recorrido.length; i++) { const [a, b] = [recorrido[i - 1], recorrido[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === recorrido.length - 1) { const q = l ? Math.min(1, d / l) : 0; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q + Math.sin(u * 40) * R * .07]; } d -= l; } return recorrido[0]; };
-  function solo(ms = 2100) { listo = true; ult = null; trazar(); if (!ms) { for (let i = 0; i <= 160; i++) pasar(...camino(i / 160)); ult = null; return pedir(); } const t0 = performance.now(); let u0 = 0; const paso = t => { if (muerto) return; const u = Math.min(1, Math.max(0, (t - t0) / ms)), dedo = ult; ult = camino(u0); for (let k = u0; k < u; k += .006) pasar(...camino(k)); pasar(...camino(u)); ult = dedo; u0 = u; pedir(); if (u < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
+  function solo(ms = 2100) { listo = true; ult = null; if (!caja.clientWidth) return; trazar(); if (!ms) { for (let i = 0; i <= 160; i++) pasar(...camino(i / 160)); ult = null; return pedir(); } const t0 = performance.now(); let u0 = 0; const paso = t => { if (muerto) return; const u = Math.min(1, Math.max(0, (t - t0) / ms)), dedo = ult; ult = camino(u0); for (let k = u0; k < u; k += .006) pasar(...camino(k)); pasar(...camino(u)); ult = dedo; u0 = u; pedir(); if (u < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }
   empanar(); an = caja.clientWidth; ro.observe(caja); bajar();
   return { solo, destruir() { muerto = true; ro.disconnect(); removeEventListener('scroll', bajar); cv.remove(); } };
 }
