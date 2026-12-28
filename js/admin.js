@@ -1,4 +1,4 @@
-import { ORDEN, normal, ordenar } from './marcas.js';
+import { ORDEN, normal, vGrupos } from './marcas.js';
 import { E, cajaFoto, activarFotos, girar } from './app.js';
 import { $, $$, ANIMOS, MOMENTOS, SECCIONES, NIVELES, GENEROS, ESTADOS, ESTADO_CLIENTE, enlaceSeguir, esc, gs, entero, nuevoId, opciones, comprable, precioDe, enOferta, baja, buscar, packListo, sugerirPack, suma, conDescuento, resolver, nombreSeccion, ventana, confirmar, aviso, achicar, enlaceWa, enlaceMapa, telefono, telefonoValido } from './util.js';
 
@@ -25,7 +25,9 @@ function tabs() {
   const n = pedidos?.filter(p => p.estado === 'nuevo').length;
   $('.tabs', panel).innerHTML = [['pedidos', 'Pedidos' + (n ? ` (${n} ${n === 1 ? 'nuevo' : 'nuevos'})` : '')], ['productos', 'Perfumes'], ['packs', 'Packs'], ['ajustes', 'Pagos y envíos']].map(([k, t]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${tab === k}">${t}</button>`).join('');
 }
-const cuerpo = () => { const c = $('#cuerpo'); c.innerHTML = { pedidos: vPedidos, productos: vProductos, packs: vPacks, ajustes: vAjustes }[tab](); if (tab === 'productos') pintarLista(); };
+const cuerpo = () => { const c = $('#cuerpo'); c.innerHTML = { pedidos: vPedidos, productos: vProductos, packs: vPacks, ajustes: vAjustes }[tab](); if (tab === 'productos') pintarLista(); if (tab === 'ajustes') avisoIA(); };
+// La clave de la IA se pide solo si falta o si Google la rechazó. Con una que anda, no se muestra nada.
+async function avisoIA() { const [k, I] = await Promise.all([E.motor.clave(), import('./ia.js')]), f = $('#f-ia'); if (f) f.hidden = !!k && !I.claveMala(); }
 
 // ---------- pedidos ----------
 const RAPIDAS = ['Confirmamos tu pago', 'Tu pedido ya está empaquetado', 'Entregado a la transportadora, guía N.º ', 'Sale hoy a la tarde', 'Te escribimos por WhatsApp, revisá tus mensajes'];
@@ -69,9 +71,9 @@ async function verComprobante(id) {
 const vProductos = () => `<div class="barra"><button class="btn" type="button" data-nuevo>Agregar perfume</button><label class="btn claro" for="varias" tabindex="0">Subir varias fotos<input id="varias" type="file" accept="image/*" multiple hidden></label>
   <select id="f-sec" aria-label="Sección">${opciones([['', 'Todas las secciones'], ...secs], filtro.sec)}</select><input id="f-q" type="search" placeholder="Buscar" aria-label="Buscar perfume" value="${esc(filtro.q)}"></div><div class="avisos" id="cargas"></div><div class="avisos" id="avisos"></div><div class="avisos" id="avnotas"></div><div id="regs"></div>`;
 function pintarLista() {
-  const q = filtro.q.toLowerCase(), ps = ordenar(E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && (p.nombre + ' ' + p.marca).toLowerCase().includes(q)));
-  $('#regs').innerHTML = ps.map(p => `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(p.marca || nombreSeccion(p.seccion))}${p.precio ? '' : ', falta el precio'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small></div>
-    <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en Gs." aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.disponible ? 'checked' : ''}>A la venta</label><button class="btn chico claro" type="button" data-editar="${esc(p.id)}">Editar</button></div>`).join('') || '<p class="nada">No hay perfumes acá todavía.</p>';
+  const q = filtro.q.toLowerCase(), ps = E.t.productos.filter(p => (!filtro.sec || p.seccion === filtro.sec) && (p.nombre + ' ' + p.marca).toLowerCase().includes(q));
+  $('#regs').innerHTML = vGrupos(ps, p => `<div class="reg">${cajaFoto(p, 'div')}<div><b>${esc(p.nombre)}</b><small>${esc(nombreSeccion(p.seccion))}${p.precio ? '' : ', falta el precio'}${enOferta(p) ? `<span class="era-p">En oferta, antes ${gs(p.precioAntes)}</span>` : ''}</small></div>
+    <input inputmode="numeric" data-precio="${esc(p.id)}" value="${p.precio ? gs(p.precio) : ''}" placeholder="Precio en Gs." aria-label="Precio de ${esc(p.nombre)}"><label><input type="checkbox" data-disp="${esc(p.id)}" ${p.disponible ? 'checked' : ''}>A la venta</label><button class="btn chico claro" type="button" data-editar="${esc(p.id)}">Editar</button></div>`, nombreSeccion, p => !p.precio) || '<p class="nada">No hay perfumes acá todavía.</p>';
   activarFotos($('#regs'));
   import('./arreglar.js').then(A => {
     const c = $('#avisos'); if (!c) return; const n = A.incompletos().length, r = A.recortables().length;
@@ -300,7 +302,7 @@ function vAjustes() {
   <div class="campos" style="margin:26px 0"><label for="a-wa"><span>WhatsApp de la tienda</span><input id="a-wa" type="tel" placeholder="0981 000 000" value="${esc(a.whatsapp)}"></label><label for="a-ig"><span>Usuario de Instagram</span><input id="a-ig" value="${esc(a.instagram)}"></label>
   <label for="a-nom"><span>Nombre de la tienda</span><input id="a-nom" maxlength="60" required value="${esc(a.nombre)}"></label><label for="a-env"><span>Envío a ubicación en Gs. <small>(0 es gratis, vacío es a coordinar)</small></span><input id="a-env" inputmode="numeric" value="${a.envio ?? ''}"></label>
   <label class="todo" for="a-tra"><span>Transportadoras, una por renglón</span><textarea id="a-tra" rows="5">${esc(a.transportadoras.join('\n'))}</textarea></label></div><p class="error" role="alert"></p><button class="btn" type="submit">Guardar cambios</button></form>
-  <form id="f-ia" style="max-width:760px;margin-top:44px"><h3>Reconocer perfumes con IA</h3><p class="nota">Con una clave gratuita de Google, al subir una foto se reconoce cualquier perfume y se completa su ficha. Sin clave, solo reconozco los más conocidos leyendo la etiqueta. La foto que subís se le envía a Google.</p>
+  <form id="f-ia" hidden style="max-width:760px;margin-top:44px"><h3>Reconocer perfumes con IA</h3><p class="nota">Con una clave gratuita de Google, al subir una foto se reconoce cualquier perfume y se completa su ficha. Sin clave, solo reconozco los más conocidos leyendo la etiqueta. La foto que subís se le envía a Google.</p>
   <ol class="nota"><li>Entrá a <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> con tu cuenta.</li><li>Tocá Crear clave de API y copiala. No hace falta cargar una tarjeta.</li><li>Pegala acá y guardá.</li></ol>
   <label for="i-cla"><span>Clave de Google</span><input id="i-cla" type="password" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Pegala acá"></label><p class="nota" id="i-est" role="status"></p><button class="btn claro" type="submit">Probar y guardar</button></form>`;
 }

@@ -45,6 +45,11 @@ export function vBloques(ps, tarjeta, tope = Infinity) {
   const bs = bloques(ps); let n = 0;
   return bs.map((b, i) => { if (n >= tope) return ''; const van = b.ps.slice(0, tope - n); n += van.length; return (bs.length > 1 ? titulo(b, i) : '') + van.map(p => tarjeta(p)).join(''); }).join('');
 }
+// Lista del panel: un perfume abajo del otro, con el nombre de su marca arriba. Los que no llevan marca van por sección.
+export function vGrupos(ps, fila, nombreSec, falta = () => false) {
+  const gs = marcas(ps).flatMap(g => g.marca ? [[g.marca, g.ps]] : [...g.ps.reduce((m, p) => m.set(p.seccion, [...m.get(p.seccion) || [], p]), new Map())].map(([s, l]) => [s === 'originales' ? 'Sin diseñador' : nombreSec(s), l]));
+  return gs.map(([t, l]) => { const n = l.filter(falta).length; return `<section class="grupo"><h3>${esc(t)}<small>${cuantos(l.length)}${n ? `, ${n} sin precio` : ''}</small></h3>${l.map(fila).join('')}</section>`; }).join('');
+}
 // Tarjetas de diseñadores, con el frasco de uno de sus perfumes
 export const vCasas = (ps, mini) => marcas(ps).filter(g => g.marca).map(({ marca, ps }) => { const con = ps.filter(p => p.foto && p.volumen), p = con.find(p => p.estrella) || con[0] || ps[0]; return `<a class="casa" href="#marca-${slug(marca)}"><span class="casa-f">${mini(p)}</span><b>${esc(marca)}</b><small>${cuantos(ps.length)}</small></a>`; }).join('');
 // La dirección #disenadores y #marca-dior funcionan como una sección más, y se pueden compartir

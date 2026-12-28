@@ -14,15 +14,18 @@ const PEDIDO = `Sos especialista en perfumería. Mirá la foto e identificá el 
 Reglas: si no estás seguro de la versión exacta, poné seguridad "media" o "baja"; nunca inventes un nombre. Si no conocés sus notas, dejalas vacías. Hasta 4 notas por nivel, en español, con la primera letra en mayúscula. Cuando corresponda usá estos nombres: ${INGREDIENTES.join(', ')}. No escribas precios.`;
 const limpio = (s, n) => String(s || '').replace(/[<>*_`]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
+// Si Google rechaza la clave guardada, el panel vuelve a mostrar dónde cambiarla.
+const marcar = mala => { try { mala ? localStorage.setItem('amora.iaMala', '1') : localStorage.removeItem('amora.iaMala'); } catch {} };
+export const claveMala = () => { try { return !!localStorage.getItem('amora.iaMala'); } catch { return false; } };
 async function pedir(clave, cuerpo, espera = 45000) {
   let ultimo;
   for (const m of MODELOS) { // si un modelo se quedó sin cupo gratis o ya no existe, sigue con el próximo
     const c = new AbortController(), r = setTimeout(() => c.abort(), espera);
     try {
       const q = await fetch(`${URL_IA}${m}:generateContent`, { method: 'POST', signal: c.signal, referrerPolicy: 'strict-origin-when-cross-origin', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave }, body: JSON.stringify(cuerpo) }), j = await q.json().catch(() => ({}));
-      if (q.ok) { const x = j.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join(''); if (x) return JSON.parse(x); ultimo = new Error('La IA no contestó.'); continue; }
+      if (q.ok) { marcar(false); const x = j.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join(''); if (x) return JSON.parse(x); ultimo = new Error('La IA no contestó.'); continue; }
       console.warn('IA', m, q.status, j.error?.message); ultimo = Object.assign(new Error(q.status === 429 ? 'Se terminó el cupo gratis de la IA por ahora.' : 'La IA de Google no respondió.'), { estado: q.status });
-      if (q.status === 401 || q.status === 403 || q.status === 400 && /key/i.test(j.error?.message)) throw Object.assign(new Error('Google rechazó la clave. Revisala en “Pagos y envíos”.'), { clave: true });
+      if (q.status === 401 || q.status === 403 || q.status === 400 && /key/i.test(j.error?.message)) { marcar(true); throw Object.assign(new Error('Google rechazó la clave. Revisala en “Pagos y envíos”.'), { clave: true }); }
     } catch (e) { if (e.clave) throw e; ultimo = e.name === 'AbortError' ? new Error('La IA tardó demasiado.') : ultimo || e; } finally { clearTimeout(r); }
   }
   throw ultimo;
