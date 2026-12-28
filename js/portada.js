@@ -34,9 +34,9 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   <div class="intro"></div><p class="baja" aria-hidden="true"><span>Bajá y conocelos</span></p>
   <nav class="puntos" aria-label="Perfumes de la portada">${ps.map((p, i) => `<button type="button" data-ir="${i}" aria-label="${esc(p.nombre)}"></button>`).join('')}</nav></div>`;
   const esc0 = $('.escenario', caja), bot = $$('.botella', caja), gig = $$('.gigante', caja), flo = $$('.flotan', caja).map(f => $$('i', f)), fic = $$('.ficha-e', caja), pun = $$('.puntos button', caja), cielo = $('.cielo', caja), intro = $('.intro', caja), baja = $('.baja', caja);
-  const pose = ps.map(() => ({ x: 0, y: 0, s: .5, r: 0, o: 1 })), tonos = ps.map(() => [340, .5]); const gigB = gig.map(g => $$('b', g)), f2 = fic.map(f => $$('.f2>div', f)); let alto = 0, altoCab = 0, W = 0, H = 0, arriba = 0, P = 0, ver = 0, cuadro = 0, viva = true, frentes = [];
+  const pose = ps.map(() => ({ x: 0, y: 0, s: .5, r: 0, o: 1 })), tonos = ps.map(() => [340, .5]); const gigB = gig.map(g => $$('b', g)), f2 = fic.map(f => $$('.f2>div', f)); const ancho = ps.map(() => .5); let alto = 0, altoCab = 0, W = 0, H = 0, arriba = 0, P = 0, ver = 0, cuadro = 0, viva = true, frentes = [];
   caja.style.setProperty('--n', INTRO + CAP * N + .9);
-  ps.forEach((p, i) => caras(p, true).then(c => { if (!viva) return; frentes[i] = c.frente; tonos[i] = hsl(c.frente.tono); montar(bot[i], { frente: c.frente, nombre: p.nombre, grande: true, fijo: true }); const [h, s] = tonos[i]; fic[i].style.setProperty('--h', h); gig[i].style.color = `hsl(${h} ${lim(s, .3, .75) * 100}% 95%)`; bot[i].classList.add('esta'); pedir(); }).catch(e => console.warn('Portada:', e.message)));
+  ps.forEach((p, i) => caras(p, true).then(c => { if (!viva) return; frentes[i] = c.frente; tonos[i] = hsl(c.frente.tono); montar(bot[i], { frente: c.frente, nombre: p.nombre, grande: true, fijo: true }); const im = $('.cara img', bot[i]); im.decode().then(() => { ancho[i] = Math.min(.92, .82 * im.naturalWidth / im.naturalHeight); pedir(); }).catch(() => {}); const [h, s] = tonos[i]; fic[i].style.setProperty('--h', h); gig[i].style.color = `hsl(${h} ${lim(s, .3, .75) * 100}% 95%)`; bot[i].classList.add('esta'); pedir(); }).catch(e => console.warn('Portada:', e.message)));
   const medir = () => {
     W = esc0.clientWidth; H = esc0.clientHeight; altoCab = $('header').offsetHeight; arriba = caja.getBoundingClientRect().top + scrollY;
     const cel = W < 860; caja.classList.toggle('cel', cel); gig.forEach((g, i) => { const l = Math.max(...renglones(ps[i].nombre).map(w => w.length)), k = $$('b', g).length; g.style.fontSize = Math.min(W * 1.02 / (Math.max(l, 3) * .56), H * (cel ? .52 : .8) / k) + 'px'; });
@@ -47,6 +47,8 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   const lugar = (i, p) => {
     const cel = W < 860, t = (p - INTRO - i * CAP) / CAP, k = i - (N - 1) / 2;
     const fila = cel ? { x: W * (.5 + k * (N > 3 ? .235 : .27)), y: H * .4 - alto + Math.abs(k) * -6, s: N > 3 ? .41 : .62, r: k * 4 } : { x: W * (.72 + k * (N > 3 ? .133 : .17)), y: H * .86 - alto, s: N > 3 ? .43 : .64, r: k * 4 };
+    // un frasco muy ancho se achica lo justo para no salirse ni tapar al de al lado
+    const m2 = ancho[i] * alto / 2, paso = Math.abs(cel ? (N > 3 ? .235 : .27) : (N > 3 ? .133 : .17)) * W; fila.s = Math.min(fila.s, paso * 1.12 / (m2 * 2)); fila.x = Math.min(fila.x, W * .97 - m2 * fila.s * 1.12); if (cel) fila.x = Math.max(fila.x, W * .02 + m2 * fila.s);
     const a = cel ? { x: W / 2, y: H * .56 - alto, s: 1, r: 0 } : { x: W * .5, y: H * .93 - alto, s: 1, r: 0 }, b = { ...a, s: cel ? .8 : .84, y: a.y - (cel ? H * .03 : H * .05), r: -7 }, c = cel ? { ...a, s: .96, r: 5 } : { x: W * .36, y: a.y, s: 1.04, r: 5 };
     const sale = { x: W * -.25, y: a.y - H * .5, s: .8, r: -34 }, espera = { x: W * 1.3, y: a.y + H * .1, s: .8, r: 30 };
     const m = (u, v, q) => ({ x: mez(u.x, v.x, q), y: mez(u.y, v.y, q), s: mez(u.s, v.s, q), r: mez(u.r, v.r, q) });
