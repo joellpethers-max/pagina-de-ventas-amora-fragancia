@@ -25,6 +25,7 @@ header .ico,#btn-carrito{grid-row:1;z-index:2}header .ico[data-lupa]{grid-column
 .prod-p{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px}.prod .precio{font-size:17px}
 .suma{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--mora);color:#fff;display:grid;place-items:center;transition:background .2s,rotate .35s cubic-bezier(.2,1.3,.4,1)}.suma:hover{background:var(--fucsia);rotate:90deg}
 .fav{background:none}.fav svg{filter:drop-shadow(0 0 5px #fff)}
+.cara i{background-position:50% 0}@media(hover:none){.flotan i{filter:none}}
 .viva-f{background:linear-gradient(170deg,var(--a),var(--b) 70%,var(--c))}.prod .disco{opacity:.55}
 /* ---------- portada: vidrio empañado ---------- */
 #vaho{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
@@ -116,3 +117,4 @@ footer h2{letter-spacing:-.02em}
 /* ---------- panel: lista por marca ---------- */
 .grupo{margin-bottom:26px}.grupo h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;margin:0;padding:12px 0 10px;border-bottom:2px solid var(--mora);font-size:24px}.grupo h3 small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--gris)}
 .reg .foto img{object-fit:contain}
+.lejos-p .id-f *,.dentro .baja::after{animation-play-state:paused!important}

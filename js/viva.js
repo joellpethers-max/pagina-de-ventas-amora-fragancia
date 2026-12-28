@@ -1,7 +1,7 @@
 // Foto viva: la foto real del perfume, recortada y sin deformarla, en un escenario que responde al dedo.
 // Nada se reconstruye: se inclina, brilla, se refleja, se acerca y rocía, pero siempre es la foto.
 import { hacer } from './taller.js';
-const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, tactil = matchMedia('(hover: none)').matches;
 const resorte = (o, k, meta, dt, dureza, freno) => { const v = k + 'V'; o[v] = (o[v] || 0) + ((meta - o[k]) * dureza - (o[v] || 0) * freno) * dt; o[k] += o[v] * dt; };
 const limite = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -12,10 +12,11 @@ const vivas = new Set(); let cuadro = 0, antes = 0;
 const pedir = () => { if (!cuadro && !document.hidden) cuadro = requestAnimationFrame(dibujar); };
 function dibujar(t) {
   cuadro = 0; const dt = Math.min(.04, (t - antes) / 1000 || .016); antes = t; let hay = false;
-  for (const v of vivas) { if (!v.caja.isConnected) { v.destruir(); continue; } if (v.seVe) { hay = true; v.paso(t, dt); } }
-  if (hay && !quieto) pedir();
+  const van = []; for (const v of vivas) { if (!v.caja.isConnected) { v.destruir(); continue; } if (v.seVe) { v.medir(); van.push(v); } }
+  for (const v of van) hay = v.paso(t, dt) || hay; // primero se mide todo y después se mueve: así no se traba
+  if (hay && !quieto) pedir(); // con todo quieto no se dibuja nada
 }
-document.addEventListener('visibilitychange', pedir);
+document.addEventListener('visibilitychange', pedir); addEventListener('scroll', () => { if (vivas.size) pedir(); }, { passive: true });
 const ver = new IntersectionObserver(es => es.forEach(e => { const v = [...vivas].find(q => q.caja === e.target); if (v) { v.seVe = e.isIntersecting; if (v.seVe && !v.entro) v.entrar(); pedir(); } }), { rootMargin: '-6% 0px' });
 
 // caras: { frente, atras } hechas con recorte(). grande: detalle, con acercar y rociar.
@@ -25,21 +26,23 @@ export function montar(caja, { frente, atras, nombre = '', grande = false, fijo 
   const cara = (f, k) => `<div class="cara ${k}" style="--m:url('${f.url}')"><img src="${f.url}" draggable="false"><i></i>${f.corte ? `<img class="reflejo" src="${f.url}" alt="" draggable="false">` : ''}</div>`;
   el.innerHTML = `<div class="zona"><b class="disco"></b><b class="sombra"></b><div class="pz">${cara(frente, 'del')}${atras ? cara(atras, 'det') : ''}</div></div><canvas aria-hidden="true"></canvas>`;
   const [im, im2] = el.querySelectorAll('.cara>img:first-child'); im.alt = nombre; if (im2) im2.alt = nombre + ', de atrás'; caja.append(el);
-  const zona = el.querySelector('.zona'), pz = el.querySelector('.pz'), disco = el.querySelector('.disco'), sombra = el.querySelector('.sombra'), cv = el.querySelector('canvas'), cx = cv.getContext('2d');
-  const s = { rx: 0, ry: 0, y: 0, z: 1, px: 0, py: 0, vuelta: 0 }, meta = { rx: 0, ry: 0, z: 1, px: 0, py: 0, vuelta: 0 }, fase = Math.random() * 6, dedos = new Map(); let gotas = [], sobre = false, movio = 0, dist = 0;
+  const luces = el.querySelectorAll('.cara>i'), zona = el.querySelector('.zona'), pz = el.querySelector('.pz'), disco = el.querySelector('.disco'), sombra = el.querySelector('.sombra'), cv = el.querySelector('canvas'), cx = cv.getContext('2d');
+  const s = { rx: 0, ry: 0, y: 0, z: 1, px: 0, py: 0, vuelta: 0 }, meta = { rx: 0, ry: 0, z: 1, px: 0, py: 0, vuelta: 0 }, fase = Math.random() * 6, dedos = new Map(); let gotas = [], sobre = false, movio = 0, dist = 0, b = null, alto = 0;
   const tope = () => { const w = el.clientWidth * (meta.z - 1) / 2, h = el.clientHeight * (meta.z - 1) / 2; meta.px = limite(meta.px, -w, w); meta.py = limite(meta.py, -h, h); el.classList.toggle('cerca', meta.z > 1.02); };
   const v = {
     caja, seVe: false, entro: false,
     entrar() { v.entro = true; if (!quieto) { s.y = -el.clientHeight * .5; s.ry = -26; el.classList.add('puesta'); } else { el.classList.add('puesta'); pedir(); } },
+    medir() { alto = el.clientHeight; b = grande ? null : caja.getBoundingClientRect(); },
     paso(t, dt) {
-      const solo = quieto || sobre || dedos.size ? 0 : 1, b = grande ? null : caja.getBoundingClientRect(), baja = b && solo ? limite((b.top + b.height / 2) / innerHeight - .5, -.5, .5) : 0; // en la vitrina también se mueven al bajar
-      for (let i = 0; i < 2; i++) { const h = dt / 2; resorte(s, 'ry', meta.ry + solo * (Math.sin(t / 1500 + fase) * 7 + baja * 22), h, 60, 7); resorte(s, 'rx', meta.rx, h, 60, 8); resorte(s, 'y', 0, h, 95, 8); resorte(s, 'vuelta', meta.vuelta, h, 42, 8.5); for (const k of ['z', 'px', 'py']) resorte(s, k, meta[k], h, 120, 20); }
+      const solo = quieto || sobre || dedos.size ? 0 : 1, baja = b && solo ? limite((b.top + b.height / 2) / innerHeight - .5, -.5, .5) : 0; // en la vitrina también se mueven al bajar
+      for (let i = 0; i < 2; i++) { const h = dt / 2; resorte(s, 'ry', meta.ry + solo * ((grande ? Math.sin(t / 1500 + fase) * 7 : 0) + baja * 22), h, 60, 7); resorte(s, 'rx', meta.rx, h, 60, 8); resorte(s, 'y', 0, h, 95, 8); resorte(s, 'vuelta', meta.vuelta, h, 42, 8.5); for (const k of ['z', 'px', 'py']) resorte(s, k, meta[k], h, 120, 20); }
       if (quieto) Object.assign(s, meta, { y: 0 });
-      const alza = Math.min(0, s.y), l = Math.abs(alza) / (el.clientHeight || 1);
+      const alza = Math.min(0, s.y), l = Math.abs(alza) / (alto || 1);
       zona.style.transform = `translate(${s.px}px,${s.py}px) scale(${s.z})`;
       pz.style.transform = `perspective(900px) translateY(${alza}px) rotateX(${s.rx}deg) rotateY(${s.ry + s.vuelta}deg)`;
       disco.style.transform = `translate(calc(-50% + ${-s.ry * .7}px),${s.rx * .5}px)`; sombra.style.transform = `translateX(calc(-50% + ${-s.ry * .9}px)) scale(${1 + l * .5},1)`; sombra.style.opacity = limite(1 - l * 2.2, .1, 1);
-      el.style.setProperty('--luz', 50 - s.ry * 2.6 + '%'); if (gotas.length) nube(dt);
+      if (!tactil || dedos.size) for (const i of luces) i.style.backgroundPosition = 50 - s.ry * 2.6 + '% 0'; if (gotas.length) nube(dt);
+      return grande || gotas.length > 0 || Math.abs(s.ry - meta.ry - solo * baja * 22) + Math.abs(s.rx - meta.rx) + Math.abs(s.y) + Math.abs(s.ryV || 0) + Math.abs(s.rxV || 0) + Math.abs(s.yV || 0) > .15;
     },
     acercar(k) { meta.z = limite(meta.z * k, 1, 4); if (meta.z < 1.05) { meta.z = 1; meta.px = meta.py = 0; } tope(); pedir(); },
     // pasa a una versión más nítida de la misma foto, sin reiniciar el movimiento

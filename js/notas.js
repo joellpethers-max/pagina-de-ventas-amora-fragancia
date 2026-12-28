@@ -142,6 +142,8 @@ export function usarPropias(notas, traer) {
 const propia = n => propias.get(claveNota(n));
 export const creditoNota = n => { const q = propia(n); return q?.autor || q?.titulo ? q : null; };
 export const fotoNota = nota => { const q = propia(nota); if (q) return q.url || q.espera; const k = FOTOS.find(([r]) => r.test(plano(nota)))?.[1]; return k ? new URL(`../img/notas/${k}.webp`, import.meta.url).href : null; };
+// Las mismas fotos en 320 px para donde se ven chicas. Al sumar una foto a img/notas hay que sumar también su versión en img/notas/chica.
+export const notaChica = nota => fotoNota(nota)?.replace('/img/notas/', '/img/notas/chica/') ?? null;
 
 // Color del fondo de cada ingrediente (r,g,b): combina con la fruta y contrasta con las flores claras.
 const TONOS = Object.entries({

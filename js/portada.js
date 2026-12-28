@@ -1,10 +1,12 @@
 // Portada: los perfumes marcados como estrella se presentan solos a medida que se baja.
 import { $, $$, esc, gs, verPrecio, SECCIONES, visible, comprable, precioDe, accion } from './util.js';
-import { separar, dibujo, fotoNota } from './notas.js';
-const verNota = n => { const f = fotoNota(n); return f ? `<img src="${f}" alt="" decoding="async">` : dibujo(n); };
+import { separar, dibujo, notaChica } from './notas.js';
+const verNota = n => { const f = notaChica(n); return f ? `<img src="${f}" alt="" decoding="async">` : dibujo(n); };
 import { CONTORNO, CIUDADES } from './paraguay.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = t => t * t * (3 - 2 * t), tramo = (v, a, b) => suave(lim((v - a) / (b - a))), mez = (a, b, t) => a + (b - a) * t;
+// Escribe un estilo solo si cambió: es lo que mantiene fluido el recorrido.
+const pon = (e, k, v) => { const m = e._p ||= {}; if (m[k] !== v) e.style[k] = m[k] = v; };
 const INTRO = .75, CAP = 2.1; // pantallas que dura el principio y cada perfume
 // Si el administrador marcó dos o más, van esos. Si no, se completa hasta cuatro con los que mejor se ven: recortados y con notas.
 const puntos = p => (/gaultier divine/i.test(p.nombre) ? 8 : 0) + (p.corte >= 2 ? 4 : 0) + (p.seccion === 'originales' ? 2 : 0) + (p.descripcion ? 1 : 0);
@@ -32,18 +34,18 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   <div class="intro"></div><p class="baja" aria-hidden="true"><span>Bajá y conocelos</span></p>
   <nav class="puntos" aria-label="Perfumes de la portada">${ps.map((p, i) => `<button type="button" data-ir="${i}" aria-label="${esc(p.nombre)}"></button>`).join('')}</nav></div>`;
   const esc0 = $('.escenario', caja), bot = $$('.botella', caja), gig = $$('.gigante', caja), flo = $$('.flotan', caja).map(f => $$('i', f)), fic = $$('.ficha-e', caja), pun = $$('.puntos button', caja), cielo = $('.cielo', caja), intro = $('.intro', caja), baja = $('.baja', caja);
-  const pose = ps.map(() => ({ x: 0, y: 0, s: .5, r: 0, o: 1 })), tonos = ps.map(() => [340, .5]); let W = 0, H = 0, arriba = 0, P = 0, ver = 0, cuadro = 0, viva = true, frentes = [];
+  const pose = ps.map(() => ({ x: 0, y: 0, s: .5, r: 0, o: 1 })), tonos = ps.map(() => [340, .5]); const gigB = gig.map(g => $$('b', g)), f2 = fic.map(f => $$('.f2>div', f)); let alto = 0, altoCab = 0, W = 0, H = 0, arriba = 0, P = 0, ver = 0, cuadro = 0, viva = true, frentes = [];
   caja.style.setProperty('--n', INTRO + CAP * N + .9);
   ps.forEach((p, i) => caras(p, true).then(c => { if (!viva) return; frentes[i] = c.frente; tonos[i] = hsl(c.frente.tono); montar(bot[i], { frente: c.frente, nombre: p.nombre, grande: true, fijo: true }); const [h, s] = tonos[i]; fic[i].style.setProperty('--h', h); gig[i].style.color = `hsl(${h} ${lim(s, .3, .75) * 100}% 95%)`; bot[i].classList.add('esta'); pedir(); }).catch(e => console.warn('Portada:', e.message)));
   const medir = () => {
-    W = esc0.clientWidth; H = esc0.clientHeight; arriba = caja.getBoundingClientRect().top + scrollY;
+    W = esc0.clientWidth; H = esc0.clientHeight; altoCab = $('header').offsetHeight; arriba = caja.getBoundingClientRect().top + scrollY;
     const cel = W < 860; caja.classList.toggle('cel', cel); gig.forEach((g, i) => { const l = Math.max(...renglones(ps[i].nombre).map(w => w.length)), k = $$('b', g).length; g.style.fontSize = Math.min(W * 1.02 / (Math.max(l, 3) * .56), H * (cel ? .52 : .8) / k) + 'px'; });
-    bot.forEach(b => { const a = cel ? Math.min(H * .5, W * 1.05) : Math.min(H * .84, W * .5); b.style.width = b.style.height = a + 'px'; b.style.marginLeft = -a / 2 + 'px'; });
+    bot.forEach(b => { const a = cel ? Math.min(H * .5, W * 1.05) : Math.min(H * .84, W * .5); alto = a; b.style.width = b.style.height = a + 'px'; b.style.marginLeft = -a / 2 + 'px'; });
     pedir();
   };
   // Dónde va el frasco i cuando el recorrido está en la pantalla p
   const lugar = (i, p) => {
-    const cel = W < 860, t = (p - INTRO - i * CAP) / CAP, alto = bot[0].offsetHeight, k = i - (N - 1) / 2;
+    const cel = W < 860, t = (p - INTRO - i * CAP) / CAP, k = i - (N - 1) / 2;
     const fila = cel ? { x: W * (.5 + k * (N > 3 ? .235 : .27)), y: H * .4 - alto + Math.abs(k) * -6, s: N > 3 ? .41 : .62, r: k * 4 } : { x: W * (.72 + k * (N > 3 ? .133 : .17)), y: H * .86 - alto, s: N > 3 ? .43 : .64, r: k * 4 };
     const a = cel ? { x: W / 2, y: H * .56 - alto, s: 1, r: 0 } : { x: W * .5, y: H * .93 - alto, s: 1, r: 0 }, b = { ...a, s: cel ? .8 : .84, y: a.y - (cel ? H * .03 : H * .05), r: -7 }, c = cel ? { ...a, s: .96, r: 5 } : { x: W * .36, y: a.y, s: 1.04, r: 5 };
     const sale = { x: W * -.25, y: a.y - H * .5, s: .8, r: -34 }, espera = { x: W * 1.3, y: a.y + H * .1, s: .8, r: 30 };
@@ -54,19 +56,21 @@ export function crearHistoria(caja, ps, { caras, montar, alAgregar, alVer }) {
   function pintar() {
     cuadro = 0; if (!viva || !W) return; const meta = lim((scrollY - arriba + cab()) / H, 0, 99); P += (meta - P) * (quieto ? 1 : .16); if (Math.abs(meta - P) < .0006) P = meta;
     const q = P - INTRO, cual = lim(Math.floor((q + CAP * .06) / CAP), 0, N - 1), t = (q - cual * CAP) / CAP, dentro = q > -CAP * .06, ahora = performance.now() / 1000; ver = cual;
-    bot.forEach((b, i) => { const z = lugar(i, P); b.style.transform = `translate3d(${z.x}px,${z.y}px,0) rotate(${z.r}deg) scale(${z.s})`; b.style.zIndex = i === cual ? 4 : 3; b.style.visibility = z.x > W * 1.28 || z.x < W * -.22 ? 'hidden' : ''; b.classList.toggle('suelta', !dentro); });
-    gig.forEach((g, i) => { const u = (q - i * CAP) / CAP, o = tramo(u, -.12, .04) * (1 - tramo(u, .3, .38)); g.style.opacity = o; g.style.visibility = o ? '' : 'hidden'; if (o) $$('b', g).forEach((x, k) => { x.style.transform = `translateX(${(k % 2 ? 1 : -1) * (.12 - u) * W * .55}px)`; }); });
-    flo.forEach((f, i) => { const u = (q - i * CAP) / CAP, v = u > .22 && u < .84; f.forEach((el, k) => { el.style.visibility = v ? '' : 'hidden'; if (!v) return; const [x, y, z, s] = (W < 860 ? LUGAR : LUGAR_PC)[k], e = tramo(u, .27 + k * .008, .38 + k * .008) * (1 - tramo(u, .7, .8)), cel = W < 860; el.style.transform = `translate3d(${mez(50, x, e) / 100 * W}px,${(y * (cel ? .56 : .92) / 100 + (.5 - u) * z * .55) * H + Math.sin(ahora * .9 + k * 2) * 7}px,0) translate(-50%,-50%) rotate(${Math.sin(ahora * .5 + k) * 14 + u * 120 * (k % 2 ? 1 : -1)}deg) scale(${e * s})`; }); });
-    fic.forEach((f, i) => { const u = i === cual && dentro ? t : -1, fase = u < -.02 ? 0 : u < .29 ? 1 : u < .66 ? (f.querySelector('.f2').children.length ? 2 : 3) : i === N - 1 || u < .95 ? 3 : 0; f.dataset.f = fase; f.inert = fase !== 3; $$('.f2>div', f).forEach((d, k) => d.classList.toggle('si', u > .34 + k * .085)); });
-    const fuera = tramo(P, .1, INTRO * .6); intro.style.opacity = 1 - fuera; intro.style.transform = `translateY(${-fuera * H * .16}px)`; intro.inert = fuera > .6; intro.style.visibility = fuera > .98 ? 'hidden' : ''; baja.classList.toggle('no', P > .06);
-    const [h, s] = dentro ? tonos[cual] : [340, .72]; cielo.style.backgroundColor = `hsl(${h} ${lim(s, .3, .7) * 100}% ${dentro ? 79 : 66}%)`; pun.forEach((b, i) => b.setAttribute('aria-current', dentro && i === cual)); caja.classList.toggle('dentro', dentro); document.body.classList.toggle('en-intro', P < INTRO * .7); document.body.classList.toggle('en-historia', dentro && P < INTRO + CAP * N - .1);
+    bot.forEach((b, i) => { const z = lugar(i, P); b.style.transform = `translate3d(${z.x}px,${z.y}px,0) rotate(${z.r}deg) scale(${z.s})`; pon(b, 'zIndex', i === cual ? 4 : 3); pon(b, 'visibility', z.x > W * 1.28 || z.x < W * -.22 ? 'hidden' : ''); b.classList.toggle('suelta', !dentro); });
+    gig.forEach((g, i) => { const u = (q - i * CAP) / CAP, o = tramo(u, -.12, .04) * (1 - tramo(u, .3, .38)); pon(g, 'opacity', o); pon(g, 'visibility', o ? '' : 'hidden'); if (o) gigB[i].forEach((x, k) => { x.style.transform = `translateX(${(k % 2 ? 1 : -1) * (.12 - u) * W * .55}px)`; }); });
+    flo.forEach((f, i) => { const u = (q - i * CAP) / CAP, v = u > .22 && u < .84; f.forEach((el, k) => { pon(el, 'visibility', v ? '' : 'hidden'); if (!v) return; const [x, y, z, s] = (W < 860 ? LUGAR : LUGAR_PC)[k], e = tramo(u, .27 + k * .008, .38 + k * .008) * (1 - tramo(u, .7, .8)), cel = W < 860; el.style.transform = `translate3d(${mez(50, x, e) / 100 * W}px,${(y * (cel ? .56 : .92) / 100 + (.5 - u) * z * .55) * H + Math.sin(ahora * .9 + k * 2) * 7}px,0) translate(-50%,-50%) rotate(${Math.sin(ahora * .5 + k) * 14 + u * 120 * (k % 2 ? 1 : -1)}deg) scale(${e * s})`; }); });
+    fic.forEach((f, i) => { const u = i === cual && dentro ? t : -1, fase = u < -.02 ? 0 : u < .29 ? 1 : u < .66 ? (f2[i].length ? 2 : 3) : i === N - 1 || u < .95 ? 3 : 0; if (f.dataset.f !== '' + fase) { f.dataset.f = fase; f.inert = fase !== 3; } f2[i].forEach((d, k) => d.classList.toggle('si', u > .34 + k * .085)); });
+    const fuera = tramo(P, .1, INTRO * .6); pon(intro, 'opacity', 1 - fuera); pon(intro, 'transform', `translateY(${-fuera * H * .16}px)`); if (intro.inert !== fuera > .6) intro.inert = fuera > .6; pon(intro, 'visibility', fuera > .98 ? 'hidden' : ''); baja.classList.toggle('no', P > .06);
+    const [h, s] = dentro ? tonos[cual] : [340, .72]; pon(cielo, 'backgroundColor', `hsl(${h} ${lim(s, .3, .7) * 100}% ${dentro ? 79 : 66}%)`); pun.forEach((b, i) => { const si = '' + (dentro && i === cual); if (b.getAttribute('aria-current') !== si) b.setAttribute('aria-current', si); }); caja.classList.toggle('dentro', dentro); document.body.classList.toggle('en-intro', P < INTRO * .7); document.body.classList.toggle('en-historia', dentro && P < INTRO + CAP * N - .1);
     if (P !== meta || dentro && t > .2 && t < .86 && !quieto) pedir();
   }
-  const cab = () => $('header').offsetHeight, pedir = () => { if (!cuadro && viva && caja.offsetParent !== null) { const b = caja.getBoundingClientRect(); if (b.bottom > -200 && b.top < innerHeight) cuadro = requestAnimationFrame(pintar); } };
+  const cab = () => altoCab, pedir = () => { if (!cuadro && viva && caja.offsetParent !== null) { const b = caja.getBoundingClientRect(); if (b.bottom > -200 && b.top < innerHeight) cuadro = requestAnimationFrame(pintar); } };
   const ir = i => scrollTo({ top: arriba - cab() + H * (INTRO + i * CAP + CAP * .12), behavior: 'smooth' });
   caja.onclick = e => { const b = e.target.closest('button,.botella'), d = b?.dataset; if (!b) return; if (d.ir) ir(+d.ir); else if (d.ag) { const im = $('.cara.del>img', bot[d.ag]); alAgregar(ps[d.ag], im && { src: im.src, r: im.getBoundingClientRect() }); } else if (d.de) alVer(ps[d.de]); else if (b.classList.contains('suelta')) ir(+d.i); };
   const ro = new ResizeObserver(medir); ro.observe(esc0); addEventListener('scroll', pedir, { passive: true }); medir();
-  return { intro, medir, destruir() { viva = false; document.body.classList.remove('en-intro', 'en-historia'); ro.disconnect(); removeEventListener('scroll', pedir); caja.innerHTML = ''; } };
+  // Rectángulo que ocupan los frascos al principio, de la tapa al reflejo
+  const zona = () => ps.reduce((z, _, i) => { const q = lugar(i, 0), y = q.y + alto * .86, m = alto * .4 * q.s; return { x0: Math.min(z.x0, q.x - m), x1: Math.max(z.x1, q.x + m), y0: Math.min(z.y0, y - alto * .86 * q.s), y1: Math.max(z.y1, y + alto * .1 * q.s) }; }, { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 });
+  return { intro, medir, zona, destruir() { viva = false; document.body.classList.remove('en-intro', 'en-historia'); ro.disconnect(); removeEventListener('scroll', pedir); caja.innerHTML = ''; } };
 }
 
 // ---------- el pack se arma, el pedido viaja ----------

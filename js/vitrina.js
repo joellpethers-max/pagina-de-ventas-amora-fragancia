@@ -1,6 +1,6 @@
 // Piezas interactivas de la tienda: puertas con frascos, rueda de aromas, pasarela, ánimos y bandeja de packs.
 import { $, $$, esc, gs, verPrecio, SECCIONES, ANIMOS, visible, comprable, precioDe, accion, buscar } from './util.js';
-import { separar, fotoNota, tonoNota } from './notas.js';
+import { separar, fotoNota, notaChica, tonoNota } from './notas.js';
 import { hsl, datosDe } from './portada.js';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -48,12 +48,13 @@ export function aromas(t) {
   for (const p of t.productos) { if (!visible(p) || !p.foto) continue; for (const n of [p.salida, p.corazon, p.fondo].flatMap(separar)) { const f = fotoNota(n); if (!f) continue; const v = m.get(f) || m.set(f, { n, f, ps: [] }).get(f); if (!v.ps.includes(p)) v.ps.push(p); if (n.length < v.n.length) v.n = n; } }
   return [...m.values()];
 }
-export const vRueda = l => l.length < 6 ? '' : `<section class="rueda" id="rueda"><h2>Girá la rueda y elegí un aroma</h2><div class="aro" role="group" tabindex="0" aria-label="Rueda de ingredientes. Usá las flechas para girarla.">${l.map((a, i) => `<button type="button" tabindex="-1" data-ar="${i}" aria-label="${esc(a.n)}"><img src="${a.f}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('')}</div><div class="r-medio">${flechas.replace('</button><button', '</button><div aria-live="polite"><p class="r-n"></p><p class="r-c"></p></div><button')}</div><div class="r-b"></div></section>`;
+export const vRueda = l => l.length < 6 ? '' : `<section class="rueda" id="rueda"><h2>Girá la rueda y elegí un aroma</h2><div class="aro" role="group" tabindex="0" aria-label="Rueda de ingredientes. Usá las flechas para girarla.">${l.map((a, i) => `<button type="button" tabindex="-1" data-ar="${i}" aria-label="${esc(a.n)}"><img src="${notaChica(a.n)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('')}</div><div class="r-medio">${flechas.replace('</button><button', '</button><div aria-live="polite"><p class="r-n"></p><p class="r-c"></p></div><button')}</div><div class="r-b"></div></section>`;
 export function animarRueda(raiz, l) {
   const s = $('#rueda', raiz); if (!s) return; const aro = $('.aro', s), bs = $$('.aro button', s), b = $('.r-b', s); let espera = 0;
   const ancho = () => Math.max(84, Math.min(170, aro.clientWidth * .235)), mejor = l.reduce((a, x, i) => x.ps.length > l[a].ps.length ? i : a, 0);
   const d = dial(aro, l.length, { ancho, inicio: mejor, pintar: rel => { const R = Math.max(aro.clientWidth * 1.5, 640), g = ancho(), W = aro.clientWidth; bs.forEach((x, i) => { const r = rel(i), a = r * g / R, X = Math.sin(a) * R, fuera = Math.abs(X) > W / 2 + g; x.style.visibility = fuera ? 'hidden' : ''; if (fuera) return; const c = Math.max(0, 1 - Math.abs(r)); x.style.transform = `translate(-50%,0) translate(${X}px,${R * (1 - Math.cos(a)) + (1 - c) * 18}px) rotate(${a * 57}deg) scale(${.62 + c * .5})`; x.style.zIndex = c > .5 ? 2 : 1; }); },
-    elegir: i => { const a = l[i]; s.style.setProperty('--t', tonoNota(a.n)); bs.forEach((x, k) => x.classList.toggle('en', k === i)); $('.r-n', s).textContent = a.n[0].toUpperCase() + a.n.slice(1); $('.r-c', s).textContent = a.ps.length === 1 ? 'La lleva 1 perfume' : `La llevan ${a.ps.length} perfumes`; clearTimeout(espera); b.classList.add('sale'); espera = setTimeout(() => { b.innerHTML = a.ps.map(frasco).join(''); b.scrollLeft = 0; b.classList.remove('sale'); llenar(b); }, 190); } });
+    elegir: i => { const a = l[i]; s.style.setProperty('--t', tonoNota(a.n)); bs.forEach((x, k) => x.classList.toggle('en', k === i)); const im = $('img', bs[i]), g = new Image(); g.src = a.f; g.decode().then(() => { im.src = a.f; }).catch(() => {}); // la del medio, en su tamaño completo
+      $('.r-n', s).textContent = a.n[0].toUpperCase() + a.n.slice(1); $('.r-c', s).textContent = a.ps.length === 1 ? 'La lleva 1 perfume' : `La llevan ${a.ps.length} perfumes`; clearTimeout(espera); b.classList.add('sale'); espera = setTimeout(() => { b.innerHTML = a.ps.map(frasco).join(''); b.scrollLeft = 0; b.classList.remove('sale'); llenar(b); }, 190); } });
   aro.onclick = e => { const x = e.target.closest('[data-ar]'); if (x) d.ir(+x.dataset.ar); };
   $$('[data-mov]', s).forEach(x => { x.onclick = () => d.mover(+x.dataset.mov); });
 }

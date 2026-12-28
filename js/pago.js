@@ -2,6 +2,8 @@ import { E, lineas, guardarCarrito } from './app.js';
 import { CONTORNO, CIUDADES } from './paraguay.js';
 import { $, $$, DEPARTAMENTOS, esc, gs, opciones, ventana, aviso, copiar, achicar, nuevoId, telefono, telefonoValido, enlaceWa, enlaceMapa, enlaceSeguir } from './util.js';
 import { recordar } from './seguir.js';
+// El mapa pesa bastante y solo se usa al pagar: se trae recién ahí.
+let conMapa = null; const traerMapa = () => conMapa ||= new Promise((ok, mal) => { const c = document.createElement('link'), s = document.createElement('script'); c.rel = 'stylesheet'; c.href = 'lib/leaflet.css'; s.src = 'lib/leaflet.js'; s.onload = ok; s.onerror = () => { conMapa = null; mal(new Error('no cargó')); }; document.head.append(c, s); });
 
 // Rectángulo que contiene al Paraguay (incluye algo de los países vecinos; el departamento lo elige el cliente).
 const enParaguay = u => u.lat > -27.7 && u.lat < -19.2 && u.lng > -62.7 && u.lng < -54.2;
@@ -52,7 +54,8 @@ export function abrirPago() {
     if (!marca) { marca = L.marker(ubi, { draggable: true, icon: L.divIcon({ className: '', html: '<i class="pin"></i>', iconSize: [26, 26], iconAnchor: [13, 30] }) }).addTo(mapa); marca.on('dragend', () => { const antes = ubi; marcar(marca.getLatLng()); marca.setLatLng(ubi || antes); }); }
     marca.setLatLng(ubi); if (acerca) mapa.setView(ubi, 17);
   }
-  if (window.L) {
+  traerMapa().then(() => {
+    if (!d.open || !$('#mapa', d)) return;
     mapa = L.map($('#mapa', d)).setView([-25.3, -57], 7);
     let fallo = false;
     // Base propia: se ve siempre. Las calles se dibujan encima cuando cargan.
@@ -64,8 +67,8 @@ export function abrirPago() {
       .on('tileload', () => nombres.remove()).addTo(mapa);
     mapa.on('click', e => marcar(e.latlng));
     setTimeout(() => mapa.invalidateSize(), 60);
-    d.addEventListener('close', () => mapa.remove());
-  }
+    d.addEventListener('close', () => mapa.remove()); if (ubi) marcar(ubi, true);
+  }).catch(e => console.warn('Mapa:', e.message));
   $('#mi-ubi', d).onclick = e => {
     const bt = e.currentTarget;
     if (!navigator.geolocation) return error('Este navegador no comparte la ubicación. Marcá el lugar en el mapa.');

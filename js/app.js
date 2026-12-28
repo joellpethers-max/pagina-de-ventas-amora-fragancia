@@ -6,7 +6,7 @@ import * as T from './vitrina.js';
 import * as M from './marca.js';
 import { marcaDe, vBloques, vCasas, rutaMarca } from './marcas.js';
 import { hacer, guardado, guardar as recordar } from './taller.js';
-import { separar, fotoNota, usarPropias } from './notas.js';
+import { separar, notaChica, usarPropias } from './notas.js';
 import { apilar, cerrarTodo, irDesdeCapa, cambio, volver, hayAntes } from './volver.js';
 import { pintarPanel, alVerTienda, verPedido } from './admin.js';
 import { verSeguimiento, dejarDeSeguir } from './seguir.js';
@@ -37,7 +37,7 @@ export const cajaFoto = (p, tag = 'button', extra = '') => `<${tag} class="foto"
 export const activarFotos = (r = document) => $$('[data-foto]:not([data-ver])', r).forEach(e => mirar.observe(e)); // las tarjetas esperan su foto recortada (abajo)
 // ---------- 3D de cada perfume ----------
 const forma = p => { const n = semilla(p.nombre); return { forma: { originales: 'ancho', replicas: 'redondo', 'only-you': 'mini' }[p.seccion], color: TONOS[n % TONOS.length][1], tapa: n % 2 ? 0x43102f : 0xd3135e, arriba: p.nombre, abajo: p.ml ? p.ml + ' ml' : 'Amora' }; };
-const hechas = new Map(); // recortes ya armados, para no repetir el trabajo
+const ONLY_YOU = [171, 132, 91]; const hechas = new Map(); // recortes ya armados, para no repetir el trabajo
 export async function caras(p, grande, conAtras = grande) { // la foto real recortada; sin foto, un frasco dibujado en 3D
   const m = E.motor, tam = grande ? 'grande' : 'chica', una = (id, sil) => { const k = tam + id + sil; if (!hechas.has(k)) hechas.set(k, (async () => {
     let r = await guardado(id, sil, tam);
@@ -46,6 +46,7 @@ export async function caras(p, grande, conAtras = grande) { // la foto real reco
   })().catch(e => { hechas.delete(k); throw e; })); return hechas.get(k); };
   const a = grande ? p.hd || p.foto : p.foto, b = conAtras && !p.dorsoAuto && (grande ? p.atrasHd || p.atras : p.atras), frente = a && await una(a, !!p.volumen);
   if (frente) return { frente, atras: b && await una(b, !!p.volumen) };
+  if (p.nombre === 'Only You' && p.seccion === 'only-you') return { frente: { url: new URL('../img/only-you.webp', import.meta.url).href, tono: ONLY_YOU, corte: 1 } }; // ya viene dibujado: no hace falta cargar el 3D
   const k = 'dibujo' + p.nombre + p.seccion + p.ml; if (!hechas.has(k)) hechas.set(k, Promise.all([import('./escena.js'), import('./viva.js')]).then(([M, V]) => V.recorte(M.retrato(forma(p)), 'alfa')));
   return { frente: await hechas.get(k) };
 }
@@ -65,7 +66,7 @@ function tarjetaPack(pk) {
 }
 const fav = new Set((() => { try { return JSON.parse(localStorage.getItem('amora.fav')) || []; } catch { return []; } })());
 const corazon = p => `<button class="fav" type="button" data-fav="${esc(p.id)}" aria-pressed="${fav.has(p.id)}" aria-label="Guardar ${esc(p.nombre)} en favoritos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.500C5 15.300 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.500-9 11.700z"/></svg></button>`;
-const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(fotoNota).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
+const brota = p => { const fs = [...new Set([p.fondo, p.corazon, p.salida].flatMap(s => separar(s).slice(0, 2)).map(notaChica).filter(Boolean))].slice(0, 3); return fs.length ? `<span class="brota" aria-hidden="true">${fs.map(f => `<img src="${f}" alt="" loading="lazy" decoding="async">`).join('')}</span>` : ''; };
 const tarjeta = p => `<article class="prod"><div class="prod-f">${cajaFoto(p, 'button', `data-ver="${esc(p.id)}"`)}${brota(p)}${cinta(p)}</div>${corazon(p)}${p.marca ? `<p class="de-m">${esc(p.marca)}</p>` : ''}<h3>${esc(p.nombre)}</h3><small>${esc([p.seccion === 'originales' ? 'Original' : 'Réplica', p.genero, p.ml && p.ml + ' ml'].filter(Boolean).join(', '))}</small><div class="prod-p"><span class="precio${p.precio > 0 ? '' : ' consulta'}">${verPrecio(p)}</span><button class="suma" type="button" data-prod="${esc(p.id)}" aria-label="${p.precio > 0 ? `Agregar ${esc(p.nombre)} al carrito` : `Consultar el precio de ${esc(p.nombre)}`}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></article>`;
 function grilla(s) {
   const v = vistaDe(s.id), q = plano(v.q.trim());
@@ -110,7 +111,7 @@ function pintarHistoria(sec) {
   const ps = sec || sin3d0 ? [] : estrellas(E.t), f = ps.length > 1 ? JSON.stringify(ps) : '', caja = $('#historia'), dicho = $('.dicho');
   if (f !== firma) {
     if (historia) { $('#inicio').prepend(dicho); historia.destruir(); historia = null; niebla?.destruir(); niebla = null; } firma = f; caja.hidden = !f;
-    if (f) import('./viva.js').then(V => { if (firma !== f) return; historia = crearHistoria(caja, ps, { caras, montar: V.montar, alAgregar: (p, d) => agregar({ tipo: 'producto', id: p.id }, d), alVer: p => verProducto(p.id) }); historia.intro.append(dicho); niebla = M.vaho($('.escenario', caja)); if (document.body.classList.contains('abierta')) niebla?.solo(); });
+    if (f) import('./viva.js').then(V => { if (firma !== f) return; historia = crearHistoria(caja, ps, { caras, montar: V.montar, alAgregar: (p, d) => agregar({ tipo: 'producto', id: p.id }, d), alVer: p => verProducto(p.id) }); historia.intro.append(dicho); niebla = M.vaho($('.escenario', caja), historia.zona); if (document.body.classList.contains('abierta')) niebla?.solo(); });
   }
   $('#inicio').hidden = !!f; $('#vitrina').classList.toggle('con-historia', !!f); if (!f) pedir3d();
 }
@@ -146,11 +147,12 @@ function vGuia() {
   const tope = guia.monto === '1' ? m1 : guia.monto === '2' ? m2 : Infinity, van = quedan.filter(p => p.precio <= tope && (tope === Infinity || comprable(p))).reverse().slice(0, 3);
   return `<div class="guia-p"><h2>${van.length ? 'Te recomendamos' : 'No encontramos uno así'}</h2>${van.length ? `<div class="guia-r">${van.map(tarjeta).join('')}</div>` : ''}${atras}</div>`;
 }
+const enPantalla = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('lejos-p', !e.isIntersecting)), { rootMargin: '80px' }); // lo que no se ve no se anima
 function pintarMas() {
   const c = $('#mas'), ps = E.t.productos.filter(visible); c.hidden = !!actual() || !ps.length; if (c.hidden) { c.innerHTML = ''; return; }
   const pk = NIVELES.toReversed().flatMap(n => E.t.packs.filter(p => p.nivel === n.id && packListo(E.t, p) && p.productos.length > 1 && p.productos.every(i => buscar(E.t, i).foto)))[0], enPack = pk ? pk.productos.slice(0, 5).map(i => buscar(E.t, i)) : [], conAnimo = ps.filter(p => p.siente).length > 2, aro = T.aromas(E.t), arma = SECCIONES.find(s => { const q = E.t.perso[s.id]; return q?.activo && ps.filter(p => p.seccion === s.id && comprable(p) && p.foto && p.volumen).length >= Math.max(3, q.min); });
   c.innerHTML = `${M.vColeccion(tarjeta)}${T.vRueda(aro)}<section class="guia${conAnimo ? ' g2' : ''}" id="guia" aria-live="polite">${conAnimo ? vAnimo() : vGuia()}</section>${M.vIdeal()}${M.vDuelo()}${pk ? vArmado(pk, enPack, suma(enPack)) : arma ? T.vInvita(E.t, arma) : ''}${vPedido()}${vPreguntas(telefono(E.t.ajustes.whatsapp) && enlaceWa(E.t.ajustes.whatsapp, 'Hola, tengo una consulta.'))}`;
-  M.animarColeccion(c); T.animarRueda(c, aro); M.animarDuelo(c); T.llenar(c);
+  M.animarColeccion(c); T.animarRueda(c, aro); M.animarDuelo(c); T.llenar(c); $$('section', c).forEach(s => enPantalla.observe(s));
   activarFotos(c); animarTarjetas(c); animarResto(c, enPack, caras);
 }
 const igValido = u => /^[\w.]+$/.test(u);
