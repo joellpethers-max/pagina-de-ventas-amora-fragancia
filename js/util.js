@@ -1,7 +1,6 @@
 export const SECCIONES = [
-  { id: 'originales', nombre: 'Originales', texto: 'Perfumes originales, en su frasco y presentación de fábrica.' },
-  { id: 'replicas', nombre: 'Réplicas', texto: 'Réplicas: no son productos originales de la marca que evocan.' },
-  { id: 'only-you', nombre: 'Only You', texto: 'Réplicas pequeñitas, para la cartera o para probar. No son productos originales.' },
+  { id: 'originales', nombre: 'Perfumes de diseñador', texto: 'Las casas que más te gustan, en un solo lugar.' },
+  { id: 'only-you', nombre: 'Only You', texto: 'Miniaturas inspiradas en perfumes de diseñador, para la cartera o para probar.' },
 ];
 export const NIVELES = [
   { id: 'bronce', nombre: 'Bronce' }, { id: 'plata', nombre: 'Plata' }, { id: 'oro', nombre: 'Oro' },
@@ -37,6 +36,7 @@ export const TIENDA_VACIA = () => ({
 });
 
 // ---------- precios: siempre se calculan desde el catálogo vigente ----------
+export const zona = p => ({ Mujer: 'ella', Hombre: 'el' })[p.genero] || 'uni'; // de qué color se viste cada perfume
 export const visible = p => !!p && p.disponible;
 export const comprable = p => visible(p) && p.precio > 0; // sin precio se ve, pero se consulta por WhatsApp
 export const precioDe = p => p.precio > 0 ? gs(p.precio) : 'Consultar precio';

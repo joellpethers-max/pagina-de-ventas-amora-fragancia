@@ -1,5 +1,6 @@
 // Los perfumes por diseñador: de qué marca es cada uno, en qué orden van las marcas y cómo se agrupan en la tienda.
 import { esc } from './util.js';
+import { rango } from './modo.js';
 import { porNombre, visto } from './catalogo.js';
 
 // De más a menos buscada y conocida. Para subir o bajar una marca en toda la tienda, alcanza con moverla en esta lista.
@@ -24,7 +25,7 @@ export const slug = m => plano(m).replace(/ /g, '-');
 const lugar = m => { const i = ORDEN.indexOf(m); return i < 0 ? ORDEN.length : i; };
 export const porPrestigio = (a, b) => !a - !b || lugar(a) - lugar(b) || a.localeCompare(b, 'es');
 const esCaja = p => p.nombre === p.marca; // un set que se llama igual que la marca no la representa
-export const ordenar = ps => [...ps].sort((a, b) => porPrestigio(a.marca || '', b.marca || '') || esCaja(a) - esCaja(b) || !!b.estrella - !!a.estrella || a.nombre.localeCompare(b.nombre, 'es') || (a.ml || 0) - (b.ml || 0));
+export const ordenar = ps => [...ps].sort((a, b) => porPrestigio(a.marca || '', b.marca || '') || rango(a) - rango(b) || esCaja(a) - esCaja(b) || !!b.estrella - !!a.estrella || a.nombre.localeCompare(b.nombre, 'es') || (a.ml || 0) - (b.ml || 0));
 // [{ marca, ps }] en orden; los que no tienen marca, al final
 export function marcas(ps) {
   const m = new Map(); for (const p of ordenar(ps)) { if (!m.has(p.marca)) m.set(p.marca, []); m.get(p.marca).push(p); }
@@ -35,7 +36,7 @@ export function bloques(ps) {
   const l = marcas(ps), con = l.filter(g => g.marca), sin = l.find(g => !g.marca), solas = con.filter(g => g.ps.length > 1), chicas = con.filter(g => g.ps.length < 2).flatMap(g => g.ps);
   const r = solas.map(g => ({ titulo: g.marca, ir: slug(g.marca), ps: g.ps }));
   if (chicas.length) r.push({ titulo: r.length ? 'Más diseñadores' : 'Diseñadores', ir: '', ps: chicas });
-  if (sin) r.push({ titulo: sin.ps.every(p => p.seccion !== 'originales') ? 'Réplicas' : 'Otros perfumes', ir: '', ps: sin.ps });
+  if (sin) r.push({ titulo: sin.ps.every(p => p.seccion !== 'originales') ? 'Only You' : 'Otros perfumes', ir: '', ps: sin.ps });
   return r;
 }
 const cuantos = n => n === 1 ? '1 perfume' : n + ' perfumes';
@@ -51,7 +52,7 @@ export function vGrupos(ps, fila, nombreSec, falta = () => false) {
   return gs.map(([t, l]) => { const n = l.filter(falta).length; return `<section class="grupo"><h3>${esc(t)}<small>${cuantos(l.length)}${n ? `, ${n} sin precio` : ''}</small></h3>${l.map(fila).join('')}</section>`; }).join('');
 }
 // Tarjetas de diseñadores, con el frasco de uno de sus perfumes
-export const vCasas = (ps, mini) => marcas(ps).filter(g => g.marca).map(({ marca, ps }) => { const con = ps.filter(p => p.foto && p.volumen), p = con.find(p => p.estrella) || con[0] || ps[0]; return `<a class="casa" href="#marca-${slug(marca)}"><span class="casa-f">${mini(p)}</span><b>${esc(marca)}</b><small>${cuantos(ps.length)}</small></a>`; }).join('');
+export const vCasas = (ps, mini) => marcas(ps).filter(g => g.marca).map(({ marca, ps }) => { const con = ps.filter(p => p.foto && p.volumen), p = con[0] || ps[0]; return `<a class="casa" href="#marca-${slug(marca)}"><span class="casa-f">${mini(p)}</span><b>${esc(marca)}</b><small>${cuantos(ps.length)}</small></a>`; }).join('');
 // La dirección #disenadores y #marca-dior funcionan como una sección más, y se pueden compartir
 export function rutaMarca(hash, ps) {
   if (hash === '#disenadores') return { id: 'disenadores', nombre: 'Diseñadores', texto: 'Elegí una casa y mirá todos sus perfumes.', dir: true };

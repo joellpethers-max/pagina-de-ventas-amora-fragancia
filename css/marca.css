@@ -120,3 +120,19 @@ footer h2{letter-spacing:-.02em}
 .lejos-p .id-f *,.dentro .baja::after{animation-play-state:paused!important}
 /* celulares muy angostos: el nombre no se encima con la lupa */
 @media(max-width:374px){body:not(.es-admin) header .logo{justify-self:start;margin-left:46px;font-size:17px}}
+
+/* ---------- interruptor Femenino / Masculino ---------- */
+#vitrina{overflow-x:clip}
+.modo{position:relative;z-index:2;grid-row:2;grid-column:1/-1;justify-self:center;display:grid;grid-template-columns:1fr 1fr;width:min(100%,290px);border-radius:99px;background:#fdeef2;box-shadow:inset 0 0 0 1px #d9b6c5;isolation:isolate;margin:0 0 2px}
+.modo::before{content:"";position:absolute;z-index:-1;inset:3px 50% 3px 3px;border-radius:99px;background:#d3135e;transition:translate .32s cubic-bezier(.3,1,.3,1)}[data-modo=el] .modo::before{translate:100% 0}
+.en-panel .modo{display:none}
+.modo button{min-height:44px;border:0;background:none;padding:0 10px;font-weight:600;font-size:15px;color:#43102f;border-radius:99px;transition:color .2s}.modo [aria-pressed=true]{color:#fff}
+@media(min-width:1240px){body:not(.es-admin) header{grid-template-columns:minmax(0,1fr) auto auto auto auto auto}body:not(.es-admin) .modo{grid-row:1;grid-column:2;width:230px;margin:0 10px 0 0;align-self:center}body:not(.es-admin) header .ico[data-lupa]{grid-column:3}body:not(.es-admin) header .ico[data-favoritos]{grid-column:4}body:not(.es-admin) #btn-carrito{grid-column:5}}
+@media(prefers-reduced-motion:reduce){.modo::before,.modo button{transition:none}}
+@media(max-width:860px) and (max-height:600px){.cel .intro h1{font-size:30px}}
+/* la entrada va siempre en rosa */
+#entrada{background:radial-gradient(70% 50% at 50% 46%,#fde3ea,#f3a9c0 88%);color:#43102f}#entrada p{color:#f9c6d5}#entrada p::after{color:#c20f55}
+/* el nombre largo de la sección entra sin taparse con los frascos */
+@media(min-width:861px){.p2 .puerta.originales h2{font-size:clamp(36px,4vw,60px)}}
+@media(max-width:860px){.p2 .puerta.originales h2{font-size:clamp(33px,10vw,42px)}.p2 .puerta.originales .p-f{top:37%}}
+

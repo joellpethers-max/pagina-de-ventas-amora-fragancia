@@ -7,7 +7,7 @@ await p.addInitScript(()=>{const c=document.createElement('canvas');c.width=60;c
 const U=`http://localhost:${process.argv[2]||8123}/`,y=()=>p.evaluate(()=>Math.round(scrollY)),fichas=()=>p.locator('dialog.ficha-d').count(),hash=()=>p.evaluate(()=>location.hash),esp=t=>p.waitForTimeout(t),arr=s=>p.evaluate(s=>Math.round(document.querySelector(s)?.getBoundingClientRect().top),s);
 await p.goto(U);await p.waitForSelector('#coleccion .prod',{state:'attached'});await esp(900);
 if(await p.isVisible('#col-mas')){await p.click('#col-mas');await esp(300)}
-const carta='#coleccion .prod:nth-of-type(6) [data-ver]';await p.evaluate(s=>{const e=document.querySelector(s);scrollTo(0,scrollY+e.getBoundingClientRect().top-200)},carta);await esp(300);
+const carta='#coleccion .prod:nth-of-type(3) [data-ver]';await p.evaluate(s=>{const e=document.querySelector(s);scrollTo(0,scrollY+e.getBoundingClientRect().top-200)},carta);await esp(300);
 const y0=await y();await p.click(carta);await p.waitForSelector('dialog.ficha-d .lista3d');ck('la ficha tiene solo la cruz',await p.isVisible('dialog.ficha-d .cerrar')&&await p.locator('dialog.ficha-d .volver').count()===0);
 await p.goBack();await esp(300);ck('el gesto de atrás cierra la ficha y no se va de la página',await fichas()===0&&Math.abs(await y()-y0)<3&&(await p.url()).startsWith(U));
 await p.click(carta);await p.waitForSelector('dialog.ficha-d');await p.click('dialog.ficha-d .cerrar');await esp(300);ck('la cruz deja en el mismo lugar',await fichas()===0&&Math.abs(await y()-y0)<3);
@@ -20,7 +20,7 @@ await p.evaluate(()=>scrollTo(0,0));await p.click('.volver-s .volver');await p.w
 await p.goForward();await p.waitForSelector('.sec .volver-s');ck('adelante también anda',/^#marca-/.test(await hash()));
 await p.goto(U+'#originales');await p.reload();await p.waitForSelector('.volver-s');
 // perfume ideal
-await p.click('#dock [data-ideal]');await p.locator('.qz-b button').first().click();await p.locator('.qz-a button').first().click();await p.locator('.qz-a button').nth(1).click();await p.click('[data-sigue]');for(let i=0;i<3&&!await p.isVisible('.qz-r');i++)await p.locator('.qz-b button').first().click();await p.waitForSelector('.qz-r');
+await p.click('#dock [data-ideal]');await p.locator('.qz-a button').first().click();await p.locator('.qz-a button').nth(1).click();await p.click('[data-sigue]');for(let i=0;i<3&&!await p.isVisible('.qz-r');i++)await p.locator('.qz-b button').first().click();await p.waitForSelector('.qz-r');
 await p.click('.qz-r [data-ver]');await p.waitForSelector('dialog.ficha-d');await p.click('dialog.ficha-d .cerrar');await esp(300);ck('de la ficha vuelve a su resultado',await p.isVisible('.qz-r')&&await fichas()===0);
 await p.click('.qz [data-atras]');ck('puede cambiar solo la última respuesta',await p.locator('.qz-b [aria-pressed=true]').count()===1);await p.locator('.qz-b button').first().click();await p.waitForSelector('.qz-r');
 await p.keyboard.press('Escape');await esp(200);await p.click('#dock [data-ideal]');ck('si lo cierra, sigue donde quedó',await p.isVisible('.qz-r'));await p.click('.qz [data-otra]');ck('y puede empezar de nuevo',await p.locator('.qz [data-atras]').count()===0);await p.keyboard.press('Escape');

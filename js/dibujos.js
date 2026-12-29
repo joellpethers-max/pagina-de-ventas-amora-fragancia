@@ -12,11 +12,10 @@ export function frasco(x, y, w, h, tono, tapa) {
 }
 const etiqueta = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff8f4"/><rect x="${x + 5}" y="${y + 5}" width="${w - 10}" height="${h - 10}" fill="none" stroke="#c79b4b"/><path d="M${x + w * .25} ${y + h * .42}h${w * .5}M${x + w * .35} ${y + h * .62}h${w * .3}" stroke="#43102f" stroke-width="3"/>`;
 const mora = (x, y, r) => { let s = ''; [[0, 0], [-.7, -.35], [.7, -.35], [-.4, .55], [.45, .55], [0, -.8], [0, 1.1]].forEach(([a, b]) => { s += `<circle cx="${x + a * r}" cy="${y + b * r}" r="${r * .56}" fill="#5a1742"/><circle cx="${x + a * r - r * .16}" cy="${y + b * r - r * .18}" r="${r * .15}" fill="#e98aa8"/>`; }); return s + `<path d="M${x} ${y - r * 1.2}q${-r} ${-r * .7} ${-r * 1.5} 0q${r * .8} ${r * .5} ${r * 1.5} 0q${r * .2} ${-r} ${r * 1.4} ${-r * .6}q${-r * .3} ${r * .8} ${-r * 1.4} ${r * .6}" fill="#4c7a45"/>`; };
-export const estante = () => `<svg viewBox="0 0 640 440" role="img" aria-label="Tres frascos de perfume en un estante: originales, réplicas y Only You">
+export const estante = () => `<svg viewBox="0 0 640 440" role="img" aria-label="Frascos de perfume en un estante">
 <circle cx="345" cy="205" r="195" fill="#fbdde6"/><path d="M0 352h640v88H0z" fill="#43102f"/><path d="M0 352h640v12H0z" fill="#6b1d4b"/>
 <path d="M60 352h560l20 12H90z" fill="#2a0b1e" opacity=".35"/>
-<a href="#originales"><g class="fr">${frasco(70, 132, 178, 220, 0, '#43102f')}${etiqueta(108, 218, 102, 76)}</g><text x="159" y="408" text-anchor="middle">Originales</text></a>
-<a href="#replicas"><g class="fr">${frasco(292, 178, 128, 174, 1, '#d3135e')}${etiqueta(318, 248, 76, 58)}</g><text x="356" y="408" text-anchor="middle">Réplicas</text></a>
+<a href="#originales"><g class="fr">${frasco(70, 132, 178, 220, 0, '#43102f')}${etiqueta(108, 218, 102, 76)}</g><text x="159" y="408" text-anchor="middle">De diseñador</text></a>
 <a href="#only-you"><g class="fr">${frasco(474, 262, 66, 90, 2, '#43102f')}${etiqueta(486, 298, 42, 32)}</g><text x="507" y="408" text-anchor="middle">Only You</text></a>
 ${mora(268, 330, 20)}${mora(442, 334, 16)}${mora(580, 330, 20)}</svg>`;
 export const semilla = t => { let s = 0; for (const c of t) s = (s * 31 + c.charCodeAt(0)) >>> 0; return s; };

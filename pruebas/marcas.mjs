@@ -9,7 +9,7 @@ const r=await p.evaluate(async()=>{const M=await import('./js/marcas.js'),q=(x)=
  return {m:d.map(x=>x.marca),o:M.marcas(d).map(g=>g.marca),bl:M.bloques(d).map(x=>x.titulo+x.ps.length),ps:M.ordenar(d).map(x=>x.nombre)}});
 ck('reconoce la marca '+r.m,r.m.join()==='Lattafa,Dior,Bond No. 9,Armani,Casa Nueva,Dior,');
 ck('orden por prestigio '+r.o,r.o.join()==='Dior,Armani,Bond No. 9,Lattafa,Casa Nueva,');
-ck('bloques '+r.bl,r.bl.join()==='Dior2,Más diseñadores4,Réplicas1');
+ck('bloques '+r.bl,r.bl.join()==='Dior2,Más diseñadores4,Only You1');
 const casas=await p.$$eval('#coleccion .casa b',l=>l.map(x=>x.textContent));ck('diseñadores en la colección: '+casas,casas.length>0);
 await p.evaluate(()=>{location.hash='disenadores'});await p.waitForSelector('.sec .casas .casa');ck('panel de diseñadores',await p.textContent('#titulo')==='Diseñadores');
 await p.click('.sec .casa');await p.waitForSelector('.sec .prod');const t=await p.textContent('#titulo');ck('entra a '+t,t===casas[0]&&(await p.$$eval('.sec .de-m',l=>l.map(x=>x.textContent))).every(x=>x===t));

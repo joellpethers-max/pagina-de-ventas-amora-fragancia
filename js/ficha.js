@@ -1,5 +1,5 @@
 // Ficha del perfume: carrusel con la foto real, el frasco entre sus ingredientes y cada nota por separado.
-import { $, $$, esc, gs, SECCIONES, visible, verPrecio, comprable, precioDe, accion } from './util.js';
+import { $, $$, esc, gs, visible, verPrecio, comprable, precioDe, accion } from './util.js';
 import { vParecidos } from './marca.js';
 import { slug } from './marcas.js';
 import { separar, dibujo, fotoNota, tonoNota, esLiviana, creditoNota } from './notas.js';
@@ -36,13 +36,13 @@ export function htmlFicha(p, t, foto) {
   // una lámina por ingrediente; si dos notas comparten foto, van juntas
   for (const [parte, , l] of ns) for (const n of l) { const k = fotoNota(n) || dibujo(n).replace(/n\d+/g, ''), v = vistas.get(k); if (!v) vistas.set(k, { n, parte, nombres: [n] }); else if (!v.nombres.some(x => x.toLowerCase() === n.toLowerCase())) v.nombres.push(n); }
   const todas = [...vistas.values()], lugares = ubicar(todas.map(x => x.n));
-  const iguales = t.productos.filter(q => q.seccion === p.seccion && q.nombre === p.nombre && q.ml && visible(q)).sort((a, b) => a.ml - b.ml), replica = p.seccion !== 'originales';
+  const iguales = t.productos.filter(q => q.seccion === p.seccion && q.nombre === p.nombre && q.ml && visible(q)).sort((a, b) => a.ml - b.ml);
   const laminas = [`<figure class="lam uno"><div class="giro">${foto}</div></figure>`,
     ...(todas.length ? [`<figure class="lam escena" aria-label="${esc(p.nombre)} con ${esc(todas.flatMap(x => x.nombres).join(', '))}">${FONDO}${todas.map((x, i) => { const [X, Y, W, Z] = lugares[i]; return `<div class="ing${Z < 2 ? ' lejos' : ''}" style="--x:${X}%;--y:${Y}%;--w:${W}cqw;--z:${Z};--d:${(i % 5) * 70}ms;--de:${X < 50 ? -40 : 40}%">${ver(x.n)}</div>`; }).join('')}<div class="frasco"></div></figure>`] : []),
     ...todas.map(({ n, parte, nombres }) => { const f = fotoNota(n), eco = f ? `<img class="eco a" src="${f}" alt="" loading="lazy" draggable="false"><img class="eco b" src="${f}" alt="" loading="lazy" draggable="false">` : ''; return `<figure class="lam sola" style="--t:${tonoNota(n)}">${FONDO}${eco}<div class="pieza">${ver(n)}${f ? ver(n, 'refl') : ''}</div><figcaption>${esc(nombres.join(' y '))}<small>${parte}</small></figcaption></figure>`; })];
   const cred = ns.flatMap(x => x[2]).map(n => [n, creditoNota(n)]).filter(x => x[1]).map(([n, c]) => { const t = `${n}: ${[c.titulo, c.autor].filter(Boolean).join(', de ')}`; return `${/^https:\/\//.test(c.url) ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)}${c.lic ? `, ${/^https:\/\//.test(c.licUrl) ? `<a href="${esc(c.licUrl)}" target="_blank" rel="noopener">${esc(c.lic)}</a>` : esc(c.lic)}` : ''}, con el fondo recortado.`; });
   return `<div class="ficha2"><div class="carril-f"><div class="lams" tabindex="0" aria-label="Fotos de ${esc(p.nombre)}">${laminas.join('')}</div>${laminas.length > 1 ? flecha(-1, 'Foto anterior', 'izq') + flecha(1, 'Foto siguiente', 'der') + `<div class="pts-f" aria-hidden="true">${laminas.map((_, i) => `<i ${i ? '' : 'class="si"'}></i>`).join('')}</div>` : ''}</div>
-  <div class="datos-f">${p.marca ? `<a class="marca-f" href="#marca-${slug(p.marca)}">${esc(p.marca)}</a>` : ''}<h2>${esc(p.nombre)}</h2><p class="sub">${esc([SECCIONES.find(s => s.id === p.seccion)?.nombre, p.genero].filter(Boolean).join(', '))}</p>${replica ? '<p class="nota">Réplica. No es un producto original de la marca que evoca.</p>' : ''}
+  <div class="datos-f">${p.marca ? `<a class="marca-f" href="#marca-${slug(p.marca)}">${esc(p.marca)}</a>` : ''}<h2>${esc(p.nombre)}</h2><p class="sub">${esc([p.seccion === 'originales' ? 'De diseñador' : 'Only You', p.genero].filter(Boolean).join(', '))}</p>
   ${p.familia ? `<p class="familia">${esc(p.familia)}</p>` : ''}
   ${iguales.length > 1 ? `<div class="mls" role="group" aria-label="Tamaño">${iguales.map(q => `<button type="button" data-ml="${esc(q.id)}" aria-pressed="${q.id === p.id}">${q.ml} ml</button>`).join('')}</div>` : p.ml ? `<div class="mls"><b>${p.ml} ml</b></div>` : ''}
   <button class="btn compra" type="button">${p.precio > 0 ? `<span>Agregar al carrito</span><b>${verPrecio(p)}</b>` : '<span>Consultar precio por WhatsApp</span>'}</button>

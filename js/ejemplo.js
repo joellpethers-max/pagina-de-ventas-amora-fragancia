@@ -4,7 +4,6 @@ export function EJEMPLO() {
   const t = TIENDA_VACIA();
   const filas = {
     originales: [['Mora Silvestre', 'Mujer', 100, 690000], ['Azahar de Itá', 'Mujer', 80, 540000], ['Cedro Azul', 'Hombre', 100, 610000], ['Noche de Areguá', 'Unisex', 100, 820000], ['Lapacho Rosa', 'Mujer', 50, 390000], ['Cuero y Yerba', 'Hombre', 100, 750000], ['Vainilla Sur', 'Mujer', 90, 480000], ['Río Oscuro', 'Hombre', 75, 450000]],
-    replicas: [['Flor de Coco', 'Mujer', 100, 120000], ['Madera Real', 'Hombre', 100, 135000], ['Ámbar 21', 'Unisex', 100, 150000], ['Dulce Tentación', 'Mujer', 90, 110000], ['Marea Fría', 'Hombre', 100, 125000], ['Jazmín Negro', 'Mujer', 80, 160000]],
     'only-you': [['Mini Mora', 'Mujer', 30, 35000], ['Mini Cedro', 'Hombre', 30, 35000], ['Mini Vainilla', 'Mujer', 30, 38000], ['Mini Ámbar', 'Unisex', 30, 40000], ['Mini Marea', 'Hombre', 30, 42000], ['Mini Jazmín', 'Mujer', 30, 45000]],
   };
   for (const [seccion, ps] of Object.entries(filas)) ps.forEach(([nombre, genero, ml, precio], i) =>
